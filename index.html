@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=MedievalSharp&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=102" />
+  <link rel="stylesheet" href="style.css?v=104" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -120,6 +120,7 @@
                 <polyline points="14 2 14 8 20 8"></polyline>
               </svg>
               <span>Notes &amp; Quests</span>
+              <span class="tab-counter-pill" id="journalUnreadBadge" style="display: none;">0</span>
             </button>
 
             <button class="main-tab" data-target="tab-owlbear" type="button" id="mainTabOwlbearBtn">
@@ -165,7 +166,7 @@
           <button type="button" class="btn btn-ghost btn-xs text-size-toggle-btn" id="textSizeToggleBtn" title="Toggle larger text for notes and descriptions" aria-pressed="false">Aa+</button>
 
           <div class="theme-selector-wrapper" id="themeDropdownWrapper" title="Switch Theme">
-            <button type="button" class="theme-trigger-btn" id="themeDropdownBtn" aria-haspopup="true" aria-expanded="false" title="Switch Theme">
+            <button type="button" class="theme-trigger-btn" id="themeDropdownBtn" aria-haspopup="true" aria-expanded="false" aria-controls="themeDropdownMenu" title="Switch Theme">
               <span class="theme-label-text">Theme</span>
               <span class="theme-swatch" id="activeThemeSwatch" aria-hidden="true">
                 <span class="theme-dot dot-primary" style="background: #d4af37;"></span>
@@ -451,8 +452,8 @@
           <div class="hero-badges-strip">
             <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="class">
               <span class="pill-title">Class</span>
-              <span id="charClass" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Class..."></span>
-              <div id="classDropdown" class="dropdown-menu"></div>
+              <span id="charClass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="classDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Class..."></span>
+              <div id="classDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Classes"></div>
               <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
@@ -468,8 +469,8 @@
 
             <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="race">
               <span class="pill-title">Race</span>
-              <span id="charRace" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Race..."></span>
-              <div id="raceDropdown" class="dropdown-menu"></div>
+              <span id="charRace" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="raceDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Race..."></span>
+              <div id="raceDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Races"></div>
               <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
@@ -498,6 +499,7 @@
           <div class="hero-stat-orb" data-blur-id="level">
             <span class="orb-caption">Level</span>
             <input type="number" id="charLevel" class="save-field orb-number center" value="1" min="1" max="20" />
+            <button type="button" class="orb-levelup-btn" id="openLevelUpModalBtn" title="Level Up / Multiclass Wizard">+</button>
             <button type="button" class="blur-toggle-btn" title="Toggle blur">
               <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
@@ -551,6 +553,7 @@
             <div class="xp-fill-line" id="xpBarFill" style="width: 0%;"></div>
           </div>
           <span id="xpNextTierText" class="xp-next-label">/ 300</span>
+          <button type="button" id="levelUpReadyBadge" class="xp-levelup-badge" hidden title="XP threshold reached! Click to Level Up">Level Up Ready</button>
           <button type="button" class="blur-toggle-btn" title="Toggle blur">
             <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           </button>
@@ -598,9 +601,13 @@
         <div class="live-party-roll-ticker" id="livePartyRollTicker">
           <span class="ticker-label">Latest Roll</span>
           <span id="livePartyLastRollText" class="ticker-val">Waiting for rolls...</span>
+          <span id="partyTurnBanner" class="party-turn-pill" hidden>Turn: —</span>
         </div>
 
         <div class="live-party-dock-actions">
+          <button type="button" class="btn btn-gold-subtle btn-xs" id="dockOpenPartyMapBtn" style="display: none;" title="Open Linked Party Tactical Map">
+            <span>Party Map</span>
+          </button>
           <button type="button" class="btn btn-outline btn-xs dock-chat-btn" id="dockChatToggleBtn" title="Toggle Live Party Chat">
             <span>Chat</span>
             <span class="dock-chat-badge" id="dockChatBadge" style="display: none;">0</span>
@@ -614,6 +621,7 @@
         </div>
       </div>
 
+      <div id="dmRollRequestBanner" class="dm-roll-request-banner" hidden></div>
       <div id="livePartyDockBody" class="live-party-dock-strip"></div>
     </section>
 
@@ -715,7 +723,11 @@
               </div>
               <div class="card-details">
                 <span class="card-title">Resource</span>
-                <span class="card-caption">Restores on rest</span>
+                <select id="classPtsRestType" class="save-field res-rest-select" title="When primary class pool resets">
+                  <option value="short">Short Rest</option>
+                  <option value="long" selected>Long Rest</option>
+                  <option value="manual">Manual</option>
+                </select>
               </div>
             </div>
           </div>
@@ -945,10 +957,10 @@
             <div class="attacks-table-wrapper">
               <div class="attacks-table">
                 <div class="attack-headers">
-                  <span>Weapon / Atk</span>
+                  <span>Weapon</span>
+                  <span class="center">Attack</span>
                   <span class="center">Damage</span>
-                  <span class="center">Type</span>
-                  <span>Properties &amp; Notes</span>
+                  <span class="center">Dmg Type</span>
                   <span></span>
                 </div>
                 <div class="attack-rows-container" id="weaponsContainer"></div>
@@ -1318,7 +1330,13 @@
           <div class="spell-stat-card">
             <span class="spell-stat-label">Spellcasting Ability</span>
             <span id="spellAbility" class="save-field spell-stat-input center rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="INT / WIS / CHA"></span>
-            <button type="button" id="autoCalcSpellStatsBtn" class="mini-calc-link">Auto-Sync</button>
+            <div class="spell-auto-row">
+              <button type="button" id="autoCalcSpellStatsBtn" class="mini-calc-link">Auto-Sync</button>
+              <label class="spell-auto-toggle" title="Keep DC & Spell Attack auto-calculated when Ability, Level, or Class changes">
+                <input type="checkbox" id="autoCalcSpellStatsCb" class="save-field" />
+                <span>Auto</span>
+              </label>
+            </div>
           </div>
           <div class="spell-stat-card">
             <span class="spell-stat-label">Spell Save DC</span>
@@ -1337,12 +1355,22 @@
               <input type="number" id="preparedMax" class="save-field slot-input center" value="0" />
             </div>
           </div>
-          <div class="spell-stat-card">
-            <span class="spell-stat-label">Pact Magic</span>
+          <div class="spell-stat-card pact-magic-card">
+            <div class="pact-card-head">
+              <span class="spell-stat-label">Pact Magic</span>
+              <select id="pactSlotLevel" class="save-field pact-slot-level-select" aria-label="Pact Magic Slot Level" title="Pact Magic Slot Level">
+                <option value="1">L1</option>
+                <option value="2">L2</option>
+                <option value="3">L3</option>
+                <option value="4">L4</option>
+                <option value="5">L5</option>
+              </select>
+            </div>
+            <div id="pactSlotsPips" class="slot-pips-container pact-pips-container"></div>
             <div class="slot-counter stat-dual">
-              <input type="number" id="pactSlotsCur" class="save-field slot-input center" value="0" />
+              <input type="number" id="pactSlotsCur" class="save-field slot-input center" value="0" min="0" />
               <span class="slot-divider">/</span>
-              <input type="number" id="pactSlotsMax" class="save-field slot-input center" value="0" />
+              <input type="number" id="pactSlotsMax" class="save-field slot-input center" value="0" min="0" />
             </div>
           </div>
           <div class="spell-stat-card concentration-card">
@@ -1375,6 +1403,9 @@
           <button type="button" class="cat-pill" data-lvl="3">3rd</button>
           <button type="button" class="cat-pill" data-lvl="4">4th</button>
           <button type="button" class="cat-pill" data-lvl="5">5th+</button>
+          <button type="button" class="cat-pill" data-lvl="prepared">Prepared</button>
+          <button type="button" class="cat-pill" data-lvl="concentration">Conc</button>
+          <button type="button" class="cat-pill" data-lvl="ritual">Ritual</button>
         </div>
 
         <div id="spellsList" class="spells-grid-container"></div>
@@ -1388,6 +1419,7 @@
           <div class="vault-title-cluster">
             <span class="vault-title">Treasury &amp; Currency</span>
             <span class="vault-total-gp" id="totalWealthGpDisplay">Total Value: 0 GP</span>
+            <button type="button" id="coinConverterBtn" class="btn btn-outline btn-xs">Make Change / Spend</button>
           </div>
           <div class="currency-bar">
             <div class="coin-item coin-cp"><label for="coin_cp">CP</label><input type="number" id="coin_cp" class="save-field coin-input center" value="0" /></div>
@@ -1396,11 +1428,27 @@
             <div class="coin-item coin-gp"><label for="coin_gp">GP</label><input type="number" id="coin_gp" class="save-field coin-input center" value="0" /></div>
             <div class="coin-item coin-pp"><label for="coin_pp">PP</label><input type="number" id="coin_pp" class="save-field coin-input center" value="0" /></div>
           </div>
+          <div id="coinConverterPanel" class="coin-converter-panel" hidden>
+            <input type="number" id="coinConvAmount" class="handout-form-input center" value="1" min="1" style="width: 74px;" aria-label="Coin amount" />
+            <select id="coinConvDenom" class="handout-form-input" aria-label="Coin denomination">
+              <option value="cp">CP</option>
+              <option value="sp">SP</option>
+              <option value="ep">EP</option>
+              <option value="gp" selected>GP</option>
+              <option value="pp">PP</option>
+            </select>
+            <button type="button" id="coinSpendBtn" class="btn btn-primary btn-xs">Spend (Make Change)</button>
+            <button type="button" id="coinAddBtn" class="btn btn-gold-subtle btn-xs">+ Add</button>
+            <button type="button" id="coinUpconvertBtn" class="btn btn-ghost btn-xs" title="Consolidate loose CP/SP/EP into GP/PP">Consolidate Coins</button>
+          </div>
         </div>
 
         <div class="attunement-encumbrance-grid">
           <div class="attunement-card">
-            <span class="subsection-title">Arcane Attunement (Max 3)</span>
+            <div class="rest-card-head">
+              <span class="subsection-title">Arcane Attunement (Max 3)</span>
+              <span id="attunementCountPill" class="rest-stat-pill">0 / 3 Attuned</span>
+            </div>
             <div class="attunement-slots-row">
               <div class="attune-slot">
                 <input type="checkbox" id="attune_cb_1" class="save-field attune-cb" />
@@ -1420,12 +1468,14 @@
           <div class="encumbrance-card">
             <div class="encumbrance-header">
               <span class="subsection-title">Carrying Capacity</span>
+              <span id="encumbranceWarnBadge" class="encumbrance-warn-badge" hidden>Overencumbered (-10 ft)</span>
               <span id="carryWeightDisplay" class="encumbrance-stats">0 / 150 lbs</span>
             </div>
             <div class="xp-progress-bar encumbrance-track">
               <div class="xp-fill-line" id="encumbranceBarFill" style="width: 0%;"></div>
             </div>
             <span class="encumbrance-caption" id="encumbranceStatusText">Unencumbered (Max = STR × 15 lbs)</span>
+            <span class="encumbrance-coin-note" id="coinWeightNote">Includes 0 lbs from coins (50 coins = 1 lb)</span>
           </div>
         </div>
 
@@ -1435,8 +1485,9 @@
             <div id="otherProfs" class="save-field block-text rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="true" data-rows="12" data-placeholder="Armor, weapons, tools, languages, resistances..."></div>
           </div>
           <div>
-            <div class="pane-header flex-header">
+            <div class="pane-header flex-header inv-header-bar">
               <h2 class="section-title">Equipment &amp; Backpack</h2>
+              <input type="text" id="filterInventoryInput" class="spell-filter-input inv-filter-input" placeholder="Filter items..." />
               <button type="button" class="btn btn-outline btn-xs" id="addInventoryItemBtn">+ Add Item</button>
             </div>
             <div id="structuredInventoryList" class="structured-inv-list"></div>
@@ -1568,6 +1619,8 @@
               </div>
               <h2 class="map-lobby-title">Tabletop Map</h2>
               <p class="map-lobby-subtitle">Create a new tactical map or join a shared room. All maps, tokens, fog of war, and drawings autosave automatically.</p>
+
+              <div id="mapPartySyncBanner" class="map-party-sync-banner" hidden></div>
 
               <!-- The 2 Primary Action Buttons: Join Map & Create Map -->
               <div class="map-lobby-primary-actions">
@@ -2238,9 +2291,12 @@
                   </div>
 
                   <div class="vtt-drawer-section">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.35rem; flex-wrap:wrap;">
                       <span class="vtt-drawer-sec-title">Tokens on Map</span>
-                      <button type="button" class="btn btn-ghost btn-xs" id="vttClearAllTokensBtn" style="font-size:0.65rem; color:#f87171;">Clear All</button>
+                      <div style="display:flex; gap:0.25rem; align-items:center;">
+                        <button type="button" class="btn btn-gold-subtle btn-xs" id="vttSyncPartyTokensBtn" title="Spawn or update tokens with avatars and condition rings for connected party members">Sync Party</button>
+                        <button type="button" class="btn btn-ghost btn-xs" id="vttClearAllTokensBtn" style="font-size:0.65rem; color:#f87171;">Clear All</button>
+                      </div>
                     </div>
                     <div class="vtt-active-tokens-list" id="vttActiveTokensList"></div>
                   </div>
@@ -2336,7 +2392,14 @@
       <div class="dice-history-drawer">
         <div class="dice-history-header">
           <span class="dice-history-title">Roll Log</span>
-          <button type="button" id="clearDiceHistoryBtn" class="clear-log-btn">Clear</button>
+          <div class="dice-history-controls">
+            <label class="dice-auto-share-toggle" title="Auto-broadcast rolls to Party Chat when connected">
+              <input type="checkbox" id="autoShareRollsCb" />
+              <span>Share</span>
+            </label>
+            <button type="button" id="diceMuteBtn" class="clear-log-btn" title="Mute / Unmute dice & rest audio">🔊</button>
+            <button type="button" id="clearDiceHistoryBtn" class="clear-log-btn">Clear</button>
+          </div>
         </div>
         <div class="dice-history-list" id="diceHistoryList">
           <span class="dice-history-empty">No rolls logged yet.</span>
@@ -2463,7 +2526,7 @@
 
         <div id="import-platform-roll20" class="subtab-page">
           <div style="background: var(--bg-input); border: 1px dashed var(--border-medium); border-radius: var(--radius-sm); padding: 2rem 1.5rem; text-align: center; color: var(--text-muted);">
-            <h4 style="color: #ffffff; font-size: 1.05rem; margin-bottom: 0.4rem;">Roll20 &amp; Generic 5e JSON Importer</h4>
+            <h4 style="color: var(--text-main); font-size: 1.05rem; margin-bottom: 0.4rem;">Roll20 &amp; Generic 5e JSON Importer</h4>
             <textarea id="roll20JsonInput" class="block-text" rows="6" placeholder="Paste Roll20 or generic 5e JSON here..." style="font-family: monospace; font-size: 0.8rem; margin: 1rem 0 !important;"></textarea>
             <button type="button" class="btn red" id="parseRoll20Btn">Smart Import JSON</button>
           </div>
@@ -2471,13 +2534,14 @@
 
         <div id="import-platform-sharecode" class="subtab-page">
           <div style="background: var(--bg-input); border: 1px dashed var(--border-medium); border-radius: var(--radius-sm); padding: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;">
-            <h4 style="color: #ffffff; font-size: 1.05rem; margin: 0;">Import via Share Code</h4>
+            <h4 style="color: var(--text-main); font-size: 1.05rem; margin: 0;">Import via Share Code</h4>
             <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0; line-height: 1.5;">Enter an 8-character share code to import a character shared from another device.</p>
             <div style="display: flex; gap: 0.6rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap;">
               <input id="shareCodeInput" class="handout-form-input" type="text" maxlength="8" placeholder="XXXXXXXX" autocomplete="off" spellcheck="false" style="text-transform: uppercase; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.18em; text-align: center; flex: 1; min-width: 140px;" />
               <button type="button" class="btn red" id="importShareCodeBtn" style="flex-shrink: 0;">Import Character</button>
             </div>
             <div id="shareCodeStatus" style="font-size: 0.82rem; color: var(--text-muted); min-height: 1.2em;"></div>
+            <div id="shareCodePreviewCard" class="share-code-preview-card" hidden></div>
           </div>
         </div>
       </div>
@@ -2644,6 +2708,24 @@
               </div>
               <span class="dm-member-counter" id="dmMemberCount">0 Active</span>
             </div>
+            <div id="dmRequestRollBar" class="dm-request-roll-bar" style="display: none;">
+              <span class="dm-req-label">Request Party Roll:</span>
+              <select id="dmRollReqTypeSelect" class="handout-form-input" aria-label="Roll Type">
+                <option value="save:str">STR Save</option>
+                <option value="save:dex">DEX Save</option>
+                <option value="save:con">CON Save</option>
+                <option value="save:int">INT Save</option>
+                <option value="save:wis" selected>WIS Save</option>
+                <option value="save:cha">CHA Save</option>
+                <option value="skill:perc">Perception Check</option>
+                <option value="skill:stea">Stealth Check</option>
+                <option value="skill:ins">Insight Check</option>
+                <option value="skill:inv">Investigation Check</option>
+                <option value="initiative">Roll Initiative</option>
+              </select>
+              <input type="number" id="dmRollReqDcInput" class="handout-form-input center" placeholder="DC" min="1" max="35" style="width: 60px;" title="Optional target DC" />
+              <button type="button" class="btn btn-gold-subtle btn-xs" id="dmSendRollRequestBtn">Prompt Party</button>
+            </div>
             <div class="dm-party-cards-grid" id="dmPartyGrid">
               <div class="dm-empty-state-box">
                 <h4 class="dm-empty-headline">No Active DM Session</h4>
@@ -2706,16 +2788,181 @@
       </div>
       <div class="help-modal-content" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
         <div>
-          <h4 style="color: #fff; margin-bottom: 0.5rem;">Keyboard Shortcuts</h4>
+          <h4 style="color: var(--text-main); margin-bottom: 0.5rem;">Keyboard Shortcuts</h4>
           <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.88rem; color: var(--text-muted);">
             <li><kbd>Ctrl + K</kbd> / <kbd>Cmd + K</kbd> — Open Quick Search</li>
             <li><kbd>Ctrl + S</kbd> / <kbd>Cmd + S</kbd> — Force Save Sheet</li>
+            <li><kbd>1</kbd> – <kbd>7</kbd> — Switch between Sheet Tabs (when not typing)</li>
+            <li><kbd>R</kbd> — Toggle Floating Dice Roller Bar</li>
             <li><kbd>Esc</kbd> — Close any open modal window</li>
           </ul>
         </div>
         <p class="help-text" style="border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
           Need help, found an issue, or want to suggest ideas? Message me on Discord: <strong>@lmp2620</strong>
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rest Engine Modal (Short & Long Rest) -->
+  <div id="restModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="restModalTitle">
+    <div class="modal-box rest-modal-box">
+      <div class="modal-header">
+        <h3 id="restModalTitle">Camp &amp; Recovery</h3>
+        <button id="closeRestModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="rest-modal-content">
+        <div class="subtab-controls rest-mode-tabs">
+          <button type="button" class="sub-tab active" id="restTabShortBtn" data-rest-mode="short">Short Rest</button>
+          <button type="button" class="sub-tab" id="restTabLongBtn" data-rest-mode="long">Long Rest</button>
+        </div>
+
+        <div id="restPaneShort" class="rest-mode-pane active">
+          <div class="rest-preview-card">
+            <div class="rest-card-head">
+              <strong>Hit Dice Healing</strong>
+              <span id="shortRestHpBadge" class="rest-stat-pill">HP: 10 / 10</span>
+            </div>
+            <div class="rest-hd-roller-row">
+              <span id="shortRestHdRemain" class="rest-hd-remain">Hit Dice: 1d8</span>
+              <div class="rest-hd-btns">
+                <button type="button" class="btn btn-gold-subtle btn-xs" id="shortRestRollOneHdBtn">Roll 1 Hit Die</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="shortRestSpendAllBtn">Roll Until Full</button>
+              </div>
+            </div>
+            <div id="shortRestHdLog" class="rest-hd-log">Spend Hit Dice to regain HP (adds CON modifier, minimum 1 HP per die).</div>
+          </div>
+
+          <div class="rest-preview-card" id="shortRestPactCard" style="display: none;">
+            <div class="rest-card-head">
+              <strong>Pact Magic Slots</strong>
+              <span id="shortRestPactPreview" class="rest-stat-pill">0 / 0 &rarr; 0</span>
+            </div>
+            <p class="rest-hint-text">All expended Warlock Pact Magic slots recover automatically.</p>
+          </div>
+
+          <div class="rest-preview-card" id="shortRestArcaneCard">
+            <div class="rest-card-head">
+              <label class="rest-check-label">
+                <input type="checkbox" id="shortRestArcaneCb" />
+                <span>Arcane / Natural Recovery</span>
+              </label>
+              <span id="shortRestArcaneBudget" class="rest-stat-pill">Max 1 lvl</span>
+            </div>
+            <div id="shortRestArcaneBody" style="display: none;">
+              <p class="rest-hint-text">Restore missing 1st–5th level slots up to your recovery level budget:</p>
+              <div id="shortRestArcaneSlotsGrid" class="rest-arcane-slots-grid"></div>
+            </div>
+          </div>
+
+          <div class="rest-preview-card">
+            <div class="rest-card-head">
+              <strong>Short Rest Resources</strong>
+            </div>
+            <div id="shortRestResourcesList" class="rest-resources-summary">No short-rest pools configured.</div>
+          </div>
+
+          <div class="rest-modal-footer">
+            <button type="button" class="btn btn-ghost" id="cancelShortRestBtn">Close</button>
+            <button type="button" class="btn btn-primary" id="confirmShortRestBtn">Complete Short Rest</button>
+          </div>
+        </div>
+
+        <div id="restPaneLong" class="rest-mode-pane" style="display: none;">
+          <div class="rest-long-grid" id="longRestSummaryGrid"></div>
+
+          <div class="rest-preview-card">
+            <label class="rest-check-label">
+              <input type="checkbox" id="longRestExhaustionCb" checked />
+              <span id="longRestExhaustionLabel">Food &amp; water consumed: Reduce Exhaustion by 1 level</span>
+            </label>
+          </div>
+
+          <div class="rest-preview-card">
+            <div class="rest-card-head">
+              <strong>Resources Resetting (Short &amp; Long Rest)</strong>
+            </div>
+            <div id="longRestResourcesList" class="rest-resources-summary">All standard rest pools will reset to max.</div>
+          </div>
+
+          <div class="rest-modal-footer">
+            <button type="button" class="btn btn-ghost" id="cancelLongRestBtn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="confirmLongRestBtn">Complete Long Rest</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Level-Up & Multiclass Wizard Modal -->
+  <div id="levelUpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="levelUpModalTitle">
+    <div class="modal-box levelup-modal-box">
+      <div class="modal-header">
+        <h3 id="levelUpModalTitle">Level Up &amp; Multiclass Wizard</h3>
+        <button id="closeLevelUpModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="levelup-modal-content">
+        <div class="levelup-section-card">
+          <div class="rest-card-head">
+            <strong>Class Progression &amp; Multiclassing</strong>
+            <span id="lvlUpSummaryBadge" class="rest-stat-pill">Level 1 &rarr; 2 (PB +2)</span>
+          </div>
+          <div id="lvlUpClassTracksList" class="lvlup-tracks-list"></div>
+          <div class="lvlup-add-class-row">
+            <select id="lvlUpMulticlassSelect" class="handout-form-input" aria-label="Add multiclass"></select>
+            <button type="button" class="btn btn-gold-subtle btn-xs" id="lvlUpAddClassBtn">+ Multiclass (+1)</button>
+          </div>
+        </div>
+
+        <div class="levelup-section-card">
+          <div class="rest-card-head">
+            <strong>Hit Points &amp; Hit Die</strong>
+            <span id="lvlUpHpPreview" class="rest-stat-pill">Max HP: 10 &rarr; 16</span>
+          </div>
+          <div class="lvlup-hp-controls">
+            <button type="button" class="btn btn-outline btn-xs" id="lvlUpTakeAvgBtn">Take Fixed Avg</button>
+            <button type="button" class="btn btn-gold-subtle btn-xs" id="lvlUpRollHpBtn">Roll Hit Die</button>
+            <label class="lvlup-hp-gain-label">
+              <span>HP Gain:</span>
+              <input type="number" id="lvlUpHpGainInput" class="handout-form-input center" value="6" min="1" max="40" style="width: 64px;" />
+            </label>
+          </div>
+          <span id="lvlUpHpDetail" class="rest-hint-text">Using d8 + CON (+0)</span>
+        </div>
+
+        <div class="levelup-section-card lvlup-asi-card" id="lvlUpAsiCard" style="display: none;">
+          <div class="rest-card-head">
+            <strong>Ability Score Improvement / Feat Milestone!</strong>
+            <span id="lvlUpAsiBudgetPill" class="rest-stat-pill">2 Points Left</span>
+          </div>
+          <div id="lvlUpAsiGrid" class="lvlup-asi-grid"></div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 0.4rem;">
+            <button type="button" class="btn btn-outline btn-xs" id="lvlUpOpenFeatCompendiumBtn">Pick a Feat Instead</button>
+          </div>
+        </div>
+
+        <div class="levelup-section-card" id="lvlUpSpellsCard">
+          <div class="rest-card-head">
+            <label class="rest-check-label">
+              <input type="checkbox" id="lvlUpApplySlotsCb" checked />
+              <span>Update 5e Spell Slots &amp; Pact Magic</span>
+            </label>
+            <span id="lvlUpCasterTierPill" class="rest-stat-pill">Caster Lvl 1</span>
+          </div>
+          <div id="lvlUpSlotsPreview" class="lvlup-slots-preview"></div>
+        </div>
+
+        <div class="levelup-section-card">
+          <div class="rest-card-head">
+            <strong>Unlocked Class Features</strong>
+          </div>
+          <div id="lvlUpUnlockedFeaturesList" class="lvlup-features-list"></div>
+        </div>
+
+        <div class="rest-modal-footer">
+          <button type="button" class="btn btn-ghost" id="cancelLevelUpBtn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirmLevelUpBtn">Apply Level Up</button>
+        </div>
       </div>
     </div>
   </div>
@@ -3471,11 +3718,35 @@
     </button>
   </div>
 
+  <!-- Floating Spell Cast / Upcast Picker Popover -->
+  <div id="castSpellPopover" class="cast-spell-popover" role="dialog" aria-label="Cast Spell" hidden>
+    <div class="cast-pop-header">
+      <strong id="castPopTitle">Cast Spell</strong>
+      <button type="button" id="closeCastPopoverBtn" class="modal-close-btn" aria-label="Close cast menu">&times;</button>
+    </div>
+    <div id="castPopBody" class="cast-pop-body"></div>
+  </div>
+
+  <!-- Non-blocking Confirmation Modal (Replaces native alert/confirm/prompt) -->
+  <div id="confirmActionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmActionTitle">
+    <div class="modal-box confirm-modal-box">
+      <div class="modal-header">
+        <h3 id="confirmActionTitle">Confirm Action</h3>
+        <button id="closeConfirmActionModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <p id="confirmActionMessage" class="confirm-action-message"></p>
+      <div class="rest-modal-footer">
+        <button type="button" class="btn btn-ghost" id="confirmActionCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirmActionAcceptBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Firebase Scripts -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
-  <script src="app.js?v=102"></script>
+  <script src="app.js?v=104"></script>
 </body>
 </html>

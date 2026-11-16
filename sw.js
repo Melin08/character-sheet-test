@@ -2,7 +2,7 @@
    ADVENTURER CODEX — 5E SHEET SERVICE WORKER (OFFLINE PWA ENGINE)
    ========================================================================== */
 
-const CACHE_NAME = "adventurer-codex-5e-v102";
+const CACHE_NAME = "adventurer-codex-5e-v104";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -63,7 +63,7 @@ self.addEventListener("fetch", (event) => {
           return caches.match(req, { ignoreSearch: true }).then((cachedRes) => {
             if (cachedRes) return cachedRes;
             if (req.mode === "navigate") {
-              return caches.match("./index.html");
+              return caches.match("./index.html", { ignoreSearch: true });
             }
           });
         })
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
 
   // Third-party assets (Fonts, CDN scripts): Cache-first with network fallback
   event.respondWith(
-    caches.match(req).then((cachedRes) => {
+    caches.match(req, { ignoreSearch: true }).then((cachedRes) => {
       if (cachedRes) return cachedRes;
       return fetch(req)
         .then((networkRes) => {

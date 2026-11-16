@@ -122,15 +122,22 @@ service cloud.firestore {
     }
 
     function isValidCampaign(data) {
-      return (
-        (data.keys().hasOnly(['creatorUid', 'createdAt']) ||
-         data.keys().hasOnly(['creatorUid', 'createdAt', 'creatorEmail'])) &&
+      return data.keys().hasAll(['creatorUid', 'createdAt']) &&
+        data.keys().hasOnly([
+          'creatorUid', 'createdAt', 'creatorEmail',
+          'linkedMapRoomId', 'linkedMapName', 'mapUpdatedAt',
+          'activeTurn', 'rollRequest'
+        ]) &&
         data.creatorUid is string &&
         data.creatorUid.size() > 0 &&
         data.creatorUid.size() <= 128 &&
         data.createdAt is number &&
-        (!('creatorEmail' in data) || (data.creatorEmail is string && data.creatorEmail.size() <= 200))
-      );
+        (!('creatorEmail' in data) || (data.creatorEmail is string && data.creatorEmail.size() <= 200)) &&
+        (!('linkedMapRoomId' in data) || (data.linkedMapRoomId is string && data.linkedMapRoomId.size() <= 64)) &&
+        (!('linkedMapName' in data) || (data.linkedMapName is string && data.linkedMapName.size() <= 120)) &&
+        (!('mapUpdatedAt' in data) || data.mapUpdatedAt is number) &&
+        (!('activeTurn' in data) || data.activeTurn is map) &&
+        (!('rollRequest' in data) || data.rollRequest is map);
     }
 
     function isValidMemberData(data) {
@@ -157,6 +164,10 @@ service cloud.firestore {
         (!('structuredInventory' in data) || (data.structuredInventory is list && data.structuredInventory.size() <= 300)) &&
         (!('companions' in data) || (data.companions is list && data.companions.size() <= 30)) &&
         (!('conditions' in data) || (data.conditions is list && data.conditions.size() <= 30)) &&
+        (!('attunedItems' in data) || (data.attunedItems is list && data.attunedItems.size() <= 3)) &&
+        (!('classLevels' in data) || (data.classLevels is list && data.classLevels.size() <= 20)) &&
+        (!('initiativeRoll' in data) || data.initiativeRoll == null || data.initiativeRoll is number) &&
+        (!('dmLastDamageTaken' in data) || data.dmLastDamageTaken is number) &&
         (!('concentration' in data) || (data.concentration is string && data.concentration.size() <= 150)) &&
         (!('otherProfs' in data) || (data.otherProfs is string && data.otherProfs.size() <= 5000)) &&
         (!('inspiration' in data) || (data.inspiration is string && data.inspiration.size() <= 100)) &&
@@ -173,7 +184,7 @@ service cloud.firestore {
         data.senderName.size() > 0 &&
         data.senderName.size() <= 64 &&
         data.isDM is bool &&
-        data.type in ['chat', 'dice', 'handout', 'system'] &&
+        data.type in ['chat', 'dice', 'roll', 'handout', 'system'] &&
         data.text is string &&
         data.text.size() <= 2000 &&
         (!('channelId' in data) || (data.channelId is string && data.channelId.size() <= 64)) &&
@@ -262,10 +273,13 @@ service cloud.firestore {
         // Players can create/register their character into the room without email login
         allow create: if isValidMemberData(request.resource.data);
 
-        // Updates allowed if data passes validation:
-        // - Players syncing vitals/rolls/character sheet
-        // - DMs adjusting HP or inspiration
-        allow update: if isValidMemberData(request.resource.data) || isRoomCreator(roomCode);
+        // Updates allowed if data passes validation AND caller owns the character doc or is the DM
+        allow update: if isRoomCreator(roomCode) || (
+          isValidMemberData(request.resource.data) &&
+          (!('ownerUid' in resource.data) ||
+           resource.data.ownerUid == 'anon' ||
+           (isAuthenticated() && resource.data.ownerUid == request.auth.uid))
+        );
 
         // Deleting member:
         // - DM can kick any player
@@ -282,14 +296,16 @@ service cloud.firestore {
         // Anyone in the campaign can read chat messages without email login
         allow read: if true;
 
-        // Any member/DM can append a message that adheres to limits without email login
+        // Any member/DM can append a message or Share Code that adheres to schema limits
         allow create: if isValidChatMessage(request.resource.data);
 
-        // Chat messages are append-only except handouts which can sync claim status
-        allow update: if isRoomCreator(roomCode) || (resource.data.type == 'handout' && isValidChatMessage(request.resource.data));
+        // Chat messages & Share Codes cannot be tampered with arbitrarily; handouts can sync claim status
+        allow update: if roomCode != 'CODEX_SHARE' &&
+          (isRoomCreator(roomCode) || (resource.data.type == 'handout' && isValidChatMessage(request.resource.data)));
 
-        // DMs have moderation privilege; handout messages can be removed when fully claimed
-        allow delete: if isRoomCreator(roomCode) || resource.data.type == 'handout';
+        // DMs have moderation privilege; Share Codes can only be cleaned up by Master Admin
+        allow delete: if isMasterAdmin() ||
+          (roomCode != 'CODEX_SHARE' && (isRoomCreator(roomCode) || resource.data.type == 'handout'));
       }
 
       // 5. Shared party handouts subcollection
@@ -307,12 +323,15 @@ service cloud.firestore {
 
     // 6. Active presence sessions (Live user & email monitoring)
     match /active_sessions/{sessionId} {
-      // Allow reading active sessions for presence monitoring
-      allow read: if isMasterAdmin() || isAuthenticated();
+      // Only Master Admin or the session owner can read session telemetry
+      allow read: if isMasterAdmin() ||
+        (isAuthenticated() && (!('uid' in resource.data) || resource.data.uid == request.auth.uid));
       // Allow any visitor (player, DM, or guest) to write/refresh their own session heartbeat
       allow create, update: if isValidActiveSession(request.resource.data);
-      // Allow removing session on disconnect/unload/admin cleanup
-      allow delete: if true;
+      // Session deletion restricted to Master Admin or the owning user/local session
+      allow delete: if isMasterAdmin() ||
+        !('uid' in resource.data) ||
+        (isAuthenticated() && resource.data.uid == request.auth.uid);
     }
 
     // 7. System global announcements (Site-wide top notice banner)
@@ -326,16 +345,31 @@ service cloud.firestore {
     function isValidCodexMap(data) {
       return data.keys().hasAll(['tokens']) &&
         data.tokens is list &&
+        data.tokens.size() <= 200 &&
+        (!('name' in data) || (data.name is string && data.name.size() <= 120)) &&
         (!('roomName' in data) || (data.roomName is string && data.roomName.size() <= 120)) &&
+        (!('gridCols' in data) || (data.gridCols is number && data.gridCols >= 4 && data.gridCols <= 120)) &&
+        (!('gridRows' in data) || (data.gridRows is number && data.gridRows >= 4 && data.gridRows <= 120)) &&
+        (!('initiative' in data) || (data.initiative is list && data.initiative.size() <= 100)) &&
+        (!('drawings' in data) || (data.drawings is list && data.drawings.size() <= 500)) &&
+        (!('fogShapes' in data) || (data.fogShapes is list && data.fogShapes.size() <= 500)) &&
+        (!('creatorUid' in data) || (data.creatorUid is string && data.creatorUid.size() <= 128)) &&
         (!('lastSavedBy' in data) || (data.lastSavedBy is string && data.lastSavedBy.size() <= 128));
     }
 
     // 8. Tactical VTT / Map rooms (realtime battlemap sync)
     match /codex_maps/{roomId} {
       allow read: if roomId.size() >= 4 && roomId.size() <= 64;
-      allow create, update: if roomId.size() >= 4 && roomId.size() <= 64 &&
+      allow create: if roomId.size() >= 4 && roomId.size() <= 64 &&
         isValidCodexMap(request.resource.data);
-      allow delete: if false;
+      allow update: if roomId.size() >= 4 && roomId.size() <= 64 &&
+        isValidCodexMap(request.resource.data) &&
+        (!('creatorUid' in resource.data) ||
+         resource.data.creatorUid == 'local' ||
+         request.resource.data.creatorUid == resource.data.creatorUid);
+      allow delete: if isMasterAdmin() ||
+        ('creatorUid' in resource.data &&
+          (resource.data.creatorUid == 'local' || (isAuthenticated() && resource.data.creatorUid == request.auth.uid)));
     }
 
     // Default deny for all other unspecified paths
