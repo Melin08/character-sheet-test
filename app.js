@@ -1068,6 +1068,10 @@ const THEME_DEFINITIONS = {
   }
 };
 
+function isElVisible(el) {
+  return Boolean(el && !el.classList.contains("is-hidden") && !el.hasAttribute("hidden") && getComputedStyle(el).display !== "none");
+}
+
 function updateCustomThemeUI(validTheme) {
   const def = THEME_DEFINITIONS[validTheme] || THEME_DEFINITIONS["theme-nexus"];
   const nameEl = document.getElementById("activeThemeName");
@@ -1075,10 +1079,10 @@ function updateCustomThemeUI(validTheme) {
 
   const swatchEl = document.getElementById("activeThemeSwatch");
   if (swatchEl) {
-    const borderStyle = def.accentBorder ? `box-shadow: 0 0 0 1px ${def.accentBorder};` : "";
+    swatchEl.dataset.themeSwatch = validTheme;
     swatchEl.innerHTML = `
-      <span class="theme-dot dot-primary" style="background: ${def.primary};"></span>
-      <span class="theme-dot dot-accent" style="background: ${def.accent}; ${borderStyle}"></span>
+      <span class="theme-dot dot-primary"></span>
+      <span class="theme-dot dot-accent"></span>
     `;
   }
 
@@ -2945,6 +2949,13 @@ function isAudioMuted() {
   return localStorage.getItem(SOUND_MUTED_KEY) === "true";
 }
 
+function getAudioToggleSvg(muted) {
+  if (muted) {
+    return `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
+  }
+  return `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+}
+
 function getSharedAudioCtx() {
   try {
     if (!sharedAudioCtx) {
@@ -3074,6 +3085,8 @@ function toggleDiceRoller(forceState) {
   } else {
     isDiceRollerOpen = !isDiceRollerOpen;
   }
+
+  document.body.classList.toggle("dice-dock-open", isDiceRollerOpen);
 
   if (isDiceRollerOpen) {
     bar.classList.add("open");
@@ -3248,7 +3261,7 @@ function renderDiceHistory() {
       <div class="dice-hist-btns">
         <span class="dice-history-val">${escapeHtml(String(item.total))}</span>
         ${item.formula ? `<button type="button" class="dice-hist-action-btn dice-hist-reroll-btn" data-hist-idx="${idx}" title="Re-roll">↻</button>` : ""}
-        <button type="button" class="dice-hist-action-btn dice-hist-share-btn" data-hist-idx="${idx}" title="Share roll to Party Chat">💬</button>
+        <button type="button" class="dice-hist-action-btn dice-hist-share-btn" data-hist-idx="${idx}" title="Share roll to Party Chat" aria-label="Share roll to Party Chat"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button>
       </div>
     </div>
   `).join("");
@@ -5302,7 +5315,7 @@ function handleCampaignRoomDocUpdate(roomData) {
     const reqBanner = document.getElementById("dmRollRequestBanner");
     if (reqBanner) {
       reqBanner.innerHTML = `
-        <span>⚡ <strong>DM Requests:</strong> ${escapeHtml(req.label)}${req.dc ? ` (DC ${escapeHtml(String(req.dc))})` : ""}</span>
+        <span class="dm-req-inline-text"><svg class="dm-req-bolt-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg> <strong>DM Requests:</strong> ${escapeHtml(req.label)}${req.dc ? ` (DC ${escapeHtml(String(req.dc))})` : ""}</span>
         <div style="display:flex;gap:0.35rem;align-items:center;">
           <button type="button" class="btn btn-primary btn-xs" id="dmRollReqAcceptBtn">Roll Now</button>
           <button type="button" class="btn btn-ghost btn-xs" id="dmRollReqDismissBtn">Dismiss</button>
@@ -5832,6 +5845,9 @@ async function startDMLiveListener(roomCode, isNewlyCreated = false) {
       if (cachedRoomMembers.length === 0) {
         grid.innerHTML = `
           <div class="dm-empty-state-box">
+            <div class="dm-empty-halo" aria-hidden="true">
+              <svg class="dm-empty-halo-svg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 20 7 20 17 12 22 4 17 4 7"></polygon><polygon points="12 7 17 16 7 16"></polygon><path d="M12 2v5"></path></svg>
+            </div>
             <h4 class="dm-empty-headline">Your Realm is Ready</h4>
             <p class="dm-empty-instruction">Share your Room Code <strong>${escapeHtml(activeDMRoomCode)}</strong> or send the invite link. As soon as your players connect, their live HP, AC, conditions, and vitals will appear here.</p>
             <div class="dm-empty-cta-row">
@@ -6013,6 +6029,9 @@ async function closeDMCampaignRoom() {
   if (grid) {
     grid.innerHTML = `
       <div class="dm-empty-state-box">
+        <div class="dm-empty-halo" aria-hidden="true">
+          <svg class="dm-empty-halo-svg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 15 8l6 1-4.5 4.2L17.8 20 12 16.8 6.2 20l1.3-6.8L3 9l6-1Z"></path></svg>
+        </div>
         <h4 class="dm-empty-headline">No Active DM Session</h4>
         <p class="dm-empty-instruction">Host a campaign realm above to monitor your players live and inspect their full character sheets.</p>
       </div>
@@ -6124,7 +6143,7 @@ function openInspectModal(memberId) {
 
       <div class="inspect-section">
         <h4 class="inspect-section-title">Equipment &amp; Attunement</h4>
-        ${(member.attunedItems || []).length > 0 ? `<div class="inspect-slots-grid" style="margin-bottom:0.45rem;">${member.attunedItems.map((it) => `<span class="inspect-slot-chip">✨ ${escapeHtml(it)}</span>`).join("")}</div>` : ""}
+        ${(member.attunedItems || []).length > 0 ? `<div class="inspect-slots-grid" style="margin-bottom:0.45rem;">${member.attunedItems.map((it) => `<span class="inspect-slot-chip"><svg class="inspect-attuned-svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 19 9 12 22 5 9"></polygon><line x1="5" y1="9" x2="19" y2="9"></line></svg> ${escapeHtml(it)}</span>`).join("")}</div>` : ""}
         <div class="inspect-weapons-list">
           ${(member.structuredInventory || []).filter((i) => i && stripRichHtmlToPlainText(i.name)).map((i) => `
             <div class="inspect-weapon-row">
@@ -7993,6 +8012,26 @@ function exportCharacterJson() {
     return;
   }
 
+  // Toggle Mobile Secondary Tools Menu
+  if (e.target.id === "mobileToolsMenuBtn" || e.target.closest("#mobileToolsMenuBtn")) {
+    const tools = document.getElementById("commandSecondaryTools");
+    const btn = document.getElementById("mobileToolsMenuBtn");
+    if (tools) {
+      const isOpen = tools.classList.toggle("open");
+      if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+    return;
+  }
+
+  // Close Mobile Tools Drawer if clicked outside
+  if (!e.target.closest(".command-right-utilities")) {
+    const tools = document.getElementById("commandSecondaryTools");
+    if (tools && tools.classList.contains("open")) {
+      tools.classList.remove("open");
+      document.getElementById("mobileToolsMenuBtn")?.setAttribute("aria-expanded", "false");
+    }
+  }
+
   // Toggle Export Dropdown Menu
   if (e.target.id === "exportBtn" || e.target.closest("#exportBtn")) {
     const menu = document.getElementById("exportDropdownMenu");
@@ -8591,7 +8630,7 @@ function exportCharacterJson() {
     const createCard = document.getElementById("dmCreateRoomCard");
     const toggleBtn = document.getElementById("dmToggleCreateOtherBtn");
     if (createCard) {
-      const isVisible = createCard.style.display !== "none" && createCard.style.display !== "";
+      const isVisible = isElVisible(createCard);
       createCard.style.display = isVisible ? "none" : "block";
       if (toggleBtn) {
         toggleBtn.textContent = isVisible ? "Host a different room" : "Hide room creator";
@@ -9472,11 +9511,12 @@ function exportCharacterJson() {
     return;
   }
 
-  if (e.target.id === "diceMuteBtn") {
+  const muteBtnHit = e.target.closest("#diceMuteBtn");
+  if (muteBtnHit) {
     const nextMuted = !isAudioMuted();
     localStorage.setItem(SOUND_MUTED_KEY, nextMuted ? "true" : "false");
-    e.target.textContent = nextMuted ? "🔇" : "🔊";
-    e.target.title = nextMuted ? "Sound effects muted (click to unmute)" : "Mute / Unmute dice & rest audio";
+    muteBtnHit.innerHTML = getAudioToggleSvg(nextMuted);
+    muteBtnHit.title = nextMuted ? "Sound effects muted (click to unmute)" : "Mute / Unmute dice & rest audio";
     showStatus(nextMuted ? "Sound Effects Muted" : "Sound Effects Enabled");
     return;
   }
@@ -9552,8 +9592,9 @@ function exportCharacterJson() {
   }
 
   // Standard Dice Rack Buttons
-  if (e.target.classList.contains("dice-btn")) {
-    const sides = parseInt(e.target.dataset.sides, 10);
+  const diceBtn = e.target.closest(".dice-btn");
+  if (diceBtn) {
+    const sides = parseInt(diceBtn.dataset.sides, 10);
     conditionImposedDiceMode = null;
     currentDiceMode = manualDiceMode;
     updateDiceModeUI();
@@ -10265,6 +10306,19 @@ document.addEventListener("focusout", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target instanceof HTMLElement) {
+    const roleBtn = e.target.closest('[role="button"][tabindex="0"]');
+    if (
+      roleBtn &&
+      !["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(e.target.tagName) &&
+      !e.target.isContentEditable &&
+      (e.target === roleBtn || !e.target.closest("input, textarea, select, button, [contenteditable='true']"))
+    ) {
+      e.preventDefault();
+      roleBtn.click();
+      return;
+    }
+  }
   if (e.key === "Tab") {
     const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open"));
     const topModal = openModals[openModals.length - 1];
@@ -10294,6 +10348,8 @@ document.addEventListener("keydown", (e) => {
     document.getElementById("themeDropdownBtn")?.setAttribute("aria-expanded", "false");
     document.getElementById("exportDropdownMenu")?.classList.remove("open");
     document.getElementById("exportBtn")?.setAttribute("aria-expanded", "false");
+    document.getElementById("commandSecondaryTools")?.classList.remove("open");
+    document.getElementById("mobileToolsMenuBtn")?.setAttribute("aria-expanded", "false");
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
@@ -11276,11 +11332,11 @@ function renderPartyChatMessages() {
 
       if (h.type === "weapon") {
         if (canClaim) {
-          claimBtn = `<button type="button" class="btn btn-xs btn-primary claim-weapon-btn" data-id="${escapeHtml(h.id || '')}" style="margin-left: auto;">Claim Weapon</button>`;
+          claimBtn = `<button type="button" class="btn btn-xs btn-primary claim-weapon-btn u-ml-auto" data-id="${escapeHtml(h.id || '')}">Claim Weapon</button>`;
         } else if (fullyClaimed) {
-          claimBtn = `<span class="claimed-badge" style="margin-left: auto; opacity: 0.75;">${myCount > 0 ? 'In Arsenal' : 'Claimed'}</span>`;
+          claimBtn = `<span class="claimed-badge u-ml-auto u-muted-75">${myCount > 0 ? 'In Arsenal' : 'Claimed'}</span>`;
         } else if (isClaimed) {
-          claimBtn = `<span class="claimed-badge" style="margin-left: auto;">In Arsenal</span>`;
+          claimBtn = `<span class="claimed-badge u-ml-auto">In Arsenal</span>`;
         }
       } else if (h.type === "item") {
         const maxClaims = parseInt(h.maxClaims, 10) || 1;
@@ -11288,33 +11344,33 @@ function renderPartyChatMessages() {
         const left = Math.max(0, maxClaims - currentClaimed);
 
         if (canClaim && left > 0) {
-          const myBadge = myCount > 0 ? `<span class="claimed-badge" style="font-size:0.65rem; padding:0.12rem 0.35rem;">Bag: ${myCount}</span>` : "";
+          const myBadge = myCount > 0 ? `<span class="claimed-badge u-bag-badge">Bag: ${myCount}</span>` : "";
           claimBtn = `
-            <div style="margin-left: auto; display: inline-flex; align-items: center; gap: 0.35rem;">
+            <div class="u-flex-inline-gap">
               ${myBadge}
               <button type="button" class="btn btn-xs btn-primary claim-item-btn" data-id="${escapeHtml(h.id || '')}">Claim</button>
             </div>
           `;
         } else if (fullyClaimed) {
-          claimBtn = `<span class="claimed-badge" style="margin-left: auto; opacity: 0.75;">${myCount > 0 ? `Claimed (${myCount})` : 'All Claimed'}</span>`;
+          claimBtn = `<span class="claimed-badge u-ml-auto u-muted-75">${myCount > 0 ? `Claimed (${myCount})` : 'All Claimed'}</span>`;
         } else if (isClaimed) {
-          claimBtn = `<span class="claimed-badge" style="margin-left: auto;">Claimed (${myCount})</span>`;
+          claimBtn = `<span class="claimed-badge u-ml-auto">Claimed (${myCount})</span>`;
         }
       } else if (h.type === "coin") {
         if (canClaim) {
-          claimBtn = `<button type="button" class="btn btn-xs btn-primary claim-coins-btn" data-id="${escapeHtml(h.id || '')}" style="margin-left: auto;">Claim Coins</button>`;
+          claimBtn = `<button type="button" class="btn btn-xs btn-primary claim-coins-btn u-ml-auto" data-id="${escapeHtml(h.id || '')}">Claim Coins</button>`;
         } else if (fullyClaimed || isClaimed) {
-          claimBtn = `<span class="claimed-badge" style="margin-left: auto;">Claimed</span>`;
+          claimBtn = `<span class="claimed-badge u-ml-auto">Claimed</span>`;
         }
       }
 
       let recipientBadge = "";
       if (h.recipient && h.recipient !== "all") {
-        recipientBadge = `<span class="tag-pill" style="font-size:0.65rem; color:#60a5fa; border-color:rgba(96,165,250,0.3);">For: ${escapeHtml(h.recipient)}</span>`;
+        recipientBadge = `<span class="tag-pill u-recipient-pill">For: ${escapeHtml(h.recipient)}</span>`;
       }
 
       contentHtml += `
-        <div class="chat-roll-card" style="border-left-color: #f59e0b; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+        <div class="chat-roll-card u-chat-handout-card">
           <span class="chat-roll-desc"><strong>${escapeHtml(h.title || "Handout")}</strong></span>
           ${recipientBadge}
           ${claimBtn}
@@ -11375,7 +11431,7 @@ function toggleFloatingPartyChat(forceOpen = null) {
   const panel = document.getElementById("floatingPartyChat");
   if (!panel) return;
 
-  if (forceOpen === false || (forceOpen === null && panel.style.display !== "none")) {
+  if (forceOpen === false || (forceOpen === null && isElVisible(panel))) {
     panel.style.display = "none";
     isFloatingChatOpen = false;
     const bottomChatBtn = document.getElementById("bottomLeftPartyChatBtn");
@@ -11463,7 +11519,7 @@ function toggleFloatingChatExpanded() {
 
 function clampFloatingChatToBounds() {
   const panel = document.getElementById("floatingPartyChat");
-  if (!panel || panel.style.display === "none") return;
+  if (!isElVisible(panel)) return;
   const rect = panel.getBoundingClientRect();
   const maxLeft = Math.max(0, window.innerWidth - rect.width);
   const maxTop = Math.max(0, window.innerHeight - 50);
@@ -11865,9 +11921,12 @@ function renderHandoutsGrid() {
     if (countBadge) countBadge.textContent = "0";
     grid.innerHTML = `
       <div class="handout-empty-state">
+        <div class="handout-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path><path d="M8 7h8M8 11h6"></path></svg>
+        </div>
         <div class="handout-empty-title">No Active Party Connected</div>
         <div class="handout-empty-desc">Connect to a campaign room or host as Dungeon Master to view, claim, and distribute live party handouts, loot, and quest clues.</div>
-        <button type="button" class="btn btn-primary btn-sm" id="handoutsConnectPartyBtn" style="margin-top: 0.35rem;">
+        <button type="button" class="btn btn-primary btn-sm u-mt-xs" id="handoutsConnectPartyBtn">
           Join or Host Party
         </button>
       </div>
@@ -11916,6 +11975,9 @@ function renderHandoutsGrid() {
     const isSearch = Boolean(searchQ);
     grid.innerHTML = `
       <div class="handout-empty-state">
+        <div class="handout-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line><circle cx="12" cy="14" r="2.5"></circle></svg>
+        </div>
         <div class="handout-empty-title">${isSearch ? `No handouts match "${escapeHtml(searchQ)}"` : "No handouts yet in this category"}</div>
         <div class="handout-empty-desc">${isSearch ? "Try adjusting your search terms or clearing the search bar." : "Award weapons, magic items, treasure coins, or secret clues directly to your adventuring party."}</div>
         ${!isSearch ? `
@@ -13186,7 +13248,7 @@ function initPWAAndNetworkStatus() {
   const muteBtn = document.getElementById("diceMuteBtn");
   if (muteBtn) {
     const muted = isAudioMuted();
-    muteBtn.textContent = muted ? "🔇" : "🔊";
+    muteBtn.innerHTML = getAudioToggleSvg(muted);
     muteBtn.title = muted ? "Sound effects muted (click to unmute)" : "Mute / Unmute dice & rest audio";
   }
   const shareCb = document.getElementById("autoShareRollsCb");
@@ -15445,7 +15507,7 @@ function initMapLobbyListeners() {
 
   if (openCreateBtn && createDrawer) {
     openCreateBtn.addEventListener("click", () => {
-      const isClosed = createDrawer.style.display === "none";
+      const isClosed = !isElVisible(createDrawer);
       createDrawer.style.display = isClosed ? "block" : "none";
       if (joinDrawer) joinDrawer.style.display = "none";
       if (isClosed) {
@@ -15456,7 +15518,7 @@ function initMapLobbyListeners() {
 
   if (openJoinBtn && joinDrawer) {
     openJoinBtn.addEventListener("click", () => {
-      const isClosed = joinDrawer.style.display === "none";
+      const isClosed = !isElVisible(joinDrawer);
       joinDrawer.style.display = isClosed ? "block" : "none";
       if (createDrawer) createDrawer.style.display = "none";
       if (isClosed) {
@@ -17451,7 +17513,7 @@ function initMapTokenPopoverListeners() {
     const menu = document.getElementById("vttStatusDropdownMenu");
     const btn = document.getElementById("vttStatusDropdownBtn");
     if (!menu || !btn) return;
-    const isOpen = menu.style.display !== "none";
+    const isOpen = isElVisible(menu);
     menu.style.display = isOpen ? "none" : "block";
     btn.classList.toggle("open", !isOpen);
   });
@@ -17759,7 +17821,7 @@ function initMapBottomDrawersListeners() {
     btn.addEventListener("click", () => {
       const drawer = document.getElementById("vttRightDrawer");
       const target = btn.dataset.openDrawer;
-      if (drawer && drawer.style.display === "flex") {
+      if (drawer && isElVisible(drawer)) {
         const activeTab = drawer.querySelector(".vtt-drawer-tab.active")?.dataset.drawerTab;
         if (activeTab === target) {
           closeMapDrawer();

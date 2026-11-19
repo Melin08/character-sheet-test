@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,13 +11,13 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700;800;900&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=MedievalSharp&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=104" />
 </head>
 <body id="top" class="theme-nexus">
 
   <!-- GLOBAL SITE TOP NOTICE BANNER (ADMIN BROADCAST) -->
-  <aside id="globalSiteNoticeBanner" class="global-site-notice-banner" style="display: none;" role="alert" aria-live="assertive">
+  <aside id="globalSiteNoticeBanner" class="global-site-notice-banner is-hidden" role="alert" aria-live="assertive">
     <div class="global-notice-content">
       <span class="global-notice-icon" id="globalNoticeIcon">
         <svg class="notice-svg-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -52,7 +52,11 @@
         <!-- Brand & Live Concentration Status -->
         <div class="command-brand">
           <div class="brand-emblem" title="Adventurer Codex">
-            <img src="icon.svg" width="24" height="24" alt="5e Sheet D20 Logo" class="brand-logo-img" />
+            <svg class="brand-d20-svg" viewBox="0 0 64 64" width="22" height="22" fill="none" aria-hidden="true">
+              <polygon points="32,5 56,19 56,45 32,59 8,45 8,19" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"></polygon>
+              <polygon points="32,16 47,41 17,41" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></polygon>
+              <path d="M32 5V16M56 19L32 16L8 19M56 19L47 41L56 45M8 19L17 41L8 45M47 41L32 59L17 41" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+            </svg>
           </div>
           <div class="brand-headings">
             <span class="brand-title">Codex</span>
@@ -60,7 +64,7 @@
           </div>
 
           <!-- Global Active Concentration Pill -->
-          <div id="globalConcentrationBanner" class="concentration-global-pill" style="display: none;" title="Click to end concentration">
+          <div id="globalConcentrationBanner" class="concentration-global-pill is-hidden" role="button" tabindex="0" aria-label="End concentration" title="Click to end concentration">
             <span class="conc-pulse-dot"></span>
             <span class="conc-pill-label">Conc:</span>
             <strong id="globalConcentrationName">None</strong>
@@ -120,7 +124,7 @@
                 <polyline points="14 2 14 8 20 8"></polyline>
               </svg>
               <span>Notes &amp; Quests</span>
-              <span class="tab-counter-pill" id="journalUnreadBadge" style="display: none;">0</span>
+              <span class="tab-counter-pill is-hidden" id="journalUnreadBadge">0</span>
             </button>
 
             <button class="main-tab" data-target="tab-owlbear" type="button" id="mainTabOwlbearBtn">
@@ -130,7 +134,7 @@
                 <line x1="16" y1="6" x2="16" y2="22"></line>
               </svg>
               <span>Map</span>
-              <span class="tab-counter-pill" id="owlbearNavBadge" style="display:none; background: #4ade80; color: #000; font-size: 0.6rem; font-weight: 800;">LIVE</span>
+              <span class="tab-counter-pill u-badge-live is-hidden" id="owlbearNavBadge">LIVE</span>
             </button>
           </nav>
         </div>
@@ -168,18 +172,18 @@
           <div class="theme-selector-wrapper" id="themeDropdownWrapper" title="Switch Theme">
             <button type="button" class="theme-trigger-btn" id="themeDropdownBtn" aria-haspopup="true" aria-expanded="false" aria-controls="themeDropdownMenu" title="Switch Theme">
               <span class="theme-label-text">Theme</span>
-              <span class="theme-swatch" id="activeThemeSwatch" aria-hidden="true">
-                <span class="theme-dot dot-primary" style="background: #d4af37;"></span>
-                <span class="theme-dot dot-accent" style="background: #201a2b; box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.5);"></span>
+              <span class="theme-swatch" id="activeThemeSwatch" data-theme-swatch="theme-nexus" aria-hidden="true">
+                <span class="theme-dot dot-primary"></span>
+                <span class="theme-dot dot-accent"></span>
               </span>
               <span class="theme-active-name" id="activeThemeName">Arcane Codex</span>
               <span class="dropdown-caret">▾</span>
             </button>
             <div class="theme-dropdown-menu" id="themeDropdownMenu" role="menu" aria-label="Theme options">
               <button type="button" class="theme-menu-item active" data-theme="theme-nexus" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #d4af37;"></span>
-                  <span class="theme-dot dot-accent" style="background: #201a2b; box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.5);"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-nexus" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline><line x1="13" y1="19" x2="19" y2="13"></line><line x1="16" y1="16" x2="20" y2="20"></line><line x1="19" y1="21" x2="21" y2="19"></line></svg>
@@ -192,9 +196,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-parchment" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #8b2500;"></span>
-                  <span class="theme-dot dot-accent" style="background: #f4ebd9; box-shadow: 0 0 0 1px rgba(120, 80, 30, 0.5);"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-parchment" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17V5a2 2 0 0 0-2-2H4"></path><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1z"></path><path d="M4 19a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h15"></path></svg>
@@ -207,9 +211,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-amber" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #f59e0b;"></span>
-                  <span class="theme-dot dot-accent" style="background: #fbbf24;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-amber" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
@@ -222,9 +226,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-crimson" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #f43f5e;"></span>
-                  <span class="theme-dot dot-accent" style="background: #881337;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-crimson" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path></svg>
@@ -237,9 +241,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-midnight" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #38bdf8;"></span>
-                  <span class="theme-dot dot-accent" style="background: #00f0ff;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-midnight" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
@@ -252,9 +256,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-emerald" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #10b981;"></span>
-                  <span class="theme-dot dot-accent" style="background: #34d399;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-emerald" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
@@ -267,9 +271,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-violet" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #a855f7;"></span>
-                  <span class="theme-dot dot-accent" style="background: #c084fc;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-violet" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 1 9 9"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -282,9 +286,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-monolith" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #f1f5f9;"></span>
-                  <span class="theme-dot dot-accent" style="background: #475569;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-monolith" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 2 14 8 20 8"></polyline><path d="M4 22h16"></path><path d="M6 18h12"></path><path d="M18 18V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v13"></path></svg>
@@ -297,9 +301,9 @@
               </button>
 
               <button type="button" class="theme-menu-item" data-theme="theme-cyberpunk" role="menuitem">
-                <span class="theme-swatch" aria-hidden="true">
-                  <span class="theme-dot dot-primary" style="background: #ec4899;"></span>
-                  <span class="theme-dot dot-accent" style="background: #06b6d4;"></span>
+                <span class="theme-swatch" data-theme-swatch="theme-cyberpunk" aria-hidden="true">
+                  <span class="theme-dot dot-primary"></span>
+                  <span class="theme-dot dot-accent"></span>
                 </span>
                 <span class="theme-menu-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path></svg>
@@ -331,16 +335,21 @@
         </div>
 
         <div class="command-right-utilities">
-          <div class="action-btn-group">
+          <div class="action-btn-group core-group">
             <button class="btn btn-ghost" id="saveBtn" type="button" title="Save Character (Ctrl+S)">Save</button>
             <button class="btn btn-ghost" id="loadBtn" type="button" title="Switch or Manage Characters">Load</button>
             <button class="btn btn-ghost" id="newBtn" type="button" title="Create New Character">+ New</button>
+            <button class="btn btn-outline mobile-tools-toggle" id="mobileToolsMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="commandSecondaryTools" title="More sheet tools">
+              <span>Tools</span>
+              <span class="dropdown-caret">&#9662;</span>
+            </button>
           </div>
 
-          <div class="action-btn-group vault-group">
+          <div class="command-secondary-tools" id="commandSecondaryTools">
+            <div class="action-btn-group vault-group">
             <div class="export-dropdown-wrapper">
               <button class="btn btn-ghost export-trigger-btn" id="exportBtn" type="button" title="Export Character &amp; Statblocks" aria-haspopup="true" aria-expanded="false">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 3px; vertical-align: -1px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="u-icon-mr">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
                   <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -401,13 +410,14 @@
 
           <div class="auth-box">
             <button class="btn btn-outline" id="authModalBtn" type="button">Account</button>
-            <button class="btn admin-nav-btn" id="topNavAdminBtn" type="button" style="display: none;" title="Master Admin Control Panel">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;">
+            <button class="btn admin-nav-btn is-hidden" id="topNavAdminBtn" type="button" title="Master Admin Control Panel">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="u-icon-mr">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
               </svg>
               <span>Admin</span>
             </button>
           </div>
+          </div><!-- /.command-secondary-tools -->
         </div>
       </div>
     </div>
@@ -430,9 +440,9 @@
     <section class="hero-codex-card" id="heroCodexBanner">
       <div class="hero-codex-main">
         <!-- Avatar Portal -->
-        <div class="avatar-portal" id="avatarFrame" title="Click to upload portrait">
+        <div class="avatar-portal" id="avatarFrame" role="button" tabindex="0" aria-label="Upload character portrait" title="Click to upload portrait">
           <div class="avatar-pulse-ring"></div>
-          <img id="charAvatarImg" class="char-avatar-img" src="" alt="Avatar" style="display: none;" />
+          <img id="charAvatarImg" class="char-avatar-img is-hidden" src="" alt="Avatar" />
           <div class="avatar-placeholder" id="avatarPlaceholder">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
@@ -440,7 +450,7 @@
             </svg>
             <span class="avatar-upload-label">Photo</span>
           </div>
-          <input type="file" id="avatarFileInput" accept="image/*" style="display: none;" />
+          <input class=\"is-hidden\" type="file" id="avatarFileInput" accept="image/*" />
         </div>
 
         <!-- Character Name & Sleek Tag Strip -->
@@ -513,7 +523,7 @@
             </button>
           </div>
 
-          <div class="hero-stat-orb initiative-orb" id="rollInitiativeOrb" title="Click to Roll Initiative!">
+          <div class="hero-stat-orb initiative-orb" id="rollInitiativeOrb" role="button" tabindex="0" aria-label="Roll Initiative" title="Click to Roll Initiative!">
             <span class="orb-caption">Initiative</span>
             <div class="init-orb-row">
               <span id="initiativeDisplay" class="orb-val">+0</span>
@@ -539,7 +549,7 @@
       </div>
 
       <!-- Thin Sleek Health Progress Bar -->
-      <div class="hero-health-bar-strip" id="heroHealthStrip" title="Click to open HP Calculator">
+      <div class="hero-health-bar-strip" id="heroHealthStrip" role="button" tabindex="0" aria-label="Open HP Calculator" title="Click to open HP Calculator">
         <div class="hero-hp-fill" id="heroHpBarFill" style="width: 100%;"></div>
         <div class="hero-temp-hp-fill" id="heroTempHpBarFill" style="width: 0%;"></div>
       </div>
@@ -587,7 +597,7 @@
     <!-- ON-SCREEN LIVE PARTY DOCK (SHOWS ONLY HP, AC, CONDS & CONC)       -->
     <!-- Positioned directly beneath the Character Info Box                -->
     <!-- ================================================================= -->
-    <section id="livePartyDock" class="live-party-dock" style="display: none;">
+    <section id="livePartyDock" class="live-party-dock is-hidden">
       <div class="live-party-dock-header">
         <div class="live-party-dock-title">
           <span class="status-dot connected"></span>
@@ -605,14 +615,14 @@
         </div>
 
         <div class="live-party-dock-actions">
-          <button type="button" class="btn btn-gold-subtle btn-xs" id="dockOpenPartyMapBtn" style="display: none;" title="Open Linked Party Tactical Map">
+          <button type="button" class="btn btn-gold-subtle btn-xs is-hidden" id="dockOpenPartyMapBtn" title="Open Linked Party Tactical Map">
             <span>Party Map</span>
           </button>
           <button type="button" class="btn btn-outline btn-xs dock-chat-btn" id="dockChatToggleBtn" title="Toggle Live Party Chat">
             <span>Chat</span>
-            <span class="dock-chat-badge" id="dockChatBadge" style="display: none;">0</span>
+            <span class="dock-chat-badge is-hidden" id="dockChatBadge">0</span>
           </button>
-          <button type="button" class="btn btn-primary btn-xs dock-handout-btn" id="dockDmHandoutBtn" style="display: none;" title="Create &amp; Award Loot Handouts to Party">
+          <button type="button" class="btn btn-primary btn-xs dock-handout-btn is-hidden" id="dockDmHandoutBtn" title="Create &amp; Award Loot Handouts to Party">
             <span>Handout Loot</span>
           </button>
           <button type="button" class="btn btn-outline btn-xs" id="dockOpenFullPartyBtn">Party &amp; DM Dashboard</button>
@@ -645,7 +655,11 @@
             </div>
             <div class="card-main">
               <div class="ac-shield-box">
-                <input type="number" id="ac" class="save-field ac-input" value="10" />
+                <svg class="ac-shield-svg" viewBox="0 0 48 52" aria-hidden="true">
+                  <path d="M24 3 L43 10 V24 C43 36.5 34.5 45.2 24 49 C13.5 45.2 5 36.5 5 24 V10 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                  <path d="M24 7.5 L38.5 13 V24 C38.5 33.8 32 40.8 24 44.2 C16 40.8 9.5 33.8 9.5 24 V13 Z" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.35" stroke-linejoin="round"></path>
+                </svg>
+                <input type="number" id="ac" class="save-field ac-input" value="10" aria-label="Armor Class" />
               </div>
               <div class="card-details">
                 <span class="card-title">Defense</span>
@@ -679,7 +693,7 @@
                 <span class="condition-derived-stat hp-derived-stat" id="maxHpDerivedDisplay" hidden></span>
               </div>
               <div class="card-details">
-                <span class="card-title hp-title-btn" id="hpTitleClick">Vitality</span>
+                <button type="button" class="card-title hp-title-btn" id="hpTitleClick" title="Open HP Calculator">Vitality</button>
                 <span class="card-caption" id="hpStatusCaption">HP (100%)</span>
               </div>
             </div>
@@ -785,19 +799,19 @@
                   <span class="attr-full">Strength</span>
                 </div>
                 <div class="attr-score-box" title="Base Ability Score">
-                  <input type="number" id="attr_str" class="attr-input save-field center" value="10" />
+                  <input type="number" id="attr_str" class="attr-input save-field center" value="10" aria-label="Strength score" />
                 </div>
-                <div class="attr-mod-box roll-btn" data-type="check" data-attr="str" title="Click to Roll Strength Check">
+                <button type="button" class="attr-mod-box roll-btn" data-type="check" data-attr="str" title="Click to Roll Strength Check" aria-label="Roll Strength Check">
                   <span class="attr-mod-caption">CHECK</span>
                   <span class="attr-mod center" id="mod_str">+0</span>
-                </div>
+                </button>
                 <div class="attr-save-box">
                   <label class="save-check">
                     <input type="checkbox" id="save_str" class="save-field check-save" />
                     <span>Save</span>
                   </label>
                   <span class="save-val center" id="save_val_str">+0</span>
-                  <span class="hex-die roll-btn" data-type="save" data-attr="str" title="Roll Strength Save"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="save" data-attr="str" title="Roll Strength Save" aria-label="Roll Strength Save"></button>
                 </div>
               </div>
 
@@ -808,19 +822,19 @@
                   <span class="attr-full">Dexterity</span>
                 </div>
                 <div class="attr-score-box" title="Base Ability Score">
-                  <input type="number" id="attr_dex" class="attr-input save-field center" value="10" />
+                  <input type="number" id="attr_dex" class="attr-input save-field center" value="10" aria-label="Dexterity score" />
                 </div>
-                <div class="attr-mod-box roll-btn" data-type="check" data-attr="dex" title="Click to Roll Dexterity Check">
+                <button type="button" class="attr-mod-box roll-btn" data-type="check" data-attr="dex" title="Click to Roll Dexterity Check" aria-label="Roll Dexterity Check">
                   <span class="attr-mod-caption">CHECK</span>
                   <span class="attr-mod center" id="mod_dex">+0</span>
-                </div>
+                </button>
                 <div class="attr-save-box">
                   <label class="save-check">
                     <input type="checkbox" id="save_dex" class="save-field check-save" />
                     <span>Save</span>
                   </label>
                   <span class="save-val center" id="save_val_dex">+0</span>
-                  <span class="hex-die roll-btn" data-type="save" data-attr="dex" title="Roll Dexterity Save"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="save" data-attr="dex" title="Roll Dexterity Save" aria-label="Roll Dexterity Save"></button>
                 </div>
               </div>
 
@@ -831,19 +845,19 @@
                   <span class="attr-full">Constitution</span>
                 </div>
                 <div class="attr-score-box" title="Base Ability Score">
-                  <input type="number" id="attr_con" class="attr-input save-field center" value="10" />
+                  <input type="number" id="attr_con" class="attr-input save-field center" value="10" aria-label="Constitution score" />
                 </div>
-                <div class="attr-mod-box roll-btn" data-type="check" data-attr="con" title="Click to Roll Constitution Check">
+                <button type="button" class="attr-mod-box roll-btn" data-type="check" data-attr="con" title="Click to Roll Constitution Check" aria-label="Roll Constitution Check">
                   <span class="attr-mod-caption">CHECK</span>
                   <span class="attr-mod center" id="mod_con">+0</span>
-                </div>
+                </button>
                 <div class="attr-save-box">
                   <label class="save-check">
                     <input type="checkbox" id="save_con" class="save-field check-save" />
                     <span>Save</span>
                   </label>
                   <span class="save-val center" id="save_val_con">+0</span>
-                  <span class="hex-die roll-btn" data-type="save" data-attr="con" title="Roll Constitution Save"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="save" data-attr="con" title="Roll Constitution Save" aria-label="Roll Constitution Save"></button>
                 </div>
               </div>
 
@@ -854,19 +868,19 @@
                   <span class="attr-full">Intelligence</span>
                 </div>
                 <div class="attr-score-box" title="Base Ability Score">
-                  <input type="number" id="attr_int" class="attr-input save-field center" value="10" />
+                  <input type="number" id="attr_int" class="attr-input save-field center" value="10" aria-label="Intelligence score" />
                 </div>
-                <div class="attr-mod-box roll-btn" data-type="check" data-attr="int" title="Click to Roll Intelligence Check">
+                <button type="button" class="attr-mod-box roll-btn" data-type="check" data-attr="int" title="Click to Roll Intelligence Check" aria-label="Roll Intelligence Check">
                   <span class="attr-mod-caption">CHECK</span>
                   <span class="attr-mod center" id="mod_int">+0</span>
-                </div>
+                </button>
                 <div class="attr-save-box">
                   <label class="save-check">
                     <input type="checkbox" id="save_int" class="save-field check-save" />
                     <span>Save</span>
                   </label>
                   <span class="save-val center" id="save_val_int">+0</span>
-                  <span class="hex-die roll-btn" data-type="save" data-attr="int" title="Roll Intelligence Save"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="save" data-attr="int" title="Roll Intelligence Save" aria-label="Roll Intelligence Save"></button>
                 </div>
               </div>
 
@@ -877,19 +891,19 @@
                   <span class="attr-full">Wisdom</span>
                 </div>
                 <div class="attr-score-box" title="Base Ability Score">
-                  <input type="number" id="attr_wis" class="attr-input save-field center" value="10" />
+                  <input type="number" id="attr_wis" class="attr-input save-field center" value="10" aria-label="Wisdom score" />
                 </div>
-                <div class="attr-mod-box roll-btn" data-type="check" data-attr="wis" title="Click to Roll Wisdom Check">
+                <button type="button" class="attr-mod-box roll-btn" data-type="check" data-attr="wis" title="Click to Roll Wisdom Check" aria-label="Roll Wisdom Check">
                   <span class="attr-mod-caption">CHECK</span>
                   <span class="attr-mod center" id="mod_wis">+0</span>
-                </div>
+                </button>
                 <div class="attr-save-box">
                   <label class="save-check">
                     <input type="checkbox" id="save_wis" class="save-field check-save" />
                     <span>Save</span>
                   </label>
                   <span class="save-val center" id="save_val_wis">+0</span>
-                  <span class="hex-die roll-btn" data-type="save" data-attr="wis" title="Roll Wisdom Save"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="save" data-attr="wis" title="Roll Wisdom Save" aria-label="Roll Wisdom Save"></button>
                 </div>
               </div>
 
@@ -900,19 +914,19 @@
                   <span class="attr-full">Charisma</span>
                 </div>
                 <div class="attr-score-box" title="Base Ability Score">
-                  <input type="number" id="attr_cha" class="attr-input save-field center" value="10" />
+                  <input type="number" id="attr_cha" class="attr-input save-field center" value="10" aria-label="Charisma score" />
                 </div>
-                <div class="attr-mod-box roll-btn" data-type="check" data-attr="cha" title="Click to Roll Charisma Check">
+                <button type="button" class="attr-mod-box roll-btn" data-type="check" data-attr="cha" title="Click to Roll Charisma Check" aria-label="Roll Charisma Check">
                   <span class="attr-mod-caption">CHECK</span>
                   <span class="attr-mod center" id="mod_cha">+0</span>
-                </div>
+                </button>
                 <div class="attr-save-box">
                   <label class="save-check">
                     <input type="checkbox" id="save_cha" class="save-field check-save" />
                     <span>Save</span>
                   </label>
                   <span class="save-val center" id="save_val_cha">+0</span>
-                  <span class="hex-die roll-btn" data-type="save" data-attr="cha" title="Roll Charisma Save"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="save" data-attr="cha" title="Roll Charisma Save" aria-label="Roll Charisma Save"></button>
                 </div>
               </div>
             </div>
@@ -1014,7 +1028,7 @@
                 </div>
 
                 <!-- Interactive 5e Condition Explainer Drawer -->
-                <div id="conditionExplainerCard" class="condition-explainer-card tone-neutral" style="display: none;">
+                <div id="conditionExplainerCard" class="condition-explainer-card tone-neutral is-hidden">
                   <div class="condition-explainer-top">
                     <div class="condition-explainer-heading">
                       <div class="condition-explainer-title-group">
@@ -1082,7 +1096,7 @@
                   </div>
                   <span class="skill-label">Athletics</span>
                   <span class="skill-val center" id="val_athl">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="athl" title="Roll Athletics"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="athl" title="Roll Athletics" aria-label="Roll Athletics"></button>
                 </div>
               </div>
             </div>
@@ -1101,7 +1115,7 @@
                   </div>
                   <span class="skill-label">Acrobatics</span>
                   <span class="skill-val center" id="val_acro">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="acro" title="Roll Acrobatics"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="acro" title="Roll Acrobatics" aria-label="Roll Acrobatics"></button>
                 </div>
 
                 <div class="skill-row" data-stat="dex" id="row_slt">
@@ -1111,7 +1125,7 @@
                   </div>
                   <span class="skill-label">Sleight of Hand</span>
                   <span class="skill-val center" id="val_slt">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="slt" title="Roll Sleight of Hand"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="slt" title="Roll Sleight of Hand" aria-label="Roll Sleight of Hand"></button>
                 </div>
 
                 <div class="skill-row" data-stat="dex" id="row_ste">
@@ -1121,7 +1135,7 @@
                   </div>
                   <span class="skill-label">Stealth</span>
                   <span class="skill-val center" id="val_ste">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="ste" title="Roll Stealth"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="ste" title="Roll Stealth" aria-label="Roll Stealth"></button>
                 </div>
               </div>
             </div>
@@ -1140,7 +1154,7 @@
                   </div>
                   <span class="skill-label">Arcana</span>
                   <span class="skill-val center" id="val_arca">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="arca" title="Roll Arcana"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="arca" title="Roll Arcana" aria-label="Roll Arcana"></button>
                 </div>
 
                 <div class="skill-row" data-stat="int" id="row_hist">
@@ -1150,7 +1164,7 @@
                   </div>
                   <span class="skill-label">History</span>
                   <span class="skill-val center" id="val_hist">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="hist" title="Roll History"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="hist" title="Roll History" aria-label="Roll History"></button>
                 </div>
 
                 <div class="skill-row" data-stat="int" id="row_inv">
@@ -1160,7 +1174,7 @@
                   </div>
                   <span class="skill-label">Investigation</span>
                   <span class="skill-val center" id="val_inv">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="inv" title="Roll Investigation"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="inv" title="Roll Investigation" aria-label="Roll Investigation"></button>
                 </div>
 
                 <div class="skill-row" data-stat="int" id="row_nat">
@@ -1170,7 +1184,7 @@
                   </div>
                   <span class="skill-label">Nature</span>
                   <span class="skill-val center" id="val_nat">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="nat" title="Roll Nature"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="nat" title="Roll Nature" aria-label="Roll Nature"></button>
                 </div>
 
                 <div class="skill-row" data-stat="int" id="row_rel">
@@ -1180,7 +1194,7 @@
                   </div>
                   <span class="skill-label">Religion</span>
                   <span class="skill-val center" id="val_rel">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="rel" title="Roll Religion"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="rel" title="Roll Religion" aria-label="Roll Religion"></button>
                 </div>
               </div>
             </div>
@@ -1199,7 +1213,7 @@
                   </div>
                   <span class="skill-label">Animal Handling</span>
                   <span class="skill-val center" id="val_anim">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="anim" title="Roll Animal Handling"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="anim" title="Roll Animal Handling" aria-label="Roll Animal Handling"></button>
                 </div>
 
                 <div class="skill-row" data-stat="wis" id="row_ins">
@@ -1209,7 +1223,7 @@
                   </div>
                   <span class="skill-label">Insight</span>
                   <span class="skill-val center" id="val_ins">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="ins" title="Roll Insight"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="ins" title="Roll Insight" aria-label="Roll Insight"></button>
                 </div>
 
                 <div class="skill-row" data-stat="wis" id="row_med">
@@ -1219,7 +1233,7 @@
                   </div>
                   <span class="skill-label">Medicine</span>
                   <span class="skill-val center" id="val_med">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="med" title="Roll Medicine"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="med" title="Roll Medicine" aria-label="Roll Medicine"></button>
                 </div>
 
                 <div class="skill-row" data-stat="wis" id="row_perc">
@@ -1229,7 +1243,7 @@
                   </div>
                   <span class="skill-label">Perception</span>
                   <span class="skill-val center" id="val_perc">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="perc" title="Roll Perception"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="perc" title="Roll Perception" aria-label="Roll Perception"></button>
                 </div>
 
                 <div class="skill-row" data-stat="wis" id="row_surv">
@@ -1239,7 +1253,7 @@
                   </div>
                   <span class="skill-label">Survival</span>
                   <span class="skill-val center" id="val_surv">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="surv" title="Roll Survival"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="surv" title="Roll Survival" aria-label="Roll Survival"></button>
                 </div>
               </div>
             </div>
@@ -1258,7 +1272,7 @@
                   </div>
                   <span class="skill-label">Deception</span>
                   <span class="skill-val center" id="val_dec">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="dec" title="Roll Deception"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="dec" title="Roll Deception" aria-label="Roll Deception"></button>
                 </div>
 
                 <div class="skill-row" data-stat="cha" id="row_intm">
@@ -1268,7 +1282,7 @@
                   </div>
                   <span class="skill-label">Intimidation</span>
                   <span class="skill-val center" id="val_intm">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="intm" title="Roll Intimidation"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="intm" title="Roll Intimidation" aria-label="Roll Intimidation"></button>
                 </div>
 
                 <div class="skill-row" data-stat="cha" id="row_perf">
@@ -1278,7 +1292,7 @@
                   </div>
                   <span class="skill-label">Performance</span>
                   <span class="skill-val center" id="val_perf">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="perf" title="Roll Performance"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="perf" title="Roll Performance" aria-label="Roll Performance"></button>
                 </div>
 
                 <div class="skill-row" data-stat="cha" id="row_pers">
@@ -1288,7 +1302,7 @@
                   </div>
                   <span class="skill-label">Persuasion</span>
                   <span class="skill-val center" id="val_pers">+0</span>
-                  <span class="hex-die roll-btn" data-type="skill" data-id="pers" title="Roll Persuasion"></span>
+                  <button type="button" class="hex-die roll-btn" data-type="skill" data-id="pers" title="Roll Persuasion" aria-label="Roll Persuasion"></button>
                 </div>
               </div>
             </div>
@@ -1429,7 +1443,7 @@
             <div class="coin-item coin-pp"><label for="coin_pp">PP</label><input type="number" id="coin_pp" class="save-field coin-input center" value="0" /></div>
           </div>
           <div id="coinConverterPanel" class="coin-converter-panel" hidden>
-            <input type="number" id="coinConvAmount" class="handout-form-input center" value="1" min="1" style="width: 74px;" aria-label="Coin amount" />
+            <input type="number" id="coinConvAmount" class="handout-form-input center u-coin-amt" value="1" min="1" aria-label="Coin amount" />
             <select id="coinConvDenom" class="handout-form-input" aria-label="Coin denomination">
               <option value="cp">CP</option>
               <option value="sp">SP</option>
@@ -1492,7 +1506,7 @@
             </div>
             <div id="structuredInventoryList" class="structured-inv-list"></div>
 
-            <label for="inventory" class="subsection-title" style="display:block; margin: 0.75rem 0 0.4rem 0;">Additional Gear &amp; Notes</label>
+            <label for="inventory" class="subsection-title u-sublabel">Additional Gear &amp; Notes</label>
             <div id="inventory" class="save-field block-text journal-box rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="true" data-rows="10" data-placeholder="Loot, magic items, containers, potions..."></div>
           </div>
         </div>
@@ -1643,7 +1657,7 @@
               </div>
 
               <!-- Expandable Create Map Panel -->
-              <div class="map-lobby-action-drawer" id="mapCreateActionDrawer" style="display: none;">
+              <div class="map-lobby-action-drawer is-hidden" id="mapCreateActionDrawer">
                 <div class="map-action-drawer-header">
                   <strong>Create New Map</strong>
                   <button type="button" class="map-drawer-close-x" id="mapCloseCreateDrawerBtn">&times;</button>
@@ -1674,7 +1688,7 @@
               </div>
 
               <!-- Expandable Join Map Panel -->
-              <div class="map-lobby-action-drawer" id="mapJoinActionDrawer" style="display: none;">
+              <div class="map-lobby-action-drawer is-hidden" id="mapJoinActionDrawer">
                 <div class="map-action-drawer-header">
                   <strong>Join Existing Map</strong>
                   <button type="button" class="map-drawer-close-x" id="mapCloseJoinDrawerBtn">&times;</button>
@@ -1692,7 +1706,7 @@
             </div>
 
             <!-- Previously Created / Saved Maps Section -->
-            <div class="map-saved-rooms-section" id="mapSavedRoomsSection" style="display: none;">
+            <div class="map-saved-rooms-section is-hidden" id="mapSavedRoomsSection">
               <div class="map-saved-section-header">
                 <div>
                   <h3 class="map-saved-section-title">Your Maps</h3>
@@ -1708,7 +1722,7 @@
           <!-- =========================================================== -->
           <!-- VIEW 2: ACTIVE TABLETOP CANVAS (MODERNIZED OWLBEAR UI)      -->
           <!-- =========================================================== -->
-          <div class="map-tabletop-view" id="mapTabletopView" style="display: none;">
+          <div class="map-tabletop-view is-hidden" id="mapTabletopView">
 
             <!-- Interactive Tabletop Canvas -->
             <canvas id="owlbearMapCanvas" class="map-vtt-canvas"></canvas>
@@ -1842,10 +1856,10 @@
             </div>
 
             <!-- Dynamic Tool Sub-Toolbar (Appears next to Right Dock for Fog, Draw, Measure) -->
-            <div class="map-tool-subpanel" id="vttSubToolbar" style="display: none;">
+            <div class="map-tool-subpanel is-hidden" id="vttSubToolbar">
 
               <!-- FOG OF WAR SUB-OPTIONS -->
-              <div class="map-sub-group" id="vttSubFogGroup" style="display: none;">
+              <div class="map-sub-group is-hidden" id="vttSubFogGroup">
                 <div class="map-sub-row">
                   <label class="map-toggle-chip">
                     <input type="checkbox" id="vttFogEnabledCheckbox" />
@@ -1877,7 +1891,7 @@
               </div>
 
               <!-- DRAWING & SHAPES SUB-OPTIONS -->
-              <div class="map-sub-group" id="vttSubDrawGroup" style="display: none;">
+              <div class="map-sub-group is-hidden" id="vttSubDrawGroup">
                 <div class="map-sub-row">
                   <span class="map-sub-lbl">Tool:</span>
                   <button type="button" class="map-sub-pill-btn active" data-draw-shape="brush" title="Freehand Brush">Brush</button>
@@ -1918,7 +1932,7 @@
               </div>
 
               <!-- MEASURE / RULER SUB-OPTIONS -->
-              <div class="map-sub-group" id="vttSubMeasureGroup" style="display: none;">
+              <div class="map-sub-group is-hidden" id="vttSubMeasureGroup">
                 <div class="map-sub-row">
                   <span class="map-sub-lbl">Rule:</span>
                   <select id="vttMeasureRuleSelect" class="vtt-mini-select">
@@ -1939,7 +1953,7 @@
             <!-- ========================================================= -->
             <!-- OWLBEAR-STYLE FLOATING TOKEN CONTEXT MENU                 -->
             <!-- ========================================================= -->
-            <div class="map-token-popover" id="vttTokenPopover" style="display: none;">
+            <div class="map-token-popover is-hidden" id="vttTokenPopover">
               <div class="map-tok-pop-top">
                 <div class="map-tok-pop-avatar" id="vttTokPopAvatar">TOK</div>
                 <div class="map-tok-name-wrap">
@@ -1955,7 +1969,7 @@
               <div class="map-tok-condition-section">
                 <div class="map-tok-sec-head">
                   <span class="map-tok-sec-subtitle">Status &amp; Condition Rings</span>
-                  <span class="map-tok-cond-count" id="vttTokCondCountBadge" style="display:none;">0</span>
+                  <span class="map-tok-cond-count is-hidden" id="vttTokCondCountBadge">0</span>
                 </div>
 
                 <!-- Custom Rich Status Dropdown -->
@@ -1968,7 +1982,7 @@
                     <svg class="map-status-chevron" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                   </button>
 
-                  <div class="map-status-dropdown-menu" id="vttStatusDropdownMenu" style="display: none;">
+                  <div class="map-status-dropdown-menu is-hidden" id="vttStatusDropdownMenu">
                     <div class="map-status-group-lbl">Conditions</div>
                     <div class="map-status-grid" id="vttStatusGridConditions"></div>
                     <div class="map-status-group-lbl" style="margin-top:0.35rem;">Combat Statuses</div>
@@ -1976,7 +1990,7 @@
                   </div>
 
                   <!-- Hidden native select kept for backwards compatibility -->
-                  <select id="vttAddConditionSelect" class="vtt-mini-select" style="display:none;">
+                  <select id="vttAddConditionSelect" class="vtt-mini-select is-hidden">
                     <option value="">Add Status</option>
                     <optgroup label="Conditions">
                       <option value="blinded">Blinded</option>
@@ -2075,7 +2089,7 @@
             <!-- ========================================================= -->
             <!-- FLOATING STICKY NOTE CONTEXT POPOVER                      -->
             <!-- ========================================================= -->
-            <div class="map-token-popover" id="vttNotePopover" style="display: none;">
+            <div class="map-token-popover is-hidden" id="vttNotePopover">
               <div class="map-tok-pop-top">
                 <strong style="font-size:0.74rem; color:var(--accent-gold);">Map Note</strong>
                 <button type="button" id="vttNoteCloseBtn" class="map-tok-close-btn">&times;</button>
@@ -2101,7 +2115,7 @@
             <div class="map-bottom-left-cluster">
 
               <!-- Pop-up Drawer Container -->
-              <aside class="map-bottom-drawer" id="vttRightDrawer" style="display: none;">
+              <aside class="map-bottom-drawer is-hidden" id="vttRightDrawer">
                 <div class="map-drawer-header">
                   <div class="map-drawer-tabs-row">
                     <button type="button" class="vtt-drawer-tab active" data-drawer-tab="maps">Maps</button>
@@ -2119,7 +2133,7 @@
                     </div>
                     <label class="btn btn-gold-subtle btn-xs" style="width:100%; text-align:center; cursor:pointer; display:block;">
                       Upload Map Image (PNG / JPG / WebP)
-                      <input type="file" id="vttUploadMapInput" accept="image/*" style="display:none;" />
+                      <input class=\"is-hidden\" type="file" id="vttUploadMapInput" accept="image/*" />
                     </label>
                     <div style="display:flex; gap:0.35rem; margin-top:0.25rem;">
                       <input type="text" id="vttCustomMapUrlInput" class="vtt-drawer-input" placeholder="Or paste Map Image URL..." style="flex:1;" />
@@ -2245,7 +2259,7 @@
                 </div>
 
                 <!-- PANE 2: TOKENS DOCK -->
-                <div class="vtt-drawer-pane" id="vttDrawerPaneTokens" style="display: none;">
+                <div class="vtt-drawer-pane is-hidden" id="vttDrawerPaneTokens">
                   <div class="vtt-drawer-section">
                     <input type="text" id="vttTokenSearchInput" class="vtt-drawer-input" placeholder="Search NPCs, monsters, props..." style="margin-bottom:0.45rem;" />
                     <div class="map-tok-filter-bar">
@@ -2282,7 +2296,7 @@
                       <div style="display:flex; gap:0.35rem;">
                         <label class="btn btn-outline btn-xs" style="flex:1; text-align:center; cursor:pointer;">
                           Upload Image
-                          <input type="file" id="vttCustomTokFileInput" accept="image/*" style="display:none;" />
+                          <input class=\"is-hidden\" type="file" id="vttCustomTokFileInput" accept="image/*" />
                         </label>
                         <input type="text" id="vttCustomTokImg" class="vtt-drawer-input" placeholder="Or Image URL..." style="flex:1;" />
                       </div>
@@ -2303,7 +2317,7 @@
                 </div>
 
                 <!-- PANE 3: INITIATIVE TRACKER -->
-                <div class="vtt-drawer-pane" id="vttDrawerPaneInit" style="display: none;">
+                <div class="vtt-drawer-pane is-hidden" id="vttDrawerPaneInit">
                   <div class="vtt-drawer-section">
                     <div style="display:flex; justify-content:space-between; align-items:center;">
                       <span class="vtt-drawer-sec-title">Initiative Order</span>
@@ -2369,13 +2383,34 @@
         </div>
 
         <div class="dice-button-rack">
-          <button class="btn dice-btn" data-sides="100" type="button">d100</button>
-          <button class="btn dice-btn" data-sides="20" type="button">d20</button>
-          <button class="btn dice-btn" data-sides="12" type="button">d12</button>
-          <button class="btn dice-btn" data-sides="10" type="button">d10</button>
-          <button class="btn dice-btn" data-sides="8" type="button">d8</button>
-          <button class="btn dice-btn" data-sides="6" type="button">d6</button>
-          <button class="btn dice-btn" data-sides="4" type="button">d4</button>
+          <button class="btn dice-btn" data-sides="100" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 20 8 20 16 12 22 4 16 4 8Z"></path><path d="M12 2v20M4 8l8 4 8-4"></path></svg>
+            <span>d100</span>
+          </button>
+          <button class="btn dice-btn" data-sides="20" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"></polygon><polygon points="12 7 17 16 7 16"></polygon><path d="M12 2v5M21 7l-9 0-9 0"></path></svg>
+            <span>d20</span>
+          </button>
+          <button class="btn dice-btn" data-sides="12" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21.5 9 18 20 6 20 2.5 9"></polygon><polygon points="12 7 16.5 10.5 15 16 9 16 7.5 10.5"></polygon></svg>
+            <span>d12</span>
+          </button>
+          <button class="btn dice-btn" data-sides="10" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 20 12 12 22 4 12"></polygon><path d="M12 2l3 10-3 10-3-10Z"></path></svg>
+            <span>d10</span>
+          </button>
+          <button class="btn dice-btn" data-sides="8" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 21 12 12 22 3 12"></polygon><path d="M3 12h18M12 2v20"></path></svg>
+            <span>d8</span>
+          </button>
+          <button class="btn dice-btn" data-sides="6" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"></rect><circle cx="9" cy="9" r="1" fill="currentColor"></circle><circle cx="15" cy="15" r="1" fill="currentColor"></circle></svg>
+            <span>d6</span>
+          </button>
+          <button class="btn dice-btn" data-sides="4" type="button">
+            <svg class="die-poly-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><polygon points="12 3 21 19 3 19"></polygon><path d="M12 3v16"></path></svg>
+            <span>d4</span>
+          </button>
         </div>
 
         <div class="custom-formula-box">
@@ -2397,7 +2432,9 @@
               <input type="checkbox" id="autoShareRollsCb" />
               <span>Share</span>
             </label>
-            <button type="button" id="diceMuteBtn" class="clear-log-btn" title="Mute / Unmute dice & rest audio">🔊</button>
+            <button type="button" id="diceMuteBtn" class="clear-log-btn icon-inline-btn" title="Mute / Unmute dice & rest audio" aria-label="Toggle dice audio">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+            </button>
             <button type="button" id="clearDiceHistoryBtn" class="clear-log-btn">Clear</button>
           </div>
         </div>
@@ -2572,7 +2609,7 @@
       </div>
 
       <div class="party-modal-content">
-        <div id="recentRoomsBar" class="recent-rooms-bar" style="display: none;">
+        <div id="recentRoomsBar" class="recent-rooms-bar is-hidden">
           <span class="recent-rooms-label">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
             Recent Realms
@@ -2604,13 +2641,13 @@
               <button type="button" class="btn btn-primary player-join-btn" id="joinCampaignBtn">
                 Connect
               </button>
-              <button type="button" class="btn btn-dark-glass btn-sm" id="copyPlayerRoomCodeBtn" style="display: none;">
+              <button type="button" class="btn btn-dark-glass btn-sm is-hidden" id="copyPlayerRoomCodeBtn">
                 Copy Code
               </button>
-              <button type="button" class="btn btn-dark-glass btn-sm" id="copyInviteLinkBtn" style="display: none;">
+              <button type="button" class="btn btn-dark-glass btn-sm is-hidden" id="copyInviteLinkBtn">
                 Invite Link
               </button>
-              <button type="button" class="btn btn-danger-glass btn-sm" id="leaveCampaignBtn" style="display: none;">
+              <button type="button" class="btn btn-danger-glass btn-sm is-hidden" id="leaveCampaignBtn">
                 Leave Party
               </button>
             </div>
@@ -2643,7 +2680,7 @@
         <!-- VIEW 2: DM Live Dashboard (Restricted to Room Creator) -->
         <div id="party-dm-view" class="subtab-page">
           <!-- Active DM Session Card (Shown when hosting a live room) -->
-          <div id="dmActiveSessionCard" class="dm-active-session-card" style="display: none;">
+          <div id="dmActiveSessionCard" class="dm-active-session-card is-hidden">
             <div class="dm-session-top-row">
               <div class="dm-session-beacon-wrap">
                 <span class="dm-beacon-dot"></span>
@@ -2659,16 +2696,16 @@
               </div>
 
               <div class="dm-session-actions-grid">
-                <button type="button" class="btn btn-gold-subtle btn-sm dm-act-btn" id="dmQuickHandoutBtn" style="display: none;" title="Award items, coins, or clues to players">
+                <button type="button" class="btn btn-gold-subtle btn-sm dm-act-btn is-hidden" id="dmQuickHandoutBtn" title="Award items, coins, or clues to players">
                   Handout Loot
                 </button>
-                <button type="button" class="btn btn-dark-glass btn-sm dm-act-btn" id="copyRoomCodeBtn" style="display: none;">
+                <button type="button" class="btn btn-dark-glass btn-sm dm-act-btn is-hidden" id="copyRoomCodeBtn">
                   Copy Code
                 </button>
-                <button type="button" class="btn btn-dark-glass btn-sm dm-act-btn" id="copyDMInviteLinkBtn" style="display: none;">
+                <button type="button" class="btn btn-dark-glass btn-sm dm-act-btn is-hidden" id="copyDMInviteLinkBtn">
                   Invite Link
                 </button>
-                <button type="button" class="btn btn-danger-glass btn-sm dm-act-btn" id="closeCampaignBtn" style="display: none;">
+                <button type="button" class="btn btn-danger-glass btn-sm dm-act-btn is-hidden" id="closeCampaignBtn">
                   Close Room
                 </button>
               </div>
@@ -2708,7 +2745,7 @@
               </div>
               <span class="dm-member-counter" id="dmMemberCount">0 Active</span>
             </div>
-            <div id="dmRequestRollBar" class="dm-request-roll-bar" style="display: none;">
+            <div id="dmRequestRollBar" class="dm-request-roll-bar is-hidden">
               <span class="dm-req-label">Request Party Roll:</span>
               <select id="dmRollReqTypeSelect" class="handout-form-input" aria-label="Roll Type">
                 <option value="save:str">STR Save</option>
@@ -2728,6 +2765,9 @@
             </div>
             <div class="dm-party-cards-grid" id="dmPartyGrid">
               <div class="dm-empty-state-box">
+                <div class="dm-empty-halo" aria-hidden="true">
+                  <svg class="dm-empty-halo-svg" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 15 8l6 1-4.5 4.2L17.8 20 12 16.8 6.2 20l1.3-6.8L3 9l6-1Z"></path></svg>
+                </div>
                 <h4 class="dm-empty-headline">No Active DM Session</h4>
                 <p class="dm-empty-instruction">Host a campaign realm above to monitor your players live and inspect their full character sheets.</p>
               </div>
@@ -2833,7 +2873,7 @@
             <div id="shortRestHdLog" class="rest-hd-log">Spend Hit Dice to regain HP (adds CON modifier, minimum 1 HP per die).</div>
           </div>
 
-          <div class="rest-preview-card" id="shortRestPactCard" style="display: none;">
+          <div class="rest-preview-card is-hidden" id="shortRestPactCard">
             <div class="rest-card-head">
               <strong>Pact Magic Slots</strong>
               <span id="shortRestPactPreview" class="rest-stat-pill">0 / 0 &rarr; 0</span>
@@ -2849,7 +2889,7 @@
               </label>
               <span id="shortRestArcaneBudget" class="rest-stat-pill">Max 1 lvl</span>
             </div>
-            <div id="shortRestArcaneBody" style="display: none;">
+            <div class=\"is-hidden\" id="shortRestArcaneBody">
               <p class="rest-hint-text">Restore missing 1st–5th level slots up to your recovery level budget:</p>
               <div id="shortRestArcaneSlotsGrid" class="rest-arcane-slots-grid"></div>
             </div>
@@ -2868,7 +2908,7 @@
           </div>
         </div>
 
-        <div id="restPaneLong" class="rest-mode-pane" style="display: none;">
+        <div id="restPaneLong" class="rest-mode-pane is-hidden">
           <div class="rest-long-grid" id="longRestSummaryGrid"></div>
 
           <div class="rest-preview-card">
@@ -2930,7 +2970,7 @@
           <span id="lvlUpHpDetail" class="rest-hint-text">Using d8 + CON (+0)</span>
         </div>
 
-        <div class="levelup-section-card lvlup-asi-card" id="lvlUpAsiCard" style="display: none;">
+        <div class="levelup-section-card lvlup-asi-card is-hidden" id="lvlUpAsiCard">
           <div class="rest-card-head">
             <strong>Ability Score Improvement / Feat Milestone!</strong>
             <span id="lvlUpAsiBudgetPill" class="rest-stat-pill">2 Points Left</span>
@@ -3028,10 +3068,10 @@
           <div class="auth-divider"><span>OR</span></div>
           <button class="btn gray auth-google-btn" id="googleLoginBtn" type="button">Sign in with Google</button>
         </div>
-        <div id="authLoggedInView" style="display: none;">
+        <div class=\"is-hidden\" id="authLoggedInView">
           <p class="auth-user-label">Signed in as</p>
           <p id="currentUserText" class="auth-user-email"></p>
-          <div id="adminBadgeInAccount" class="admin-account-badge" style="display: none;">Master Admin Verified</div>
+          <div id="adminBadgeInAccount" class="admin-account-badge is-hidden">Master Admin Verified</div>
           <div class="auth-sync-status" id="cloudSyncStatus">Cloud Sync: Active</div>
           <button class="btn btn-primary-gold admin-account-btn" id="openAdminFromAuthModalBtn" type="button" style="display: none; margin-bottom: 0.75rem; width: 100%;">Open Master Admin Panel</button>
           <button class="btn red auth-logout-btn" id="logoutBtn" type="button">Log Out</button>
@@ -3042,7 +3082,7 @@
   </div>
 
   <!-- MASTER ADMIN CONTROL PANEL MODAL (RESTRICTED TO OWNER EMAIL) -->
-  <div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true" style="display: none;">
+  <div id="adminModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
     <div class="modal-box admin-modal-box">
       <div class="modal-header admin-modal-header">
         <div class="admin-title-wrap">
@@ -3159,7 +3199,7 @@
           </div>
 
           <!-- Inspection Drawer positioned right at top of tab for instant visibility -->
-          <div id="adminRoomDetailDrawer" class="admin-room-drawer" style="display: none;">
+          <div id="adminRoomDetailDrawer" class="admin-room-drawer is-hidden">
             <div class="admin-drawer-header">
               <strong id="adminDrawerTitle">Room Inspection</strong>
               <button type="button" class="btn btn-ghost btn-xs" id="adminCloseDrawerBtn">&times;</button>
@@ -3179,7 +3219,7 @@
               <h4 style="margin: 0; font-size: 0.95rem;">Global &amp; Room System Broadcast</h4>
               <p style="margin: 2px 0 0; font-size: 0.76rem; color: var(--text-muted);">Transmit an official system decree, maintenance notice, or site-wide top banner alert.</p>
             </div>
-            <button type="button" class="btn red btn-xs" id="adminClearTopNoticeBtn" style="display: none;">Clear Top Banner</button>
+            <button type="button" class="btn red btn-xs is-hidden" id="adminClearTopNoticeBtn">Clear Top Banner</button>
           </div>
 
           <form id="adminBroadcastForm" class="admin-form-group">
@@ -3204,7 +3244,7 @@
                   <button type="button" class="btn btn-ghost btn-xs admin-preset-time-btn" data-preset="24h">+24h</button>
                 </div>
               </label>
-              <label class="handout-form-label" id="adminCustomRoomCodeWrap" style="display: none;">
+              <label class="handout-form-label is-hidden" id="adminCustomRoomCodeWrap">
                 <span>Specific Room Code</span>
                 <input type="text" id="adminCustomRoomCode" class="handout-form-input" placeholder="e.g. REALM-4821" />
               </label>
@@ -3333,7 +3373,7 @@
   </div>
 
   <!-- FLOATING LIVE PARTY CHAT & ROLLS WIDGET (BOTTOM-LEFT DOCKED) -->
-  <div id="floatingPartyChat" class="floating-party-chat bottom-left-chat" style="display: none;">
+  <div id="floatingPartyChat" class="floating-party-chat bottom-left-chat is-hidden">
     <div class="floating-chat-header" title="Drag to move chat (double click to expand/restore)">
       <div class="floating-chat-title-group">
         <span class="chat-drag-grip" aria-hidden="true" title="Drag to move chat">&#x22EE;&#x22EE;</span>
@@ -3351,7 +3391,7 @@
             <line x1="21" y1="3" x2="14" y2="10"></line>
             <line x1="3" y1="21" x2="10" y2="14"></line>
           </svg>
-          <svg class="compress-icon" style="display:none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="compress-icon is-hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 14 10 14 10 20"></polyline>
             <polyline points="20 10 14 10 14 4"></polyline>
             <line x1="14" y1="10" x2="21" y2="3"></line>
@@ -3363,7 +3403,7 @@
     </div>
 
     <!-- Admin Campaign Switcher Bar (Visible for Admin Sessions) -->
-    <div class="admin-chat-campaign-bar" id="adminChatCampaignBar" style="display: none;">
+    <div class="admin-chat-campaign-bar is-hidden" id="adminChatCampaignBar">
       <div class="admin-chat-bar-left">
         <label for="adminChatCampaignSelect" class="admin-chat-label">Campaign:</label>
         <select id="adminChatCampaignSelect" class="admin-chat-select" title="Switch active campaign chat">
@@ -3372,7 +3412,7 @@
         <button type="button" class="admin-chat-icon-btn" id="adminChatRefreshRoomsBtn" title="Scan &amp; refresh active campaign rooms" aria-label="Scan and refresh active campaign rooms"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg></button>
       </div>
       <div class="admin-chat-bar-right">
-        <button type="button" class="admin-chat-myroom-btn" id="adminChatMyRoomBtn" style="display: none;" title="Return to my joined campaign">My Room</button>
+        <button type="button" class="admin-chat-myroom-btn is-hidden" id="adminChatMyRoomBtn" title="Return to my joined campaign">My Room</button>
       </div>
     </div>
 
@@ -3403,45 +3443,50 @@
   </div>
 
   <!-- BOTTOM-LEFT PARTY CHAT TRIGGER BUTTON (Only visible when connected to party) -->
-  <button type="button" id="bottomLeftPartyChatBtn" class="bottom-left-chat-trigger" style="display: none;" title="Open Live Party Chat" aria-label="Open Live Party Chat">
+  <button type="button" id="bottomLeftPartyChatBtn" class="bottom-left-chat-trigger is-hidden" title="Open Live Party Chat" aria-label="Open Live Party Chat">
     <svg class="chat-trigger-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"></path></svg>
-    <span class="chat-trigger-badge" id="bottomChatUnreadBadge" style="display: none;">0</span>
-    <span class="chat-trigger-room" id="bottomChatRoomBadge" style="display: none;">ROOM</span>
+    <span class="chat-trigger-badge is-hidden" id="bottomChatUnreadBadge">0</span>
+    <span class="chat-trigger-room is-hidden" id="bottomChatRoomBadge">ROOM</span>
   </button>
 
   <!-- FLOATING D20 DICE ROLLER TRIGGER BUTTON -->
   <button type="button" id="floatingD20RollerBtn" class="floating-d20-trigger" title="Toggle Dice Roller" aria-label="Toggle Dice Roller" aria-expanded="false">
-    <img src="icon.svg" class="d20-trigger-img" alt="d20 die" width="34" height="34" />
+    <svg class="d20-trigger-img" viewBox="0 0 64 64" width="32" height="32" fill="none" aria-hidden="true">
+      <polygon points="32,5 56,19 56,45 32,59 8,45 8,19" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"></polygon>
+      <polygon points="32,16 47,41 17,41" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></polygon>
+      <path d="M32 5V16M56 19L32 16L8 19M56 19L47 41L56 45M8 19L17 41L8 45M47 41L32 59L17 41" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+      <text x="32" y="37" text-anchor="middle" fill="currentColor" font-family="Georgia, serif" font-size="11.5" font-weight="700">20</text>
+    </svg>
   </button>
 
   <!-- CREATE PRIVATE CHAT CHANNEL MODAL -->
-  <div id="createChatModal" class="modal-backdrop" role="dialog" aria-modal="true" style="display: none;">
+  <div id="createChatModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
     <div class="modal-box create-chat-modal-box">
       <div class="modal-header">
-        <div class="create-chat-title-group" style="display: flex; align-items: center; gap: 0.5rem;">
-          <h3 style="margin: 0; font-size: 1.1rem;">Create New Chat Channel</h3>
+        <div class="create-chat-title-group u-flex-row-gap">
+          <h3 class="u-modal-h3">Create New Chat Channel</h3>
         </div>
         <button id="closeCreateChatModalBtn" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
-      <div class="modal-body" style="padding: 1.25rem;">
-        <p class="modal-desc" style="font-size: 0.82rem; color: var(--text-dim); margin-top: 0; margin-bottom: 1rem; line-height: 1.45;">
+      <div class="modal-body u-modal-body-pad">
+        <p class="modal-desc u-modal-desc">
           Create a private or group chat. Only the players and DM you select below will be invited and able to view or send messages in this chat.
         </p>
 
-        <div class="field-group" style="margin-bottom: 1.25rem;">
-          <label for="newChannelNameInput" class="field-label" style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Chat Name</label>
-          <input type="text" id="newChannelNameInput" class="input-text" placeholder="e.g. rogues-guild, secret-plan, dm-whisper" maxlength="30" autocomplete="off" style="width: 100%;" />
-          <small class="field-hint" style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 0.35rem;">Letters, numbers, and dashes only.</small>
+        <div class="field-group u-field-gap">
+          <label for="newChannelNameInput" class="field-label u-field-label">Chat Name</label>
+          <input type="text" id="newChannelNameInput" class="input-text u-w-full" placeholder="e.g. rogues-guild, secret-plan, dm-whisper" maxlength="30" autocomplete="off" />
+          <small class="field-hint u-field-hint">Letters, numbers, and dashes only.</small>
         </div>
 
         <div class="field-group">
-          <label class="field-label" style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Invite Members (Select who can access)</label>
-          <div class="channel-invite-list" id="newChannelInviteList" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.45rem; background: var(--bg-card); padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+          <label class="field-label u-field-label">Invite Members (Select who can access)</label>
+          <div class="channel-invite-list u-invite-list" id="newChannelInviteList">
             <!-- Dynamically populated with connected party members & DM -->
           </div>
         </div>
       </div>
-      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 0.5rem; padding: 0.85rem 1.25rem; border-top: 1px solid var(--border-subtle); background: var(--bg-card);">
+      <div class="modal-footer u-modal-footer">
         <button type="button" class="btn btn-ghost" id="cancelCreateChatBtn">Cancel</button>
         <button type="button" class="btn btn-primary" id="confirmCreateChatBtn">Create Chat</button>
       </div>
@@ -3453,7 +3498,7 @@
     <div class="modal-box discord-modal-box">
       <div class="modal-header">
         <div class="discord-modal-title-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-gold);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="u-text-gold">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -3505,12 +3550,12 @@
           </div>
 
           <!-- Interactive Claim Box for Items and Coins -->
-          <div id="parchmentClaimBox" class="parchment-claim-box" style="display: none;">
+          <div id="parchmentClaimBox" class="parchment-claim-box is-hidden">
             <div class="claim-info-wrap" id="parchmentClaimInfo"></div>
             <button type="button" class="btn btn-primary claim-handout-btn" id="parchmentClaimBtn">Claim</button>
           </div>
 
-          <div id="parchmentImageWrap" class="parchment-image-wrap" style="display: none;">
+          <div id="parchmentImageWrap" class="parchment-image-wrap is-hidden">
             <img id="parchmentImage" src="" alt="Handout attachment" />
           </div>
           <div id="parchmentContent" class="parchment-body-text"></div>
@@ -3522,7 +3567,7 @@
         </div>
 
         <!-- MODE 2: Edit / Create Mode -->
-        <div id="handoutEditMode" style="display: none;" class="handout-editor-form">
+        <div id="handoutEditMode" class="handout-editor-form is-hidden">
           <input type="hidden" id="editingHandoutId" value="" />
 
           <!-- Category Visual Selector Tabs -->
@@ -3533,7 +3578,7 @@
             <button type="button" class="handout-cat-btn" data-type="letter">Lore &amp; Notes</button>
             <button type="button" class="handout-cat-btn handout-gift-btn" id="handoutGiftFromSheetBtn" title="Load an item or weapon from your own character sheet to gift to another player">Gift from Sheet</button>
           </div>
-          <select id="handoutFormType" style="display: none;">
+          <select class=\"is-hidden\" id="handoutFormType">
             <option value="weapon" selected>Weapon</option>
             <option value="item">Item / Gear</option>
             <option value="coin">Coins / Treasure</option>
@@ -3557,7 +3602,7 @@
             <div class="handout-recipient-chips" id="handoutRecipientChips">
               <button type="button" class="recipient-chip active" data-recipient="all">Everyone in Party</button>
             </div>
-            <select id="handoutFormRecipient" class="handout-form-input" style="display: none;">
+            <select id="handoutFormRecipient" class="handout-form-input is-hidden">
               <option value="all">Everyone in Party</option>
             </select>
           </div>
@@ -3566,7 +3611,7 @@
           <div id="handoutWeaponFields" class="handout-subform-box">
             <span class="handout-subform-title">Weapon Specifications</span>
             <div class="handout-form-row">
-              <label class="handout-form-label" style="grid-column: span 2;">
+              <label class="handout-form-label u-col-span-2">
                 <span>Weapon</span>
                 <input type="text" id="handoutWpnName" class="handout-form-input" placeholder="e.g. Flame Tongue Greatsword, Longsword" />
               </label>
@@ -3582,7 +3627,7 @@
               </label>
             </div>
             <div class="handout-form-row">
-              <label class="handout-form-label" style="grid-column: span 2;">
+              <label class="handout-form-label u-col-span-2">
                 <span>Properties/Notes</span>
                 <input type="text" id="handoutWpnNotes" class="handout-form-input" placeholder="e.g. Versatile, Finesse, Light, Range 80/320" />
               </label>
@@ -3590,10 +3635,10 @@
           </div>
 
           <!-- 2. Item Specific Subform -->
-          <div id="handoutItemFields" class="handout-subform-box" style="display: none;">
+          <div id="handoutItemFields" class="handout-subform-box is-hidden">
             <span class="handout-subform-title">Item Specifications</span>
             <div class="handout-form-row">
-              <label class="handout-form-label" style="grid-column: span 2;">
+              <label class="handout-form-label u-col-span-2">
                 <span>Item Name</span>
                 <input type="text" id="handoutItemName" class="handout-form-input" placeholder="e.g. Potion of Greater Healing, Cloak of Elvenkind" />
               </label>
@@ -3611,7 +3656,7 @@
           </div>
 
           <!-- 3. Coins Specific Subform -->
-          <div id="handoutCoinFields" class="handout-subform-box" style="display: none;">
+          <div id="handoutCoinFields" class="handout-subform-box is-hidden">
             <div class="handout-presets-header">
               <span class="handout-subform-title">Treasure Coins</span>
               <div class="coin-quick-controls">
@@ -3653,9 +3698,9 @@
           </div>
 
           <!-- 4. Lore/Document Specific Subform -->
-          <div id="handoutStandardFields" style="display: none;">
+          <div class=\"is-hidden\" id="handoutStandardFields">
             <div class="handout-form-row">
-              <label class="handout-form-label" style="grid-column: span 2;">
+              <label class="handout-form-label u-col-span-2">
                 <span>Title / Header</span>
                 <input type="text" id="handoutFormTitle" class="handout-form-input" placeholder="e.g. Royal Decree, Dungeon Map, Secret Clue" />
               </label>
@@ -3689,7 +3734,7 @@
   </div>
 
   <!-- Global Floating Rich-Text Selection Toolbar -->
-  <div id="richTextFloatingToolbar" class="rich-text-floating-toolbar" role="toolbar" aria-label="Text formatting" style="display: none;">
+  <div id="richTextFloatingToolbar" class="rich-text-floating-toolbar is-hidden" role="toolbar" aria-label="Text formatting">
     <button type="button" class="rt-tool-btn" data-rt-cmd="bold" title="Bold (Ctrl+B / Cmd+B)" aria-label="Bold">
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"></path></svg>
     </button>
