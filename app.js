@@ -19016,20 +19016,19 @@ async function importFromShareCode() {
 }
 
 
-/* ==========================================================================
-   GUIDED CHARACTER CREATION & SETUP WIZARD (8-STEP 5E PIPELINE)
-   ========================================================================== */
-
+// Guided 8-step D&D 5e character creation wizard.
 const WIZARD_STEPS = [
-  { id: "concept", short: "Concept", title: "Concept, Identity & Level" },
-  { id: "race", short: "Species", title: "Species / Race & Subrace" },
-  { id: "class", short: "Class & HP", title: "Class, Subclass & Hit Points" },
+  { id: "concept", short: "Identity", title: "Identity & Level" },
+  { id: "race", short: "Species", title: "Species & Subrace" },
+  { id: "class", short: "Class & HP", title: "Class, Subclass & HP" },
   { id: "abilities", short: "Abilities", title: "Ability Scores" },
-  { id: "background", short: "Skills", title: "Background, Skills & Languages" },
+  { id: "background", short: "Skills", title: "Background & Proficiencies" },
   { id: "spells", short: "Spells", title: "Spellcasting & Grimoire" },
-  { id: "equipment", short: "Gear & AC", title: "Starting Equipment, Weapons & AC" },
-  { id: "review", short: "Review", title: "Personality, Backstory & Final Review" }
+  { id: "equipment", short: "Gear & AC", title: "Equipment, Weapons & AC" },
+  { id: "review", short: "Review", title: "Details & Final Review" }
 ];
+
+const WIZ_D20_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="miter" aria-hidden="true"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7"></polygon><polyline points="3 7 12 12 21 7"></polyline><line x1="12" y1="22" x2="12" y2="12"></line></svg>`;
 
 const WIZARD_STAT_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
 const WIZARD_STAT_LABELS = { str: "STR", dex: "DEX", con: "CON", int: "INT", wis: "WIS", cha: "CHA" };
@@ -19629,10 +19628,10 @@ const WIZARD_BACKGROUNDS = {
 
 const WIZARD_ARMOR_CATALOG = [
   { id: "unarmored", label: "Unarmored (10 + DEX)", type: "none", base: 10, dexCap: 99, weight: 0 },
-  { id: "unarmored_barb", label: "Unarmored Defense — Barbarian (10 + DEX + CON)", type: "barb", base: 10, dexCap: 99, weight: 0 },
-  { id: "unarmored_monk", label: "Unarmored Defense — Monk (10 + DEX + WIS)", type: "monk", base: 10, dexCap: 99, weight: 0 },
+  { id: "unarmored_barb", label: "Unarmored Defense: Barbarian (10 + DEX + CON)", type: "barb", base: 10, dexCap: 99, weight: 0 },
+  { id: "unarmored_monk", label: "Unarmored Defense: Monk (10 + DEX + WIS)", type: "monk", base: 10, dexCap: 99, weight: 0 },
   { id: "draconic", label: "Draconic Resilience / Mage Armor (13 + DEX)", type: "none", base: 13, dexCap: 99, weight: 0 },
-  { id: "tortle", label: "Natural Armor — Tortle Shell (17)", type: "fixed", base: 17, dexCap: 0, weight: 0 },
+  { id: "tortle", label: "Natural Armor: Tortle Shell (17)", type: "fixed", base: 17, dexCap: 0, weight: 0 },
   { id: "leather", label: "Leather Armor (11 + DEX)", type: "light", base: 11, dexCap: 99, weight: 10 },
   { id: "studded_leather", label: "Studded Leather (12 + DEX)", type: "light", base: 12, dexCap: 99, weight: 13 },
   { id: "hide", label: "Hide Armor (12 + DEX max 2)", type: "medium", base: 12, dexCap: 2, weight: 12 },
@@ -19662,7 +19661,6 @@ function createDefaultWizardState() {
   return {
     step: 0,
     visitedSteps: new Set([0]),
-    // Step 1
     charName: "",
     playerName: "",
     level: 1,
@@ -19670,50 +19668,43 @@ function createDefaultWizardState() {
     alignment: "Neutral Good",
     avatarDataUrl: "",
     avatarPresetId: "",
-    // Step 2
     race: "Human",
     subrace: "Standard Human",
-    asiMode: "flex21", // flex21 | flex111 | classic
+    asiMode: "flex21",
     asiPlus2: "str",
     asiPlus1A: "con",
     asiPlus1B: "dex",
-    // Step 3
     charClass: "Fighter",
     subclass: "",
     customSubclass: "",
-    hpMethod: "fixed", // fixed | rolled
-    rolledHpPerLevel: {}, // { 2: 7, 3: 5, ... }
-    // Step 4
-    abilityMethod: "standard", // standard | pointbuy | rolled
+    hpMethod: "fixed",
+    rolledHpPerLevel: {},
+    abilityMethod: "standard",
     standardAssign: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
     pointBuy: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
-    rolledPool: [], // [{ id, dice:[d1,d2,d3,d4], droppedIdx, total }]
+    rolledPool: [],
     rolledAssign: { str: null, dex: null, con: null, int: null, wis: null, cha: null },
-    // Step 5
     background: "Soldier",
     pickedSkills: [],
     pickedExpertise: [],
     extraLanguages: "",
-    // Step 6
-    casterOverride: "auto", // auto | full | half | half_ceil | third | pact | none
+    casterOverride: "auto",
     spellAbilityOverride: "",
-    selectedSpells: [], // spell names
+    selectedSpells: [],
     spellSearch: "",
     spellFilterClassOnly: true,
     spellFilterLevel: "all",
-    // Step 7
-    equipMode: "package", // package | gold
+    equipMode: "package",
     startingGoldGp: 125,
     armorId: "chain_mail",
     useShield: true,
     packName: "Dungeoneer's Pack",
-    // Step 8
     personalityTraits: "",
     ideals: "",
     bonds: "",
     flaws: "",
     backstory: "",
-    extraCounters: [] // [{ name, max, restType }]
+    extraCounters: []
   };
 }
 
@@ -20012,24 +20003,22 @@ function renderCharWizard() {
   const stepIdx = wizState.step;
   const stepObj = WIZARD_STEPS[stepIdx];
   const subtitle = document.getElementById("wizStepSubtitle");
-  if (subtitle) subtitle.textContent = `Step ${stepIdx + 1} of ${WIZARD_STEPS.length} — ${stepObj.title}`;
+  if (subtitle) subtitle.textContent = `Step ${stepIdx + 1} of ${WIZARD_STEPS.length}: ${stepObj.title}`;
 
-  // Stepper
   const stepper = document.getElementById("wizStepper");
   if (stepper) {
     stepper.innerHTML = WIZARD_STEPS.map((s, idx) => {
       const isActive = idx === stepIdx;
       const isDone = idx < stepIdx || wizState.visitedSteps.has(idx);
       return `
-        <button type="button" class="wiz-step-pill ${isActive ? "active" : ""} ${isDone && !isActive ? "done" : ""}" data-wiz-step="${idx}" aria-current="${isActive ? "step" : "false"}">
-          <span class="wiz-step-num">${isDone && !isActive ? "&#10003;" : idx + 1}</span>
+        <button type="button" class="wiz-step-tab ${isActive ? "active" : ""} ${isDone && !isActive ? "done" : ""}" data-wiz-step="${idx}" aria-current="${isActive ? "step" : "false"}">
+          <span class="wiz-step-num wiz-num">${isDone && !isActive ? "&#10003;" : idx + 1}</span>
           <span class="wiz-step-label">${escapeHtml(s.short)}</span>
         </button>
       `;
     }).join("");
   }
 
-  // Footer button visibility
   const prevBtn = document.getElementById("wizPrevBtn");
   const skipBtn = document.getElementById("wizSkipBtn");
   const nextBtn = document.getElementById("wizNextBtn");
@@ -20040,7 +20029,6 @@ function renderCharWizard() {
   if (nextBtn) nextBtn.hidden = isLast;
   if (finishBtn) finishBtn.hidden = !isLast;
 
-  // Render active step stage
   const stage = document.getElementById("wizStage");
   if (stage) {
     stage.innerHTML = buildWizardStepHtml(stepIdx);
@@ -20064,45 +20052,45 @@ function renderWizardLiveSummary() {
   const showSub = wizState.level >= (wizGetClassMeta(wizState.charClass).subclassLevel || 3) && activeSub;
 
   const avatarHtml = wizState.avatarDataUrl
-    ? `<img src="${wizState.avatarDataUrl}" alt="Character Portrait" class="wiz-sum-avatar-img" />`
-    : `<div class="wiz-sum-avatar-placeholder">${escapeHtml((wizState.charName || "?").trim().charAt(0).toUpperCase() || "?")}</div>`;
+    ? `<img src="${wizState.avatarDataUrl}" alt="Character portrait" width="44" height="44" class="wiz-sum-avatar-img" />`
+    : `<div class="wiz-sum-avatar-placeholder" aria-hidden="true">${escapeHtml((wizState.charName || "?").trim().charAt(0).toUpperCase() || "?")}</div>`;
 
   aside.innerHTML = `
     <div class="wiz-sum-card">
       <div class="wiz-sum-head">
         ${avatarHtml}
         <div class="wiz-sum-ident">
-          <div class="wiz-sum-name">${escapeHtml(wizState.charName || "Untitled Adventurer")}</div>
-          <div class="wiz-sum-sub">${escapeHtml(wizState.subrace || wizState.race)} &bull; Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}</div>
+          <div class="wiz-sum-name">${escapeHtml(wizState.charName || "Untitled Character")}</div>
+          <div class="wiz-sum-sub">${escapeHtml(wizState.subrace || wizState.race)}, Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}</div>
           ${showSub ? `<div class="wiz-sum-arch">${escapeHtml(activeSub)}</div>` : ""}
         </div>
       </div>
 
       <div class="wiz-sum-vitals">
-        <div class="wiz-sum-vital"><span>HP</span><strong>${hp.total}</strong></div>
-        <div class="wiz-sum-vital"><span>AC</span><strong>${acInfo.ac}</strong></div>
-        <div class="wiz-sum-vital"><span>Speed</span><strong>${raceMeta.speed} ft</strong></div>
-        <div class="wiz-sum-vital"><span>Prof</span><strong>${formatSigned(prof)}</strong></div>
+        <div class="wiz-sum-vital"><span>Max HP</span><strong class="wiz-num">${hp.total}</strong></div>
+        <div class="wiz-sum-vital"><span>AC</span><strong class="wiz-num">${acInfo.ac}</strong></div>
+        <div class="wiz-sum-vital"><span>Speed</span><strong class="wiz-num">${raceMeta.speed} ft</strong></div>
+        <div class="wiz-sum-vital"><span>Prof</span><strong class="wiz-num">${formatSigned(prof)}</strong></div>
       </div>
 
       <div class="wiz-sum-stats-grid">
         ${WIZARD_STAT_KEYS.map((k) => `
           <div class="wiz-sum-stat">
             <span class="wiz-sum-stat-lbl">${WIZARD_STAT_LABELS[k]}</span>
-            <strong>${final[k]}</strong>
-            <small>${formatSigned(mods[k])}</small>
+            <strong class="wiz-num">${final[k]}</strong>
+            <small class="wiz-num">${formatSigned(mods[k])}</small>
           </div>
         `).join("")}
       </div>
 
-      <div class="wiz-sum-meta-list">
-        <div><span>Background</span><strong>${escapeHtml(wizState.background)}</strong></div>
-        <div><span>Alignment</span><strong>${escapeHtml(wizState.alignment)}</strong></div>
-        <div><span>Skills</span><strong>${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</strong></div>
-        <div><span>Hit Die</span><strong>${wizState.level}d${hp.hd}</strong></div>
-        ${caster.role !== "none" ? `<div><span>Spell DC / Atk</span><strong>DC ${caster.spellDc} / ${formatSigned(caster.spellAtk)}</strong></div>` : ""}
-        ${caster.role !== "none" ? `<div><span>Spells Picked</span><strong>${wizState.selectedSpells.length}</strong></div>` : ""}
-      </div>
+      <dl class="wiz-sum-meta-list">
+        <div><dt>Background</dt><dd>${escapeHtml(wizState.background)}</dd></div>
+        <div><dt>Alignment</dt><dd>${escapeHtml(wizState.alignment)}</dd></div>
+        <div><dt>Skills</dt><dd class="wiz-num">${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</dd></div>
+        <div><dt>Hit Dice</dt><dd class="wiz-num">${wizState.level}d${hp.hd}</dd></div>
+        ${caster.role !== "none" ? `<div><dt>Spell DC / Atk</dt><dd class="wiz-num">DC ${caster.spellDc} / ${formatSigned(caster.spellAtk)}</dd></div>` : ""}
+        ${caster.role !== "none" ? `<div><dt>Spells</dt><dd class="wiz-num">${wizState.selectedSpells.length}</dd></div>` : ""}
+      </dl>
     </div>
   `;
 }
@@ -20127,35 +20115,36 @@ function buildWizStep1Concept() {
   const xpSeed = WIZARD_XP_THRESHOLDS[Math.min(19, Math.max(0, lvl - 1))];
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">1. Identity, Level &amp; Portrait</h4>
-      <p class="wiz-section-desc">Give your adventurer a name, starting level, advancement rule, and portrait. All derived stats update automatically.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Identity &amp; Level</h4>
+      </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
           <span>Character Name</span>
-          <input type="text" id="wizCharName" class="wiz-input" value="${escapeHtml(wizState.charName)}" placeholder="e.g., Lyra Dawnstrider" />
+          <input type="text" id="wizCharName" class="wiz-input" value="${escapeHtml(wizState.charName)}" placeholder="Character name" />
         </label>
         <label class="wiz-field">
-          <span>Player Name (Optional)</span>
-          <input type="text" id="wizPlayerName" class="wiz-input" value="${escapeHtml(wizState.playerName)}" placeholder="Your name" />
+          <span>Player Name</span>
+          <input type="text" id="wizPlayerName" class="wiz-input" value="${escapeHtml(wizState.playerName)}" placeholder="Player name (optional)" />
         </label>
       </div>
 
       <div class="wiz-grid-3">
         <label class="wiz-field">
-          <span>Starting Level (1–20)</span>
+          <span>Starting Level (1 to 20)</span>
           <div class="wiz-level-picker">
-            <input type="range" id="wizLevelRange" min="1" max="20" value="${lvl}" />
-            <input type="number" id="wizLevelNum" class="wiz-input wiz-num-sm" min="1" max="20" value="${lvl}" />
+            <input type="range" id="wizLevelRange" min="1" max="20" value="${lvl}" aria-label="Starting level slider" />
+            <input type="number" id="wizLevelNum" class="wiz-input wiz-num-sm wiz-num" min="1" max="20" value="${lvl}" aria-label="Starting level" />
           </div>
-          <small class="wiz-hint">Proficiency Bonus: <strong>${formatSigned(prof)}</strong> &bull; Hit Dice: <strong>${lvl}</strong></small>
+          <small class="wiz-hint wiz-num">Proficiency ${formatSigned(prof)}, Hit Dice ${lvl}</small>
         </label>
 
         <label class="wiz-field">
-          <span>Advancement Type</span>
+          <span>Advancement</span>
           <select id="wizAdvancement" class="wiz-select">
-            <option value="xp" ${wizState.advancement === "xp" ? "selected" : ""}>Experience Points (${xpSeed.toLocaleString()} XP)</option>
-            <option value="milestone" ${wizState.advancement === "milestone" ? "selected" : ""}>Milestone Leveling</option>
+            <option value="xp" ${wizState.advancement === "xp" ? "selected" : ""}>XP (${xpSeed.toLocaleString()} XP)</option>
+            <option value="milestone" ${wizState.advancement === "milestone" ? "selected" : ""}>Milestone</option>
           </select>
         </label>
 
@@ -20167,12 +20156,12 @@ function buildWizStep1Concept() {
         </label>
       </div>
 
-      <div class="wiz-portrait-box">
-        <div class="wiz-portrait-head">
-          <span>Character Portrait (Optional)</span>
-          <div class="wiz-portrait-actions">
+      <div class="wiz-panel">
+        <div class="wiz-panel-head">
+          <span class="wiz-panel-label">Portrait (optional)</span>
+          <div class="wiz-inline-actions">
             <label class="btn btn-outline btn-xs wiz-upload-lbl">
-              Upload Image
+              Upload image
               <input type="file" id="wizAvatarUpload" accept="image/*" hidden />
             </label>
             ${wizState.avatarDataUrl ? `<button type="button" class="btn btn-ghost btn-xs" id="wizClearAvatarBtn">Clear</button>` : ""}
@@ -20183,8 +20172,8 @@ function buildWizStep1Concept() {
             const dataUri = "data:image/svg+xml;utf8," + encodeURIComponent(p.svg);
             const active = wizState.avatarPresetId === p.id;
             return `
-              <button type="button" class="wiz-preset-btn ${active ? "active" : ""}" data-wiz-preset="${p.id}" title="${escapeHtml(p.label)}">
-                <img src="${dataUri}" alt="${escapeHtml(p.label)}" />
+              <button type="button" class="wiz-preset-btn ${active ? "active" : ""}" data-wiz-preset="${p.id}" aria-pressed="${active}">
+                <img src="${dataUri}" alt="${escapeHtml(p.label)} crest" width="44" height="44" />
                 <span>${escapeHtml(p.label)}</span>
               </button>
             `;
@@ -20204,8 +20193,9 @@ function buildWizStep2Race() {
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">2. Species / Race &amp; Flexible Ability Bonuses</h4>
-      <p class="wiz-section-desc">Choose your species and subrace to automatically seed Speed, Size, Darkvision, Languages, Proficiencies, and Racial Traits.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Species &amp; Subrace</h4>
+      </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
@@ -20215,42 +20205,42 @@ function buildWizStep2Race() {
           </select>
         </label>
         <label class="wiz-field">
-          <span>Subrace / Lineage</span>
+          <span>Subrace</span>
           <select id="wizSubraceSelect" class="wiz-select">
             ${subraces.map((sr) => `<option value="${escapeHtml(sr)}" ${wizState.subrace === sr ? "selected" : ""}>${escapeHtml(sr)}</option>`).join("")}
           </select>
         </label>
       </div>
 
-      <div class="wiz-info-banner">
-        <div><span>Size</span><strong>${escapeHtml(meta.size)}</strong></div>
-        <div><span>Base Speed</span><strong>${meta.speed} ft.</strong></div>
-        <div><span>Senses</span><strong>${escapeHtml(meta.senses || "Normal Vision")}</strong></div>
-        <div><span>Languages</span><strong>${escapeHtml(meta.languages.join(", "))}</strong></div>
-      </div>
+      <dl class="wiz-spec-bar">
+        <div><dt>Size</dt><dd>${escapeHtml(meta.size)}</dd></div>
+        <div><dt>Speed</dt><dd class="wiz-num">${meta.speed} ft.</dd></div>
+        <div><dt>Senses</dt><dd>${escapeHtml(meta.senses || "Normal")}</dd></div>
+        <div><dt>Languages</dt><dd>${escapeHtml(meta.languages.join(", "))}</dd></div>
+      </dl>
 
-      <div class="wiz-asi-panel">
-        <div class="wiz-asi-head">
-          <strong>Ability Score Increases (ASI)</strong>
-          <div class="wiz-seg-group">
-            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex21" ? "active" : ""}" data-wiz-asi-mode="flex21">+2 / +1 Flexible</button>
+      <div class="wiz-panel">
+        <div class="wiz-panel-head">
+          <span class="wiz-panel-label">Ability Score Increases</span>
+          <div class="wiz-seg-group" role="group" aria-label="Racial ability bonus rule">
+            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex21" ? "active" : ""}" data-wiz-asi-mode="flex21">+2 / +1</button>
             <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex111" ? "active" : ""}" data-wiz-asi-mode="flex111">+1 / +1 / +1</button>
-            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "classic" ? "active" : ""}" data-wiz-asi-mode="classic">Classic Racial</button>
+            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "classic" ? "active" : ""}" data-wiz-asi-mode="classic">Classic</button>
           </div>
         </div>
 
         ${wizState.asiMode === "flex21" ? `
           <div class="wiz-grid-2">
             <label class="wiz-field">
-              <span>+2 Ability Bonus</span>
+              <span>+2 Bonus</span>
               <select id="wizAsiPlus2" class="wiz-select">
                 ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus2 === k ? "selected" : ""}>${WIZARD_STAT_LABELS[k]} (+2)</option>`).join("")}
               </select>
             </label>
             <label class="wiz-field">
-              <span>+1 Ability Bonus (Distinct Stat)</span>
+              <span>+1 Bonus</span>
               <select id="wizAsiPlus1A" class="wiz-select">
-                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus1A === k ? "selected" : ""} ${k === wizState.asiPlus2 ? "disabled" : ""}>${WIZARD_STAT_LABELS[k]} (+1)${k === wizState.asiPlus2 ? " — already +2" : ""}</option>`).join("")}
+                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus1A === k ? "selected" : ""} ${k === wizState.asiPlus2 ? "disabled" : ""}>${WIZARD_STAT_LABELS[k]} (+1)${k === wizState.asiPlus2 ? " (used)" : ""}</option>`).join("")}
               </select>
             </label>
           </div>
@@ -20276,17 +20266,17 @@ function buildWizStep2Race() {
             </label>
           </div>
         ` : `
-          <div class="wiz-classic-asi-tags">
-            ${Object.entries(meta.classicAsi || {}).map(([k, v]) => `<span class="wiz-tag">${WIZARD_STAT_LABELS[k]} +${v}</span>`).join("")}
+          <div class="wiz-tag-row">
+            ${Object.entries(meta.classicAsi || {}).map(([k, v]) => `<span class="wiz-tag wiz-num">${WIZARD_STAT_LABELS[k]} +${v}</span>`).join("")}
           </div>
         `}
-        ${asiWarning ? `<div class="wiz-warn-msg">Choose distinct ability scores so racial bonuses do not stack on the same stat.</div>` : ""}
+        ${asiWarning ? `<div class="wiz-warn-msg" role="alert">Select distinct ability scores so bonuses do not stack on the same stat.</div>` : ""}
       </div>
 
-      <div class="wiz-traits-preview">
-        <h5>Racial Traits Seeded to Sheet (${meta.traits.length})</h5>
-        <div class="wiz-trait-chips">
-          ${meta.traits.map((t) => `<div class="wiz-trait-item"><strong>${escapeHtml(t.name)}</strong><p>${escapeHtml(t.desc)}</p></div>`).join("")}
+      <div class="wiz-list-block">
+        <h5 class="wiz-subhead">Racial Traits (${meta.traits.length})</h5>
+        <div class="wiz-feature-list">
+          ${meta.traits.map((t) => `<div class="wiz-feature-row"><strong>${escapeHtml(t.name)}</strong><p>${escapeHtml(t.desc)}</p></div>`).join("")}
         </div>
       </div>
     </div>
@@ -20309,17 +20299,17 @@ function buildWizStep3ClassHp() {
       const val = wizState.rolledHpPerLevel[l] || hp.avgPerLvl;
       items.push(`
         <div class="wiz-hp-lvl-chip">
-          <span>Lvl ${l}</span>
-          <input type="number" class="wiz-hp-roll-input" data-hp-lvl="${l}" min="1" max="${hp.hd}" value="${val}" />
-          <button type="button" class="btn btn-ghost btn-xs" data-roll-hp-lvl="${l}" title="Roll 1d${hp.hd}">&#127922;</button>
+          <label for="wizHpLvl_${l}" class="wiz-num">L${l}</label>
+          <input type="number" id="wizHpLvl_${l}" class="wiz-hp-roll-input wiz-num" data-hp-lvl="${l}" min="1" max="${hp.hd}" value="${val}" />
+          <button type="button" class="wiz-icon-btn" data-roll-hp-lvl="${l}" aria-label="Roll 1d${hp.hd} for level ${l}" title="Roll 1d${hp.hd}">${WIZ_D20_SVG}</button>
         </div>
       `);
     }
     perLevelRollsHtml = `
       <div class="wiz-hp-rolls-wrap">
-        <div class="wiz-hp-rolls-head">
-          <span>Rolled Hit Dice (Levels 2–${lvl}, 1d${hp.hd} each + ${formatSigned(hp.conMod)} CON)</span>
-          <button type="button" class="btn btn-outline btn-xs" id="wizRollAllHpBtn">Roll All Levels</button>
+        <div class="wiz-panel-head">
+          <span class="wiz-hint wiz-num">Levels 2 to ${lvl}: 1d${hp.hd} ${formatSigned(hp.conMod)} CON per level</span>
+          <button type="button" class="btn btn-outline btn-xs wiz-btn-icon" id="wizRollAllHpBtn">${WIZ_D20_SVG}<span>Roll all</span></button>
         </div>
         <div class="wiz-hp-rolls-grid">${items.join("")}</div>
       </div>
@@ -20328,8 +20318,9 @@ function buildWizStep3ClassHp() {
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">3. Class, Subclass &amp; Hit Points</h4>
-      <p class="wiz-section-desc">Select your class and archetype to auto-configure Hit Die, Saving Throws, Class Resources, Features, and Starting HP.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Class, Subclass &amp; Hit Points</h4>
+      </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
@@ -20340,50 +20331,50 @@ function buildWizStep3ClassHp() {
         </label>
 
         <label class="wiz-field">
-          <span>Subclass / Archetype ${subUnlocked ? "" : `(Unlocks at Lvl ${clsMeta.subclassLevel})`}</span>
+          <span>Subclass ${subUnlocked ? "" : `(Level ${clsMeta.subclassLevel})`}</span>
           <select id="wizSubclassSelect" class="wiz-select" ${subUnlocked ? "" : "disabled"}>
             ${(clsMeta.subclasses || []).map((sc) => `<option value="${escapeHtml(sc)}" ${wizState.subclass === sc ? "selected" : ""}>${escapeHtml(sc)}</option>`).join("")}
-            <option value="__custom__" ${wizState.subclass === "__custom__" ? "selected" : ""}>Custom Subclass...</option>
+            <option value="__custom__" ${wizState.subclass === "__custom__" ? "selected" : ""}>Custom subclass</option>
           </select>
         </label>
       </div>
 
       ${subUnlocked && wizState.subclass === "__custom__" ? `
         <label class="wiz-field">
-          <span>Custom Subclass Name</span>
-          <input type="text" id="wizCustomSubclassInput" class="wiz-input" value="${escapeHtml(wizState.customSubclass)}" placeholder="Enter custom archetype..." />
+          <span>Custom Subclass</span>
+          <input type="text" id="wizCustomSubclassInput" class="wiz-input" value="${escapeHtml(wizState.customSubclass)}" placeholder="Subclass name" />
         </label>
       ` : ""}
 
-      <div class="wiz-info-banner">
-        <div><span>Hit Die</span><strong>d${hp.hd}</strong></div>
-        <div><span>Saving Throws</span><strong>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</strong></div>
-        <div><span>Class Counter</span><strong>${res.name ? `${escapeHtml(res.name)} (${res.max})` : "None"}</strong></div>
-        <div><span>Armor Profs</span><strong>${escapeHtml(clsMeta.armorProfs.join(", ") || "None")}</strong></div>
-      </div>
+      <dl class="wiz-spec-bar">
+        <div><dt>Hit Die</dt><dd class="wiz-num">d${hp.hd}</dd></div>
+        <div><dt>Saving Throws</dt><dd>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</dd></div>
+        <div><dt>Class Resource</dt><dd class="wiz-num">${res.name ? `${escapeHtml(res.name)} (${res.max})` : "None"}</dd></div>
+        <div><dt>Armor</dt><dd>${escapeHtml(clsMeta.armorProfs.join(", ") || "None")}</dd></div>
+      </dl>
 
-      <div class="wiz-hp-panel">
-        <div class="wiz-hp-head">
+      <div class="wiz-panel">
+        <div class="wiz-panel-head">
           <div>
-            <strong>Hit Point Calculator</strong>
-            <div class="wiz-hint">Level 1: Max d${hp.hd} (${hp.hd}) ${formatSigned(hp.conMod)} CON${hp.extraPerLvl ? ` +${hp.extraPerLvl} Bonus` : ""} &bull; Levels 2+: ${wizState.hpMethod === "fixed" ? `Fixed Avg (${hp.avgPerLvl})` : "Rolled"} ${formatSigned(hp.conMod)} CON</div>
+            <span class="wiz-panel-label">Hit Points</span>
+            <div class="wiz-hint wiz-num">Lvl 1: ${hp.hd} ${formatSigned(hp.conMod)} CON${hp.extraPerLvl ? ` +${hp.extraPerLvl}` : ""}. Lvl 2+: ${wizState.hpMethod === "fixed" ? `avg ${hp.avgPerLvl}` : "rolled"} ${formatSigned(hp.conMod)} CON.</div>
           </div>
-          <div class="wiz-hp-total-badge">
-            <span>Starting Max HP</span>
-            <strong>${hp.total}</strong>
+          <div class="wiz-metric-box">
+            <span>Max HP</span>
+            <strong class="wiz-num">${hp.total}</strong>
           </div>
         </div>
-        <div class="wiz-seg-group">
+        <div class="wiz-seg-group" role="group" aria-label="Hit point calculation method">
           <button type="button" class="wiz-seg-btn ${wizState.hpMethod === "fixed" ? "active" : ""}" data-wiz-hp-method="fixed">Fixed Average</button>
           <button type="button" class="wiz-seg-btn ${wizState.hpMethod === "rolled" ? "active" : ""}" data-wiz-hp-method="rolled">Rolled HP</button>
         </div>
         ${perLevelRollsHtml}
       </div>
 
-      <div class="wiz-traits-preview">
-        <h5>Class Features Unlocked through Level ${lvl} (${unlockedFeatures.length})</h5>
-        <div class="wiz-trait-chips">
-          ${unlockedFeatures.map((f) => `<div class="wiz-trait-item"><strong>Lvl ${f.lvl}: ${escapeHtml(f.name)}</strong><p>${escapeHtml(f.desc)}</p></div>`).join("")}
+      <div class="wiz-list-block">
+        <h5 class="wiz-subhead">Class Features through Level ${lvl} (${unlockedFeatures.length})</h5>
+        <div class="wiz-feature-list">
+          ${unlockedFeatures.map((f) => `<div class="wiz-feature-row"><strong>Lvl ${f.lvl}: ${escapeHtml(f.name)}</strong><p>${escapeHtml(f.desc)}</p></div>`).join("")}
         </div>
       </div>
     </div>
@@ -20395,7 +20386,6 @@ function buildWizStep4Abilities() {
   const pbSpent = WIZARD_STAT_KEYS.reduce((sum, k) => sum + (WIZARD_POINT_BUY_COSTS[wizState.pointBuy[k]] ?? 0), 0);
   const pbRemaining = 27 - pbSpent;
 
-  // Count duplicate standard array values
   const stdCounts = {};
   if (wizState.abilityMethod === "standard") {
     WIZARD_STAT_KEYS.forEach((k) => {
@@ -20407,39 +20397,40 @@ function buildWizStep4Abilities() {
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">4. Ability Scores</h4>
-      <p class="wiz-section-desc">Choose Standard Array, 27-Point Buy, or 4d6 Drop Lowest. Racial bonuses from Step 2 are applied live below.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Ability Scores</h4>
+      </div>
 
       <div class="wiz-method-bar">
-        <div class="wiz-seg-group">
+        <div class="wiz-seg-group" role="group" aria-label="Ability score generation method">
           <button type="button" class="wiz-seg-btn ${wizState.abilityMethod === "standard" ? "active" : ""}" data-wiz-ab-method="standard">Standard Array</button>
           <button type="button" class="wiz-seg-btn ${wizState.abilityMethod === "pointbuy" ? "active" : ""}" data-wiz-ab-method="pointbuy">27-Point Buy</button>
           <button type="button" class="wiz-seg-btn ${wizState.abilityMethod === "rolled" ? "active" : ""}" data-wiz-ab-method="rolled">4d6 Drop Lowest</button>
         </div>
-        ${wizState.abilityMethod === "standard" ? `<button type="button" class="btn btn-outline btn-xs" id="wizQuickRecStatsBtn">Auto-Recommend for ${escapeHtml(wizState.charClass)}</button>` : ""}
-        ${wizState.abilityMethod === "pointbuy" ? `<span class="wiz-pb-badge ${pbRemaining < 0 ? "over" : ""}">Points Remaining: <strong>${pbRemaining}</strong> / 27</span>` : ""}
-        ${wizState.abilityMethod === "rolled" ? `<button type="button" class="btn btn-primary btn-xs" id="wizRoll4d6AllBtn">&#127922; Roll All 6 (4d6kh3)</button>` : ""}
+        ${wizState.abilityMethod === "standard" ? `<button type="button" class="btn btn-outline btn-xs" id="wizQuickRecStatsBtn">Match ${escapeHtml(wizState.charClass)}</button>` : ""}
+        ${wizState.abilityMethod === "pointbuy" ? `<span class="wiz-status-chip wiz-num ${pbRemaining < 0 ? "error" : ""}">Points left: <strong>${pbRemaining}</strong> / 27</span>` : ""}
+        ${wizState.abilityMethod === "rolled" ? `<button type="button" class="btn btn-primary btn-xs wiz-btn-icon" id="wizRoll4d6AllBtn">${WIZ_D20_SVG}<span>Roll 6 stats</span></button>` : ""}
       </div>
 
       ${wizState.abilityMethod === "pointbuy" ? `
-        <div class="wiz-pb-table">
-          <span>Cost Table:</span>
-          ${Object.entries(WIZARD_POINT_BUY_COSTS).map(([score, cost]) => `<span><strong>${score}</strong>=${cost}pt</span>`).join("")}
+        <div class="wiz-pb-table wiz-num">
+          <span>Point cost:</span>
+          ${Object.entries(WIZARD_POINT_BUY_COSTS).map(([score, cost]) => `<span><strong>${score}</strong>=${cost}</span>`).join("")}
         </div>
       ` : ""}
 
       ${wizState.abilityMethod === "rolled" ? `
         <div class="wiz-rolled-pool">
           ${wizState.rolledPool.map((p, idx) => {
-            const diceHtml = p.dice.map((d, di) => `<span class="wiz-die ${di === p.droppedIdx ? "dropped" : ""}">${d}</span>`).join("");
+            const diceHtml = p.dice.map((d, di) => `<span class="wiz-die wiz-num ${di === p.droppedIdx ? "dropped" : ""}">${d}</span>`).join("");
             const assignedStat = WIZARD_STAT_KEYS.find((k) => wizState.rolledAssign[k] === p.id);
             return `
               <div class="wiz-roll-slot ${assignedStat ? "assigned" : ""}">
-                <div class="wiz-roll-total">${p.total}</div>
+                <div class="wiz-roll-total wiz-num">${p.total}</div>
                 <div class="wiz-roll-dice">${diceHtml}</div>
                 <div class="wiz-roll-meta">
-                  <span>${assignedStat ? WIZARD_STAT_LABELS[assignedStat] : "Unassigned"}</span>
-                  <button type="button" class="btn btn-ghost btn-xs" data-wiz-reroll-idx="${idx}" title="Reroll this slot">&#8635;</button>
+                  <span>${assignedStat ? WIZARD_STAT_LABELS[assignedStat] : "Open"}</span>
+                  <button type="button" class="wiz-icon-btn" data-wiz-reroll-idx="${idx}" aria-label="Reroll slot ${idx + 1}" title="Reroll">${WIZ_D20_SVG}</button>
                 </div>
               </div>
             `;
@@ -20447,30 +20438,30 @@ function buildWizStep4Abilities() {
         </div>
       ` : ""}
 
-      ${hasStdDupes ? `<div class="wiz-warn-msg">Each Standard Array value (15, 14, 13, 12, 10, 8) should be assigned to one unique ability score.</div>` : ""}
-      ${wizState.abilityMethod === "pointbuy" && pbRemaining < 0 ? `<div class="wiz-warn-msg">You have exceeded the 27-point budget by ${Math.abs(pbRemaining)} point(s).</div>` : ""}
+      ${hasStdDupes ? `<div class="wiz-warn-msg" role="alert">Assign each Standard Array score (15, 14, 13, 12, 10, 8) to a different ability.</div>` : ""}
+      ${wizState.abilityMethod === "pointbuy" && pbRemaining < 0 ? `<div class="wiz-warn-msg" role="alert">Over 27-point budget by ${Math.abs(pbRemaining)} point(s). Lower an ability score to continue.</div>` : ""}
 
       <div class="wiz-abilities-grid">
         ${WIZARD_STAT_KEYS.map((k) => {
           let controlHtml = "";
           if (wizState.abilityMethod === "standard") {
             controlHtml = `
-              <select class="wiz-select wiz-std-select" data-wiz-std-stat="${k}">
+              <select class="wiz-select wiz-std-select wiz-num" data-wiz-std-stat="${k}" aria-label="${WIZARD_STAT_LABELS[k]} base score">
                 ${WIZARD_STANDARD_ARRAY.map((v) => `<option value="${v}" ${base[k] === v ? "selected" : ""}>${v}</option>`).join("")}
               </select>
             `;
           } else if (wizState.abilityMethod === "pointbuy") {
             controlHtml = `
               <div class="wiz-pb-stepper">
-                <button type="button" class="wiz-step-mini" data-wiz-pb-stat="${k}" data-delta="-1" ${base[k] <= 8 ? "disabled" : ""}>-</button>
-                <strong>${base[k]}</strong>
-                <button type="button" class="wiz-step-mini" data-wiz-pb-stat="${k}" data-delta="1" ${base[k] >= 15 ? "disabled" : ""}>+</button>
+                <button type="button" class="wiz-step-mini" data-wiz-pb-stat="${k}" data-delta="-1" aria-label="Decrease ${WIZARD_STAT_LABELS[k]}" ${base[k] <= 8 ? "disabled" : ""}>-</button>
+                <strong class="wiz-num">${base[k]}</strong>
+                <button type="button" class="wiz-step-mini" data-wiz-pb-stat="${k}" data-delta="1" aria-label="Increase ${WIZARD_STAT_LABELS[k]}" ${base[k] >= 15 ? "disabled" : ""}>+</button>
               </div>
             `;
           } else {
             controlHtml = `
-              <select class="wiz-select wiz-roll-assign-select" data-wiz-roll-stat="${k}">
-                <option value="">-- Pick --</option>
+              <select class="wiz-select wiz-roll-assign-select wiz-num" data-wiz-roll-stat="${k}" aria-label="Assign rolled value to ${WIZARD_STAT_LABELS[k]}">
+                <option value="">Unassigned</option>
                 ${wizState.rolledPool.map((p, idx) => `<option value="${p.id}" ${wizState.rolledAssign[k] === p.id ? "selected" : ""}>#${idx + 1}: ${p.total}</option>`).join("")}
               </select>
             `;
@@ -20479,11 +20470,11 @@ function buildWizStep4Abilities() {
             <div class="wiz-ability-card">
               <div class="wiz-ab-name">${WIZARD_STAT_LABELS[k]}</div>
               ${controlHtml}
-              <div class="wiz-ab-math">
+              <div class="wiz-ab-math wiz-num">
                 <span>Base ${base[k]}</span>
-                <span class="wiz-ab-racial">+ ${racial[k]} Race</span>
+                <span class="${racial[k] > 0 ? "wiz-ab-racial" : ""}">${racial[k] > 0 ? `+${racial[k]} species` : "+0 species"}</span>
               </div>
-              <div class="wiz-ab-final">
+              <div class="wiz-ab-final wiz-num">
                 <strong>${final[k]}</strong>
                 <span class="wiz-ab-mod">${formatSigned(mods[k])}</span>
               </div>
@@ -20524,8 +20515,9 @@ function buildWizStep5BackgroundSkills() {
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">5. Background, Skills, Expertise &amp; Languages</h4>
-      <p class="wiz-section-desc">Choose your background and allocate remaining class skill proficiencies. Granted skills are locked and highlighted.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Background &amp; Proficiencies</h4>
+      </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
@@ -20534,26 +20526,27 @@ function buildWizStep5BackgroundSkills() {
             ${Object.keys(WIZARD_BACKGROUNDS).map((bg) => `<option value="${escapeHtml(bg)}" ${wizState.background === bg ? "selected" : ""}>${escapeHtml(bg)}</option>`).join("")}
           </select>
         </label>
-        <div class="wiz-bg-feature-box">
-          <strong>Feature: ${escapeHtml(bgMeta.feature.name)}</strong>
-          <p>${escapeHtml(bgMeta.feature.desc)}</p>
+        <div class="wiz-panel wiz-panel-tight">
+          <strong class="wiz-panel-label">${escapeHtml(bgMeta.feature.name)}</strong>
+          <p class="wiz-hint">${escapeHtml(bgMeta.feature.desc)}</p>
         </div>
       </div>
 
       <div class="wiz-skill-counters">
-        <span class="wiz-counter-pill ${remainingPicks === 0 ? "ok" : "pending"}">
-          Class / Bonus Skill Picks: <strong>${skillInfo.validPicked.length} / ${skillInfo.totalPicksAllowed}</strong>
-          ${remainingPicks > 0 ? `(${remainingPicks} left)` : "(Complete)"}
-        </span>
-        ${skillInfo.expertiseAllowed > 0 ? `
-          <span class="wiz-counter-pill ${remainingExp === 0 ? "ok" : "pending"}">
-            Expertise Picks: <strong>${skillInfo.validExpertise.length} / ${skillInfo.expertiseAllowed}</strong>
+        <div class="wiz-inline-actions">
+          <span class="wiz-status-chip wiz-num ${remainingPicks === 0 ? "ok" : "pending"}">
+            Skill picks: <strong>${skillInfo.validPicked.length} / ${skillInfo.totalPicksAllowed}</strong>
           </span>
-        ` : ""}
-        <div class="wiz-passives-strip">
-          <span>Passive Perc: <strong>${passPerc}</strong></span>
-          <span>Inv: <strong>${passInv}</strong></span>
-          <span>Ins: <strong>${passIns}</strong></span>
+          ${skillInfo.expertiseAllowed > 0 ? `
+            <span class="wiz-status-chip wiz-num ${remainingExp === 0 ? "ok" : "pending"}">
+              Expertise: <strong>${skillInfo.validExpertise.length} / ${skillInfo.expertiseAllowed}</strong>
+            </span>
+          ` : ""}
+        </div>
+        <div class="wiz-passives-strip wiz-num">
+          <span>Passive Perc <strong>${passPerc}</strong></span>
+          <span>Inv <strong>${passInv}</strong></span>
+          <span>Ins <strong>${passIns}</strong></span>
         </div>
       </div>
 
@@ -20565,7 +20558,7 @@ function buildWizStep5BackgroundSkills() {
           const isPicked = skillInfo.validPicked.includes(sk.key);
           const isProf = isFixed || isPicked;
           const isExp = skillInfo.validExpertise.includes(sk.key);
-          const isClassChoice = skillInfo.classChoices.has(sk.key) || (wizGetRaceMeta(wizState.race, wizState.subrace).bonusSkillPicks > 0);
+          const isClassChoice = skillInfo.classChoices.has(sk.key) || (raceMeta.bonusSkillPicks > 0);
           const bonus = calcSkillBonus(sk);
           const disablePick = !isPicked && (isFixed || remainingPicks <= 0 || !isClassChoice);
           return `
@@ -20573,33 +20566,32 @@ function buildWizStep5BackgroundSkills() {
               <label class="wiz-skill-main">
                 <input type="checkbox" class="wiz-skill-cb" data-wiz-skill="${sk.key}" ${isProf ? "checked" : ""} ${isFixed || disablePick ? "disabled" : ""} />
                 <span class="wiz-skill-name">${escapeHtml(sk.label)}</span>
-                <small class="wiz-skill-stat">(${WIZARD_STAT_LABELS[sk.stat]})</small>
-                ${fromRace ? `<span class="wiz-src-tag race">Race</span>` : ""}
+                <small class="wiz-skill-stat">${WIZARD_STAT_LABELS[sk.stat]}</small>
+                ${fromRace ? `<span class="wiz-src-tag race">Species</span>` : ""}
                 ${fromBg ? `<span class="wiz-src-tag bg">BG</span>` : ""}
               </label>
               <div class="wiz-skill-right">
                 ${skillInfo.expertiseAllowed > 0 && isProf ? `
-                  <label class="wiz-exp-toggle" title="Grant Expertise (2x Proficiency)">
+                  <label class="wiz-exp-toggle" title="Expertise (2x proficiency)">
                     <input type="checkbox" class="wiz-exp-cb" data-wiz-exp="${sk.key}" ${isExp ? "checked" : ""} ${!isExp && remainingExp <= 0 ? "disabled" : ""} />
                     <span>Exp</span>
                   </label>
                 ` : ""}
-                <strong class="wiz-skill-bonus">${formatSigned(bonus)}</strong>
+                <strong class="wiz-skill-bonus wiz-num">${formatSigned(bonus)}</strong>
               </div>
             </div>
           `;
         }).join("")}
       </div>
 
-      <div class="wiz-grid-2 wiz-profs-footer">
-        <div class="wiz-info-mini">
-          <strong>Languages:</strong> ${escapeHtml(allLangs.join(", "))}
-          <br />
-          <strong>Tools / Weapon / Armor:</strong> ${escapeHtml(allTools.join(", ") || "Standard Class Proficiencies")}
+      <div class="wiz-grid-2">
+        <div class="wiz-panel wiz-panel-tight">
+          <div class="wiz-hint"><strong>Languages:</strong> ${escapeHtml(allLangs.join(", "))}</div>
+          <div class="wiz-hint"><strong>Tools &amp; Arms:</strong> ${escapeHtml(allTools.join(", ") || "Standard class proficiencies")}</div>
         </div>
         <label class="wiz-field">
-          <span>Extra Languages or Tool Notes (Optional)</span>
-          <input type="text" id="wizExtraLanguages" class="wiz-input" value="${escapeHtml(wizState.extraLanguages)}" placeholder="e.g., Celestial, Sylvan, Alchemist's Supplies" />
+          <span>Additional Languages or Tools</span>
+          <input type="text" id="wizExtraLanguages" class="wiz-input" value="${escapeHtml(wizState.extraLanguages)}" placeholder="Languages or tools (optional)" />
         </label>
       </div>
     </div>
@@ -20631,18 +20623,19 @@ function buildWizStep6Spellcasting() {
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">6. Spellcasting &amp; Grimoire</h4>
-      <p class="wiz-section-desc">Automatically detects caster progression for your class &amp; subclass. Override if using a homebrew or feat-based caster.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Spellcasting &amp; Grimoire</h4>
+      </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
-          <span>Spellcasting Progression</span>
+          <span>Progression</span>
           <select id="wizCasterOverride" class="wiz-select">
-            <option value="auto" ${wizState.casterOverride === "auto" ? "selected" : ""}>Auto-Detect (${escapeHtml(prof.autoRole.toUpperCase())})</option>
+            <option value="auto" ${wizState.casterOverride === "auto" ? "selected" : ""}>Auto (${escapeHtml(prof.autoRole)})</option>
             <option value="full" ${wizState.casterOverride === "full" ? "selected" : ""}>Full Caster</option>
-            <option value="half" ${wizState.casterOverride === "half" ? "selected" : ""}>Half Caster (Paladin / Ranger)</option>
+            <option value="half" ${wizState.casterOverride === "half" ? "selected" : ""}>Half Caster (Paladin, Ranger)</option>
             <option value="half_ceil" ${wizState.casterOverride === "half_ceil" ? "selected" : ""}>Half Caster Rounded Up (Artificer)</option>
-            <option value="third" ${wizState.casterOverride === "third" ? "selected" : ""}>Third Caster (EK / AT)</option>
+            <option value="third" ${wizState.casterOverride === "third" ? "selected" : ""}>Third Caster (EK, AT)</option>
             <option value="pact" ${wizState.casterOverride === "pact" ? "selected" : ""}>Pact Magic (Warlock)</option>
             <option value="none" ${wizState.casterOverride === "none" ? "selected" : ""}>Non-Caster</option>
           </select>
@@ -20658,27 +20651,27 @@ function buildWizStep6Spellcasting() {
               <option value="CHA" ${wizState.spellAbilityOverride === "CHA" ? "selected" : ""}>Charisma (CHA)</option>
             </select>
           </label>
-        ` : `<div class="wiz-noncaster-note"><strong>${escapeHtml(wizState.charClass)}</strong> does not have standard spellcasting at Level ${wizState.level}. You can skip this step or override above.</div>`}
+        ` : `<div class="wiz-panel wiz-panel-tight"><span class="wiz-hint"><strong>${escapeHtml(wizState.charClass)}</strong> has no spellcasting at level ${wizState.level}. Skip this step or override progression.</span></div>`}
       </div>
 
       ${isCaster ? `
-        <div class="wiz-info-banner">
-          <div><span>Spell Save DC</span><strong>${prof.spellDc}</strong></div>
-          <div><span>Spell Attack</span><strong>${formatSigned(prof.spellAtk)}</strong></div>
-          <div><span>Max Spell Level</span><strong>${prof.maxSpellLevel > 0 ? `Level ${prof.maxSpellLevel}` : "Cantrips"}</strong></div>
-          <div><span>${prof.role === "pact" ? "Pact Slots" : "Prepared / Known"}</span><strong>${prof.role === "pact" ? `${prof.pact.slots} × Lvl ${prof.pact.level} (SR)` : (prof.preparedMax > 0 ? `${prof.preparedMax} Prepared` : `${prof.spellsKnownCap} Known`)}</strong></div>
-        </div>
+        <dl class="wiz-spec-bar">
+          <div><dt>Spell Save DC</dt><dd class="wiz-num">${prof.spellDc}</dd></div>
+          <div><dt>Spell Attack</dt><dd class="wiz-num">${formatSigned(prof.spellAtk)}</dd></div>
+          <div><dt>Max Level</dt><dd class="wiz-num">${prof.maxSpellLevel > 0 ? `Level ${prof.maxSpellLevel}` : "Cantrips"}</dd></div>
+          <div><dt>${prof.role === "pact" ? "Pact Slots" : "Prepared / Known"}</dt><dd class="wiz-num">${prof.role === "pact" ? `${prof.pact.slots} x Lvl ${prof.pact.level} (SR)` : (prof.preparedMax > 0 ? `${prof.preparedMax} prepared` : `${prof.spellsKnownCap} known`)}</dd></div>
+        </dl>
 
         ${prof.role !== "pact" ? `
-          <div class="wiz-slots-preview">
-            ${prof.slots.map((cnt, i) => cnt > 0 ? `<span class="wiz-slot-chip">Lvl ${i + 1}: <strong>${cnt}</strong></span>` : "").join("") || `<span class="wiz-hint">No leveled spell slots at Level ${wizState.level}.</span>`}
+          <div class="wiz-tag-row">
+            ${prof.slots.map((cnt, i) => cnt > 0 ? `<span class="wiz-tag wiz-num">Lvl ${i + 1}: ${cnt}</span>` : "").join("") || `<span class="wiz-hint">No leveled spell slots at level ${wizState.level}.</span>`}
           </div>
         ` : ""}
 
         <div class="wiz-spell-picker-bar">
-          <input type="text" id="wizSpellSearch" class="wiz-input" value="${escapeHtml(wizState.spellSearch)}" placeholder="Search spells (e.g. Fireball, Shield, Cure Wounds)..." />
-          <select id="wizSpellLvlFilter" class="wiz-select wiz-sel-compact">
-            <option value="all" ${wizState.spellFilterLevel === "all" ? "selected" : ""}>All Levels</option>
+          <input type="search" id="wizSpellSearch" class="wiz-input" value="${escapeHtml(wizState.spellSearch)}" placeholder="Search spells by name or school" aria-label="Search spells" />
+          <select id="wizSpellLvlFilter" class="wiz-select wiz-sel-compact" aria-label="Filter spells by level">
+            <option value="all" ${wizState.spellFilterLevel === "all" ? "selected" : ""}>All levels</option>
             <option value="cantrip" ${wizState.spellFilterLevel === "cantrip" ? "selected" : ""}>Cantrips</option>
             ${[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((l) => l <= prof.maxSpellLevel).map((l) => `<option value="${l}" ${wizState.spellFilterLevel === String(l) ? "selected" : ""}>Level ${l}</option>`).join("")}
           </select>
@@ -20686,23 +20679,28 @@ function buildWizStep6Spellcasting() {
             <input type="checkbox" id="wizSpellClassOnlyCb" ${wizState.spellFilterClassOnly ? "checked" : ""} />
             <span>${escapeHtml(wizState.charClass)} list</span>
           </label>
-          <button type="button" class="btn btn-outline btn-xs" id="wizAutoPickSpellsBtn">Auto-Pick Starters</button>
+          <button type="button" class="btn btn-outline btn-xs" id="wizAutoPickSpellsBtn">Pick starters</button>
         </div>
 
-        <div class="wiz-skill-counters">
-          <span class="wiz-counter-pill">Cantrips Selected: <strong>${selectedCantrips}</strong>${prof.cantripCap ? ` / ${prof.cantripCap}` : ""}</span>
-          <span class="wiz-counter-pill">Leveled Spells Selected: <strong>${selectedLeveled}</strong>${prof.spellsKnownCap ? ` / ${prof.spellsKnownCap}` : ""}</span>
+        <div class="wiz-inline-actions">
+          <span class="wiz-status-chip wiz-num">Cantrips: <strong>${selectedCantrips}</strong>${prof.cantripCap ? ` / ${prof.cantripCap}` : ""}</span>
+          <span class="wiz-status-chip wiz-num">Leveled: <strong>${selectedLeveled}</strong>${prof.spellsKnownCap ? ` / ${prof.spellsKnownCap}` : ""}</span>
         </div>
 
         <div class="wiz-spell-list">
-          ${filteredSpells.length === 0 ? `<div class="wiz-empty-msg">No spells match your filter. Try unchecking "${escapeHtml(wizState.charClass)} list" or clearing search.</div>` : filteredSpells.map((sp) => {
+          ${filteredSpells.length === 0 ? `
+            <div class="wiz-empty-state">
+              <p>No spells match the current search and class filter.</p>
+              <button type="button" class="btn btn-outline btn-xs" id="wizClearSpellFilterBtn">Show all classes &amp; levels</button>
+            </div>
+          ` : filteredSpells.map((sp) => {
             const isSel = selectedSet.has(sp.name);
             return `
               <label class="wiz-spell-item ${isSel ? "selected" : ""}">
                 <input type="checkbox" class="wiz-spell-cb" data-wiz-spell="${escapeHtml(sp.name)}" ${isSel ? "checked" : ""} />
                 <div class="wiz-spell-info">
                   <strong>${escapeHtml(sp.name)}</strong>
-                  <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &bull; ${escapeHtml(sp.schoolTag || "")}</span>
+                  <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &middot; ${escapeHtml(sp.schoolTag || "")}</span>
                 </div>
               </label>
             `;
@@ -20713,37 +20711,60 @@ function buildWizStep6Spellcasting() {
   `;
 }
 
+function wizBuildPreviewInventory(clsMeta, bgMeta, acInfo) {
+  const items = [];
+  if (acInfo.armor && acInfo.armor.weight > 0) {
+    items.push({ name: acInfo.armor.label.split(" (")[0], qty: 1, weight: acInfo.armor.weight, equipped: true });
+  }
+  if (acInfo.shieldApplies) {
+    items.push({ name: "Shield", qty: 1, weight: 6, equipped: true });
+  }
+  if (wizState.equipMode === "package") {
+    (clsMeta.starterWeapons || []).forEach((w) => {
+      if (w.weight > 0) items.push({ name: w.name, qty: 1, weight: w.weight, equipped: true });
+      if (w.ammoName) items.push({ name: `${w.ammoName} (Quiver/Case)`, qty: w.ammoQty || 20, weight: 0.05, equipped: true });
+    });
+    (clsMeta.extraGear || []).forEach((g) => items.push({ ...g }));
+    (WIZARD_PACKS[wizState.packName] || []).forEach((p) => items.push({ ...p, equipped: true }));
+    (bgMeta.gear || []).forEach((g) => items.push({ name: g, qty: 1, weight: 1, equipped: false }));
+  }
+  return items;
+}
+
 function buildWizStep7EquipmentAc() {
   const clsMeta = wizGetClassMeta(wizState.charClass);
   const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
   const acInfo = wizComputeAc();
   const weapons = clsMeta.starterWeapons || [];
+  const invPreview = wizBuildPreviewInventory(clsMeta, bgMeta, acInfo);
+  const totalWeight = invPreview.reduce((sum, it) => sum + ((parseFloat(it.qty) || 1) * (parseFloat(it.weight) || 0)), 0);
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">7. Starting Equipment, Weapons, AC &amp; Currency</h4>
-      <p class="wiz-section-desc">Choose Starting Equipment Packages or Starting Gold by Class, configure your equipped Armor &amp; Shield, and auto-calculate AC.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Equipment, Weapons &amp; AC</h4>
+      </div>
 
       <div class="wiz-method-bar">
-        <div class="wiz-seg-group">
-          <button type="button" class="wiz-seg-btn ${wizState.equipMode === "package" ? "active" : ""}" data-wiz-equip-mode="package">Class &amp; Background Package</button>
-          <button type="button" class="wiz-seg-btn ${wizState.equipMode === "gold" ? "active" : ""}" data-wiz-equip-mode="gold">Starting Gold (${clsMeta.goldDice} &times; ${clsMeta.goldMult} gp)</button>
+        <div class="wiz-seg-group" role="group" aria-label="Starting equipment mode">
+          <button type="button" class="wiz-seg-btn ${wizState.equipMode === "package" ? "active" : ""}" data-wiz-equip-mode="package">Starting Package</button>
+          <button type="button" class="wiz-seg-btn ${wizState.equipMode === "gold" ? "active" : ""}" data-wiz-equip-mode="gold">Starting Gold (${clsMeta.goldDice} x ${clsMeta.goldMult} gp)</button>
         </div>
-        <div class="wiz-ac-live-badge">
-          <span>Calculated AC</span>
-          <strong>${acInfo.ac}</strong>
+        <div class="wiz-metric-box">
+          <span>Armor Class</span>
+          <strong class="wiz-num">${acInfo.ac}</strong>
         </div>
       </div>
 
       ${wizState.equipMode === "gold" ? `
-        <div class="wiz-gold-panel">
+        <div class="wiz-panel wiz-gold-panel">
           <label class="wiz-field">
-            <span>Starting Gold Pieces (GP)</span>
-            <input type="number" id="wizStartingGoldInput" class="wiz-input wiz-num-md" min="0" value="${wizState.startingGoldGp}" />
+            <span>Starting Gold (gp)</span>
+            <input type="number" id="wizStartingGoldInput" class="wiz-input wiz-num-md wiz-num" min="0" value="${wizState.startingGoldGp}" />
           </label>
-          <div class="wiz-gold-btns">
-            <button type="button" class="btn btn-primary btn-xs" id="wizRollGoldBtn">&#127922; Roll ${escapeHtml(clsMeta.goldDice)} &times; ${clsMeta.goldMult} gp</button>
-            <button type="button" class="btn btn-outline btn-xs" id="wizAvgGoldBtn">Use Average (${clsMeta.goldAvg} gp)</button>
+          <div class="wiz-inline-actions">
+            <button type="button" class="btn btn-primary btn-xs wiz-btn-icon" id="wizRollGoldBtn">${WIZ_D20_SVG}<span>Roll ${escapeHtml(clsMeta.goldDice)} x ${clsMeta.goldMult} gp</span></button>
+            <button type="button" class="btn btn-outline btn-xs" id="wizAvgGoldBtn">Average (${clsMeta.goldAvg} gp)</button>
           </div>
         </div>
       ` : `
@@ -20754,43 +20775,43 @@ function buildWizStep7EquipmentAc() {
               ${Object.keys(WIZARD_PACKS).map((pk) => `<option value="${escapeHtml(pk)}" ${wizState.packName === pk ? "selected" : ""}>${escapeHtml(pk)}</option>`).join("")}
             </select>
           </label>
-          <div class="wiz-info-mini">
-            <strong>Background Coin:</strong> ${bgMeta.gp} gp<br />
-            <strong>Background Gear:</strong> ${escapeHtml(bgMeta.gear.join(", "))}
+          <div class="wiz-panel wiz-panel-tight">
+            <div class="wiz-hint wiz-num"><strong>Background Coin:</strong> ${bgMeta.gp} gp</div>
+            <div class="wiz-hint"><strong>Background Gear:</strong> ${escapeHtml(bgMeta.gear.join(", "))}</div>
           </div>
         </div>
       `}
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
-          <span>Armor / Unarmored Defense</span>
+          <span>Armor or Unarmored Rule</span>
           <select id="wizArmorSelect" class="wiz-select">
             ${WIZARD_ARMOR_CATALOG.map((a) => `<option value="${a.id}" ${wizState.armorId === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`).join("")}
           </select>
         </label>
-        <label class="wiz-field wiz-shield-field">
+        <div class="wiz-field">
           <span>Shield</span>
           <label class="wiz-inline-cb wiz-shield-toggle">
             <input type="checkbox" id="wizUseShieldCb" ${wizState.useShield ? "checked" : ""} />
-            <span>Equip Shield (+2 AC, 6 lbs)</span>
+            <span>Equip shield (+2 AC, 6 lbs)</span>
           </label>
-          <small class="wiz-hint">Formula: <strong>${escapeHtml(acInfo.note)}</strong></small>
-        </label>
+          <small class="wiz-hint">${escapeHtml(acInfo.note)}</small>
+        </div>
       </div>
 
       ${wizState.equipMode === "package" ? `
-        <div class="wiz-traits-preview">
-          <h5>Auto-Bound Starting Weapons (${weapons.length})</h5>
-          <div class="wiz-weapon-preview-list">
+        <div class="wiz-list-block">
+          <h5 class="wiz-subhead">Bound Weapons (${weapons.length}) &middot; Inventory ${invPreview.length} items (${totalWeight.toFixed(1)} lbs)</h5>
+          <div class="wiz-feature-list">
             ${weapons.map((w) => `
-              <div class="wiz-weapon-chip">
+              <div class="wiz-feature-row">
                 <strong>${escapeHtml(w.name)}</strong>
-                <span>${escapeHtml(w.dmg)} ${escapeHtml(w.type)} &bull; ${escapeHtml(w.notes || "")}${w.ammoName ? ` &bull; Links Ammo: ${escapeHtml(w.ammoName)} (${w.ammoQty})` : ""}</span>
+                <p class="wiz-num">${escapeHtml(w.dmg)} ${escapeHtml(w.type)}${w.notes ? `, ${escapeHtml(w.notes)}` : ""}${w.ammoName ? `. Ammo tracker: ${escapeHtml(w.ammoName)} (${w.ammoQty})` : ""}</p>
               </div>
             `).join("")}
           </div>
         </div>
-      ` : ""}
+      ` : `<div class="wiz-hint wiz-num">Inventory items seeded from armor/shield: ${invPreview.length} (${totalWeight.toFixed(1)} lbs).</div>`}
     </div>
   `;
 }
@@ -20805,52 +20826,77 @@ function buildWizStep8Review() {
   const skillInfo = wizGetSkillBreakdown();
   const prof = getProfBonus(wizState.level);
   const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
+  const counters = wizState.extraCounters || [];
 
   return `
     <div class="wiz-section">
-      <h4 class="wiz-section-title">8. Personality, Backstory &amp; Final Review</h4>
-      <p class="wiz-section-desc">Optionally fill in roleplay details and custom trackers, review every calculated stat, then click <strong>Finish &amp; Create</strong>.</p>
+      <div class="wiz-section-head">
+        <h4 class="wiz-section-title">Details &amp; Final Review</h4>
+      </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
           <span>Personality Traits</span>
-          <textarea id="wizPersonalityTraits" class="wiz-textarea" rows="2" placeholder="Quirks, mannerisms, demeanor...">${escapeHtml(wizState.personalityTraits)}</textarea>
+          <textarea id="wizPersonalityTraits" class="wiz-textarea" rows="2" placeholder="Mannerisms and habits">${escapeHtml(wizState.personalityTraits)}</textarea>
         </label>
         <label class="wiz-field">
           <span>Ideals</span>
-          <textarea id="wizIdeals" class="wiz-textarea" rows="2" placeholder="Core beliefs and principles...">${escapeHtml(wizState.ideals)}</textarea>
+          <textarea id="wizIdeals" class="wiz-textarea" rows="2" placeholder="Beliefs and principles">${escapeHtml(wizState.ideals)}</textarea>
         </label>
         <label class="wiz-field">
           <span>Bonds</span>
-          <textarea id="wizBonds" class="wiz-textarea" rows="2" placeholder="People, places, or oaths that tie you to the world...">${escapeHtml(wizState.bonds)}</textarea>
+          <textarea id="wizBonds" class="wiz-textarea" rows="2" placeholder="Allies, oaths, or ties">${escapeHtml(wizState.bonds)}</textarea>
         </label>
         <label class="wiz-field">
           <span>Flaws</span>
-          <textarea id="wizFlaws" class="wiz-textarea" rows="2" placeholder="Weaknesses, vices, or fears...">${escapeHtml(wizState.flaws)}</textarea>
+          <textarea id="wizFlaws" class="wiz-textarea" rows="2" placeholder="Weaknesses or fears">${escapeHtml(wizState.flaws)}</textarea>
         </label>
       </div>
 
       <label class="wiz-field">
-        <span>Backstory &amp; Character Notes</span>
-        <textarea id="wizBackstory" class="wiz-textarea" rows="2" placeholder="Origin story, allies, goals...">${escapeHtml(wizState.backstory)}</textarea>
+        <span>Backstory &amp; Notes</span>
+        <textarea id="wizBackstory" class="wiz-textarea" rows="2" placeholder="Backstory and campaign notes">${escapeHtml(wizState.backstory)}</textarea>
       </label>
 
-      <div class="wiz-review-card">
-        <h5>Final Character Summary</h5>
-        <div class="wiz-review-grid">
-          <div><span>Name</span><strong>${escapeHtml(wizState.charName || "Untitled Adventurer")}</strong></div>
-          <div><span>Species</span><strong>${escapeHtml(wizState.subrace || wizState.race)} (${raceMeta.size}, ${raceMeta.speed} ft.)</strong></div>
-          <div><span>Class</span><strong>Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}${wizState.level >= clsMeta.subclassLevel && activeSub ? ` (${escapeHtml(activeSub)})` : ""}</strong></div>
-          <div><span>Background</span><strong>${escapeHtml(wizState.background)} &bull; ${escapeHtml(wizState.alignment)}</strong></div>
-          <div><span>Hit Points</span><strong>${hp.total} HP (${wizState.level}d${hp.hd})</strong></div>
-          <div><span>Armor Class</span><strong>AC ${acInfo.ac} (${escapeHtml(acInfo.note)})</strong></div>
-          <div><span>Initiative / Prof</span><strong>${formatSigned(mods.dex)} / ${formatSigned(prof)}</strong></div>
-          <div><span>Saving Throws</span><strong>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</strong></div>
-          <div><span>Abilities</span><strong>${WIZARD_STAT_KEYS.map((k) => `${WIZARD_STAT_LABELS[k]} ${final[k]}`).join(" · ")}</strong></div>
-          <div><span>Skills</span><strong>${skillInfo.allProficient.size} Proficient${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} Expertise` : ""}</strong></div>
-          ${caster.role !== "none" ? `<div><span>Spellcasting</span><strong>${escapeHtml(caster.spellAbility)} &bull; DC ${caster.spellDc} &bull; ${formatSigned(caster.spellAtk)} &bull; ${wizState.selectedSpells.length} Spells</strong></div>` : ""}
-          <div><span>Starting Wealth</span><strong>${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(WIZARD_BACKGROUNDS[wizState.background]?.gp || 10)} gp + ${escapeHtml(wizState.packName)}`}</strong></div>
+      <div class="wiz-panel">
+        <div class="wiz-panel-head">
+          <span class="wiz-panel-label">Custom Counters (${counters.length})</span>
+          <button type="button" class="btn btn-outline btn-xs" id="wizAddCounterBtn">+ Add counter</button>
         </div>
+        ${counters.length === 0 ? `<div class="wiz-hint">Optional trackers for Luck points, Superiority dice, or consumables. Ammo counters link automatically in Step 7.</div>` : `
+          <div class="wiz-counters-list">
+            ${counters.map((c, idx) => `
+              <div class="wiz-counter-row" data-counter-idx="${idx}">
+                <input type="text" class="wiz-input wiz-counter-name" data-counter-idx="${idx}" value="${escapeHtml(c.name)}" placeholder="Counter name" aria-label="Counter name" />
+                <input type="number" class="wiz-input wiz-num-sm wiz-num wiz-counter-max" data-counter-idx="${idx}" min="1" value="${c.max}" aria-label="Max uses" />
+                <select class="wiz-select wiz-sel-compact wiz-counter-rest" data-counter-idx="${idx}" aria-label="Recovery schedule">
+                  <option value="short" ${c.restType === "short" ? "selected" : ""}>Short Rest</option>
+                  <option value="long" ${!c.restType || c.restType === "long" ? "selected" : ""}>Long Rest</option>
+                  <option value="manual" ${c.restType === "manual" ? "selected" : ""}>Manual</option>
+                </select>
+                <button type="button" class="wiz-icon-btn wiz-counter-del" data-del-counter="${idx}" aria-label="Remove counter">&times;</button>
+              </div>
+            `).join("")}
+          </div>
+        `}
+      </div>
+
+      <div class="wiz-review-card">
+        <h5 class="wiz-subhead">Character Summary</h5>
+        <dl class="wiz-review-grid">
+          <div><dt>Name</dt><dd>${escapeHtml(wizState.charName || "Untitled Character")}</dd></div>
+          <div><dt>Species</dt><dd>${escapeHtml(wizState.subrace || wizState.race)} (${raceMeta.size}, ${raceMeta.speed} ft.)</dd></div>
+          <div><dt>Class</dt><dd class="wiz-num">Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}${wizState.level >= clsMeta.subclassLevel && activeSub ? ` (${escapeHtml(activeSub)})` : ""}</dd></div>
+          <div><dt>Background</dt><dd>${escapeHtml(wizState.background)}, ${escapeHtml(wizState.alignment)}</dd></div>
+          <div><dt>Hit Points</dt><dd class="wiz-num">${hp.total} HP (${wizState.level}d${hp.hd})</dd></div>
+          <div><dt>Armor Class</dt><dd class="wiz-num">AC ${acInfo.ac} (${escapeHtml(acInfo.note)})</dd></div>
+          <div><dt>Init / Prof</dt><dd class="wiz-num">${formatSigned(mods.dex)} / ${formatSigned(prof)}</dd></div>
+          <div><dt>Saving Throws</dt><dd>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</dd></div>
+          <div><dt>Abilities</dt><dd class="wiz-num">${WIZARD_STAT_KEYS.map((k) => `${WIZARD_STAT_LABELS[k]} ${final[k]}`).join(" · ")}</dd></div>
+          <div><dt>Skills</dt><dd class="wiz-num">${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</dd></div>
+          ${caster.role !== "none" ? `<div><dt>Spellcasting</dt><dd class="wiz-num">${escapeHtml(caster.spellAbility)}, DC ${caster.spellDc}, ${formatSigned(caster.spellAtk)}, ${wizState.selectedSpells.length} spells</dd></div>` : ""}
+          <div><dt>Wealth &amp; Gear</dt><dd class="wiz-num">${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(WIZARD_BACKGROUNDS[wizState.background]?.gp || 10)} gp, ${escapeHtml(wizState.packName)}`}</dd></div>
+        </dl>
       </div>
     </div>
   `;
@@ -20872,7 +20918,7 @@ function commitCharacterFromWizard() {
     ? ((wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "")
     : "";
 
-  // 1. Initialize a clean fresh character slot
+  // Allocate a fresh roster entry before writing fields so prior characters stay untouched.
   resetSheet();
 
   const setVal = (id, val) => {
@@ -20882,8 +20928,7 @@ function commitCharacterFromWizard() {
     else setFieldInputValue(el, val ?? "");
   };
 
-  // 2. Identity & Core Telemetry
-  const charName = (wizState.charName || "").trim() || "Untitled Adventurer";
+  const charName = (wizState.charName || "").trim() || "Untitled Character";
   setVal("charName", charName);
   setVal("charClass", wizState.charClass);
   setVal("charSubclass", activeSub);
@@ -20896,11 +20941,9 @@ function commitCharacterFromWizard() {
   setVal("charSenses", raceMeta.senses || "");
   setVal("charResistances", raceMeta.resistances || "");
 
-  // Avatar
   myCharacterAvatar = wizState.avatarDataUrl || "";
-
-  // 3. Class Levels, Hit Dice, HP, AC
   myClassLevels = [{ className: wizState.charClass, subclass: activeSub, hitDie: hp.hd, level: lvl }];
+
   setVal("hitDieSize", String(hp.hd));
   setVal("hitDiceMax", lvl);
   setVal("hitDiceCur", lvl);
@@ -20910,20 +20953,17 @@ function commitCharacterFromWizard() {
   setVal("ac", acInfo.ac);
   setVal("armorWornNote", acInfo.note);
 
-  // 4. Ability Scores & Saving Throws
   WIZARD_STAT_KEYS.forEach((k) => {
     setVal(`attr_${k}`, final[k]);
     setVal(`save_${k}`, clsMeta.saves.includes(k));
   });
 
-  // 5. Skills, Expertise & Jack of All Trades
   WIZARD_SKILLS.forEach((sk) => {
     setVal(`cb_${sk.key}_p`, skillInfo.allProficient.has(sk.key));
     setVal(`cb_${sk.key}_e`, skillInfo.validExpertise.includes(sk.key));
   });
   setVal("jackOfAllTradesCb", wizState.charClass === "Bard" && lvl >= 2);
 
-  // 6. Proficiencies & Languages (#otherProfs)
   const langs = Array.from(new Set([...(raceMeta.languages || []), ...(bgMeta.languages || [])]));
   if (wizState.extraLanguages.trim()) langs.push(wizState.extraLanguages.trim());
   const tools = Array.from(new Set([...(clsMeta.toolProfs || []), ...(bgMeta.tools || []), ...(raceMeta.profs || [])]));
@@ -20935,7 +20975,6 @@ function commitCharacterFromWizard() {
   ].filter(Boolean);
   setVal("otherProfs", otherProfsLines.join("\n"));
 
-  // 7. Class Resource Counter
   const res = typeof clsMeta.resource === "function" ? clsMeta.resource(lvl, mods) : { name: "", max: 0, restType: "long" };
   if (res.name && res.max > 0) {
     setVal("classResourceName", res.name);
@@ -20944,7 +20983,6 @@ function commitCharacterFromWizard() {
     setVal("classPtsRestType", res.restType || "long");
   }
 
-  // 8. Traits (Racial + Class + Background Feature)
   const seededTraits = [];
   (raceMeta.traits || []).forEach((t) => {
     seededTraits.push({ name: t.name, type: "Racial Trait", desc: t.desc, maxUses: t.maxUses || 0, curUses: t.maxUses || 0, restType: t.restType || "long" });
@@ -20957,7 +20995,6 @@ function commitCharacterFromWizard() {
   }
   myCharacterTraits = seededTraits;
 
-  // 9. Spellcasting, Slots & Selected Spells
   if (caster.role !== "none") {
     setVal("spellAbility", caster.spellAbility || "INT");
     setVal("autoCalcSpellStatsCb", true);
@@ -20999,17 +21036,9 @@ function commitCharacterFromWizard() {
     }).filter(Boolean);
   }
 
-  // 10. Equipment, Weapons, Ammo Counters & Currency
   const customRes = [];
-  const invItems = [];
   const weapons = [];
-
-  if (acInfo.armor && acInfo.armor.weight > 0) {
-    invItems.push({ name: acInfo.armor.label.split(" (")[0], qty: 1, weight: acInfo.armor.weight, equipped: true });
-  }
-  if (acInfo.shieldApplies) {
-    invItems.push({ name: "Shield", qty: 1, weight: 6, equipped: true });
-  }
+  const invItems = wizBuildPreviewInventory(clsMeta, bgMeta, acInfo);
 
   if (wizState.equipMode === "gold") {
     setVal("coin_gp", Math.max(0, parseInt(wizState.startingGoldGp, 10) || 0));
@@ -21027,16 +21056,18 @@ function commitCharacterFromWizard() {
         notes: w.notes || "",
         ammoResName: w.ammoName || ""
       });
-      if (w.weight > 0) invItems.push({ name: w.name, qty: 1, weight: w.weight, equipped: true });
       if (w.ammoName) {
         customRes.push({ name: w.ammoName, cur: w.ammoQty || 20, max: w.ammoQty || 20, restType: "manual" });
-        invItems.push({ name: `${w.ammoName} (Quiver/Case)`, qty: w.ammoQty || 20, weight: 0.05, equipped: true });
       }
     });
-    (clsMeta.extraGear || []).forEach((g) => invItems.push({ ...g }));
-    (WIZARD_PACKS[wizState.packName] || []).forEach((p) => invItems.push({ ...p, equipped: true }));
-    (bgMeta.gear || []).forEach((g) => invItems.push({ name: g, qty: 1, weight: 1, equipped: false }));
   }
+
+  (wizState.extraCounters || []).forEach((c) => {
+    const cleanName = (c.name || "").trim();
+    if (!cleanName) return;
+    const maxVal = Math.max(1, parseInt(c.max, 10) || 1);
+    customRes.push({ name: cleanName, cur: maxVal, max: maxVal, restType: c.restType || "long" });
+  });
 
   if (weapons.length > 0) {
     while (weapons.length < 2) {
@@ -21047,7 +21078,6 @@ function commitCharacterFromWizard() {
   myStructuredInventory = invItems;
   myCustomResources = customRes;
 
-  // 11. Personality, Backstory & Player Name
   setVal("traits", wizState.personalityTraits || "");
   setVal("ideals", wizState.ideals || "");
   setVal("bonds", wizState.bonds || "");
@@ -21057,7 +21087,6 @@ function commitCharacterFromWizard() {
     setVal("campaignNotes", `Player: ${wizState.playerName.trim()}`);
   }
 
-  // 12. Render all dynamic sections, recalculate, and persist atomically
   renderAvatar();
   renderCustomResources();
   renderWeapons();
@@ -21070,7 +21099,7 @@ function commitCharacterFromWizard() {
 
   closeCharWizard();
   switchMainTab("tab-combat");
-  showStatus(`Created ${charName} (Lvl ${lvl} ${wizState.charClass})!`, { duration: 4000 });
+  showStatus(`Created ${charName} (Lvl ${lvl} ${wizState.charClass})`, { duration: 4000 });
 }
 
 function initCharWizard() {
@@ -21109,23 +21138,16 @@ function initCharWizard() {
     renderCharWizard();
   });
 
-  document.getElementById("wizNextBtn")?.addEventListener("click", () => {
+  const advanceStep = () => {
     if (!wizState || wizState.step >= WIZARD_STEPS.length - 1) return;
     wizState.step += 1;
     wizState.visitedSteps.add(wizState.step);
     renderCharWizard();
-  });
-
-  document.getElementById("wizSkipBtn")?.addEventListener("click", () => {
-    if (!wizState || wizState.step >= WIZARD_STEPS.length - 1) return;
-    wizState.step += 1;
-    wizState.visitedSteps.add(wizState.step);
-    renderCharWizard();
-  });
-
+  };
+  document.getElementById("wizNextBtn")?.addEventListener("click", advanceStep);
+  document.getElementById("wizSkipBtn")?.addEventListener("click", advanceStep);
   document.getElementById("wizFinishBtn")?.addEventListener("click", commitCharacterFromWizard);
 
-  // Stepper clicks
   document.getElementById("wizStepper")?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-wiz-step]");
     if (!btn || !wizState) return;
@@ -21137,17 +21159,19 @@ function initCharWizard() {
     }
   });
 
-  // Keyboard navigation while wizard is open
   document.addEventListener("keydown", (e) => {
+    if (choiceModal?.classList.contains("open") && e.key === "Escape") {
+      e.preventDefault();
+      closeModal("newCharChoiceModal");
+      return;
+    }
     if (!wizModal.classList.contains("open")) return;
     if (e.key === "Escape") {
       e.preventDefault();
       closeCharWizard();
-    } else if (e.altKey && e.key === "ArrowRight" && wizState.step < WIZARD_STEPS.length - 1) {
+    } else if (e.altKey && e.key === "ArrowRight") {
       e.preventDefault();
-      wizState.step += 1;
-      wizState.visitedSteps.add(wizState.step);
-      renderCharWizard();
+      advanceStep();
     } else if (e.altKey && e.key === "ArrowLeft" && wizState.step > 0) {
       e.preventDefault();
       wizState.step -= 1;
@@ -21155,7 +21179,6 @@ function initCharWizard() {
     }
   });
 
-  // Delegated input / change / click handlers inside #wizStage
   const stage = document.getElementById("wizStage");
   if (!stage) return;
 
@@ -21165,12 +21188,20 @@ function initCharWizard() {
     if (t.id === "wizCharName") { wizState.charName = t.value; renderWizardLiveSummary(); }
     else if (t.id === "wizPlayerName") { wizState.playerName = t.value; }
     else if (t.id === "wizLevelRange" || t.id === "wizLevelNum") {
+      if (t.value === "") return;
       wizState.level = Math.min(20, Math.max(1, parseInt(t.value, 10) || 1));
       const range = document.getElementById("wizLevelRange");
       const num = document.getElementById("wizLevelNum");
       if (range && range !== t) range.value = wizState.level;
       if (num && num !== t) num.value = wizState.level;
-      renderCharWizard();
+      const hint = stage.querySelector(".wiz-level-picker + .wiz-hint");
+      if (hint) hint.textContent = `Proficiency ${formatSigned(getProfBonus(wizState.level))}, Hit Dice ${wizState.level}`;
+      const xpOpt = document.querySelector("#wizAdvancement option[value='xp']");
+      if (xpOpt) {
+        const xpSeed = WIZARD_XP_THRESHOLDS[Math.min(19, Math.max(0, wizState.level - 1))];
+        xpOpt.textContent = `XP (${xpSeed.toLocaleString()} XP)`;
+      }
+      renderWizardLiveSummary();
     } else if (t.id === "wizCustomSubclassInput") { wizState.customSubclass = t.value; renderWizardLiveSummary(); }
     else if (t.classList.contains("wiz-hp-roll-input")) {
       const lvlKey = parseInt(t.dataset.hpLvl, 10);
@@ -21190,6 +21221,13 @@ function initCharWizard() {
     else if (t.id === "wizBonds") { wizState.bonds = t.value; }
     else if (t.id === "wizFlaws") { wizState.flaws = t.value; }
     else if (t.id === "wizBackstory") { wizState.backstory = t.value; }
+    else if (t.classList.contains("wiz-counter-name")) {
+      const idx = parseInt(t.dataset.counterIdx, 10);
+      if (wizState.extraCounters[idx]) wizState.extraCounters[idx].name = t.value;
+    } else if (t.classList.contains("wiz-counter-max")) {
+      const idx = parseInt(t.dataset.counterIdx, 10);
+      if (wizState.extraCounters[idx]) wizState.extraCounters[idx].max = Math.max(1, parseInt(t.value, 10) || 1);
+    }
   });
 
   stage.addEventListener("change", (e) => {
@@ -21217,9 +21255,17 @@ function initCharWizard() {
       if (wizState.asiPlus1A === wizState.asiPlus2) {
         wizState.asiPlus1A = WIZARD_STAT_KEYS.find((k) => k !== wizState.asiPlus2) || "con";
       }
+      if (wizState.asiPlus1B === wizState.asiPlus2 || wizState.asiPlus1B === wizState.asiPlus1A) {
+        wizState.asiPlus1B = WIZARD_STAT_KEYS.find((k) => k !== wizState.asiPlus2 && k !== wizState.asiPlus1A) || "dex";
+      }
       renderCharWizard();
-    } else if (t.id === "wizAsiPlus1A") { wizState.asiPlus1A = t.value; renderCharWizard(); }
-    else if (t.id === "wizAsiPlus1B") { wizState.asiPlus1B = t.value; renderCharWizard(); }
+    } else if (t.id === "wizAsiPlus1A") {
+      wizState.asiPlus1A = t.value;
+      if (wizState.asiPlus1B === wizState.asiPlus1A) {
+        wizState.asiPlus1B = WIZARD_STAT_KEYS.find((k) => k !== wizState.asiPlus2 && k !== wizState.asiPlus1A) || "dex";
+      }
+      renderCharWizard();
+    } else if (t.id === "wizAsiPlus1B") { wizState.asiPlus1B = t.value; renderCharWizard(); }
     else if (t.id === "wizClassSelect") { wizSyncClassDefaults(t.value); renderCharWizard(); }
     else if (t.id === "wizSubclassSelect") {
       wizState.subclass = t.value;
@@ -21245,10 +21291,8 @@ function initCharWizard() {
       }
       wizState.rolledAssign[stat] = newId;
       renderCharWizard();
-    } else if (t.id === "wizBgSelect") {
-      wizState.background = t.value;
-      renderCharWizard();
-    } else if (t.classList.contains("wiz-skill-cb")) {
+    } else if (t.id === "wizBgSelect") { wizState.background = t.value; renderCharWizard(); }
+    else if (t.classList.contains("wiz-skill-cb")) {
       const key = t.dataset.wizSkill;
       if (t.checked) {
         if (!wizState.pickedSkills.includes(key)) wizState.pickedSkills.push(key);
@@ -21279,7 +21323,11 @@ function initCharWizard() {
       renderCharWizard();
     } else if (t.id === "wizArmorSelect") { wizState.armorId = t.value; renderCharWizard(); }
     else if (t.id === "wizUseShieldCb") { wizState.useShield = t.checked; renderCharWizard(); }
-    else if (t.id === "wizPackSelect") { wizState.packName = t.value; renderWizardLiveSummary(); }
+    else if (t.id === "wizPackSelect") { wizState.packName = t.value; renderCharWizard(); }
+    else if (t.classList.contains("wiz-counter-rest")) {
+      const idx = parseInt(t.dataset.counterIdx, 10);
+      if (wizState.extraCounters[idx]) wizState.extraCounters[idx].restType = t.value;
+    }
   });
 
   stage.addEventListener("click", (e) => {
@@ -21294,7 +21342,7 @@ function initCharWizard() {
       }
       return;
     }
-    if (e.target.id === "wizClearAvatarBtn") {
+    if (e.target.closest("#wizClearAvatarBtn")) {
       wizState.avatarDataUrl = "";
       wizState.avatarPresetId = "";
       renderCharWizard();
@@ -21314,7 +21362,7 @@ function initCharWizard() {
       renderCharWizard();
       return;
     }
-    if (e.target.id === "wizRollAllHpBtn") {
+    if (e.target.closest("#wizRollAllHpBtn")) {
       const hd = wizGetClassMeta(wizState.charClass).hitDie || 8;
       for (let l = 2; l <= wizState.level; l++) {
         wizState.rolledHpPerLevel[l] = Math.floor(Math.random() * hd) + 1;
@@ -21326,7 +21374,7 @@ function initCharWizard() {
     const abMethodBtn = e.target.closest("[data-wiz-ab-method]");
     if (abMethodBtn) { wizState.abilityMethod = abMethodBtn.dataset.wizAbMethod; renderCharWizard(); return; }
 
-    if (e.target.id === "wizQuickRecStatsBtn") {
+    if (e.target.closest("#wizQuickRecStatsBtn")) {
       const rec = wizGetClassMeta(wizState.charClass).recOrder || WIZARD_STAT_KEYS;
       rec.forEach((stat, idx) => { wizState.standardAssign[stat] = WIZARD_STANDARD_ARRAY[idx]; });
       renderCharWizard();
@@ -21337,13 +21385,12 @@ function initCharWizard() {
     if (pbBtn) {
       const stat = pbBtn.dataset.wizPbStat;
       const delta = parseInt(pbBtn.dataset.delta, 10);
-      const next = Math.min(15, Math.max(8, (wizState.pointBuy[stat] || 8) + delta));
-      wizState.pointBuy[stat] = next;
+      wizState.pointBuy[stat] = Math.min(15, Math.max(8, (wizState.pointBuy[stat] || 8) + delta));
       renderCharWizard();
       return;
     }
 
-    if (e.target.id === "wizRoll4d6AllBtn") { wizRoll4d6DropLowestPool(); renderCharWizard(); return; }
+    if (e.target.closest("#wizRoll4d6AllBtn")) { wizRoll4d6DropLowestPool(); renderCharWizard(); return; }
 
     const rerollBtn = e.target.closest("[data-wiz-reroll-idx]");
     if (rerollBtn) {
@@ -21360,12 +21407,20 @@ function initCharWizard() {
       return;
     }
 
-    if (e.target.id === "wizAutoPickSpellsBtn") { wizAutoPickStarterSpells(); renderCharWizard(); return; }
+    if (e.target.closest("#wizAutoPickSpellsBtn")) { wizAutoPickStarterSpells(); renderCharWizard(); return; }
+
+    if (e.target.closest("#wizClearSpellFilterBtn")) {
+      wizState.spellSearch = "";
+      wizState.spellFilterLevel = "all";
+      wizState.spellFilterClassOnly = false;
+      renderCharWizard();
+      return;
+    }
 
     const equipModeBtn = e.target.closest("[data-wiz-equip-mode]");
     if (equipModeBtn) { wizState.equipMode = equipModeBtn.dataset.wizEquipMode; renderCharWizard(); return; }
 
-    if (e.target.id === "wizRollGoldBtn") {
+    if (e.target.closest("#wizRollGoldBtn")) {
       const meta = wizGetClassMeta(wizState.charClass);
       const m = (meta.goldDice || "4d4").match(/(\d+)d(\d+)/);
       const cnt = m ? parseInt(m[1], 10) : 4;
@@ -21376,10 +21431,22 @@ function initCharWizard() {
       renderCharWizard();
       return;
     }
-    if (e.target.id === "wizAvgGoldBtn") {
+    if (e.target.closest("#wizAvgGoldBtn")) {
       wizState.startingGoldGp = wizGetClassMeta(wizState.charClass).goldAvg || 100;
       renderCharWizard();
       return;
+    }
+
+    if (e.target.closest("#wizAddCounterBtn")) {
+      wizState.extraCounters.push({ name: "", max: 1, restType: "long" });
+      renderCharWizard();
+      return;
+    }
+    const delCounterBtn = e.target.closest("[data-del-counter]");
+    if (delCounterBtn) {
+      const idx = parseInt(delCounterBtn.dataset.delCounter, 10);
+      wizState.extraCounters.splice(idx, 1);
+      renderCharWizard();
     }
   });
 }
