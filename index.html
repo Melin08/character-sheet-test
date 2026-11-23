@@ -478,9 +478,10 @@
               </button>
             </div>
 
-            <div class="codex-field-pill" data-blur-id="subclass">
+            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="subclass">
               <span class="pill-title">Subclass</span>
-              <span id="charSubclass" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Archetype..."></span>
+              <span id="charSubclass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="subclassDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Archetype..."></span>
+              <div id="subclassDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Subclasses"></div>
               <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
@@ -3870,6 +3871,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
-  <script src="app.js?v=104"></script>
+  <script src="subclasses-data.js?v=1"></script>
+  <script src="app.js?v=105"></script>
 </body>
 </html>

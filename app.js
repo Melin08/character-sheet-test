@@ -386,7 +386,44 @@ const BUILTIN_SPELLS = [
   { name: "Psychic Scream", levelTag: "Level 9", schoolTag: "Enchantment", classesTag: "Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Instantaneous", desc: "Blast the minds of up to 10 creatures: 14d6 psychic damage and stunned on failed Intelligence save. If a target dies, its head explodes." },
   { name: "Blade of Disaster", levelTag: "Level 9", schoolTag: "Conjuration", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Bonus Action", range: "60 ft", duration: "Concentration, up to 1 minute", desc: "Create a planar blade: make 2 melee spell attacks for 4d12 force each, crits on 18-20 for 12d12 force." },
   { name: "Invulnerability", levelTag: "Level 9", schoolTag: "Abjuration", classesTag: "Wizard", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 10 minutes", desc: "You are immune to all damage until the spell ends." },
-  { name: "Mass Polymorph", levelTag: "Level 9", schoolTag: "Transmutation", classesTag: "Bard, Sorcerer, Wizard", casting_time: "1 Action", range: "120 ft", duration: "Concentration, up to 1 hour", desc: "Transform up to 10 creatures into beasts of challenge rating equal to their level or lower." }
+  { name: "Mass Polymorph", levelTag: "Level 9", schoolTag: "Transmutation", classesTag: "Bard, Sorcerer, Wizard", casting_time: "1 Action", range: "120 ft", duration: "Concentration, up to 1 hour", desc: "Transform up to 10 creatures into beasts of challenge rating equal to their level or lower." },
+
+  // Subclass expanded and core spell staples for offline and instant wizard lookup
+  { name: "Disguise Self", levelTag: "Level 1", schoolTag: "Illusion", classesTag: "Artificer, Bard, Sorcerer, Wizard", casting_time: "1 Action", range: "Self", duration: "1 hour", desc: "Make yourself and your carried gear look different until the spell ends (Investigation vs Spell Save DC to discern)." },
+  { name: "Rope Trick", levelTag: "Level 2", schoolTag: "Transmutation", classesTag: "Artificer, Wizard", casting_time: "1 Action", range: "Touch", duration: "1 hour", desc: "A 60-foot length of rope rises into the air and opens an invisible extradimensional space holding up to 8 Medium or smaller creatures." },
+  { name: "Fear", levelTag: "Level 3", schoolTag: "Illusion", classesTag: "Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "Self (30-foot cone)", duration: "Concentration, up to 1 minute", desc: "Creatures in a 30-foot cone must pass a Wisdom save or drop what they are holding, become frightened, and Dash away each turn." },
+  { name: "Greater Invisibility", levelTag: "Level 4", schoolTag: "Illusion", classesTag: "Bard, Sorcerer, Wizard", casting_time: "1 Action", range: "Touch", duration: "Concentration, up to 1 minute", desc: "You or a creature you touch becomes invisible until the spell ends, even while attacking or casting spells." },
+  { name: "Seeming", levelTag: "Level 5", schoolTag: "Illusion", classesTag: "Bard, Sorcerer, Wizard", casting_time: "1 Action", range: "30 ft", duration: "8 hours", desc: "Disguise the appearance of any number of creatures you can see within range for 8 hours (CHA save for unwilling targets)." },
+  { name: "Faerie Fire", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Artificer, Bard, Druid", casting_time: "1 Action", range: "60 ft", duration: "Concentration, up to 1 minute", desc: "Outline creatures in a 20-foot cube with light on failed DEX saves; attacks against affected creatures have advantage and they cannot benefit from invisibility." },
+  { name: "Mage Hand", levelTag: "Cantrip", schoolTag: "Conjuration", classesTag: "Artificer, Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "30 ft", duration: "1 minute", desc: "Create a spectral floating hand that manipulates objects, opens unlocked doors, or carries up to 10 pounds within 30 feet." },
+  { name: "Web", levelTag: "Level 2", schoolTag: "Conjuration", classesTag: "Artificer, Sorcerer, Wizard", casting_time: "1 Action", range: "60 ft", duration: "Concentration, up to 1 hour", desc: "Conjure a 20-foot cube of sticky webs that creates difficult terrain and restrains creatures on a failed Dexterity save." },
+  { name: "Gaseous Form", levelTag: "Level 3", schoolTag: "Transmutation", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "Touch", duration: "Concentration, up to 1 hour", desc: "Transform a willing creature into a misty cloud with 10-ft fly speed, resistance to nonmagical damage, and ability to pass through small openings." },
+  { name: "Arcane Eye", levelTag: "Level 4", schoolTag: "Divination", classesTag: "Artificer, Wizard", casting_time: "1 Action", range: "30 ft", duration: "Concentration, up to 1 hour", desc: "Create an invisible magical eye with 30-ft darkvision that moves 30 feet per turn and relays vision to you." },
+  { name: "Insect Plague", levelTag: "Level 5", schoolTag: "Conjuration", classesTag: "Cleric, Druid, Sorcerer", casting_time: "1 Action", range: "300 ft", duration: "Concentration, up to 10 minutes", desc: "Swarming locusts fill a 20-foot radius sphere, lightly obscuring it and dealing 4d10 piercing damage on a failed CON save." },
+  { name: "Charm Person", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Bard, Druid, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "30 ft", duration: "1 hour", desc: "Attempt to charm a humanoid within range on a failed Wisdom save (advantage if fighting you)." },
+  { name: "Dispel Magic", levelTag: "Level 3", schoolTag: "Abjuration", classesTag: "Artificer, Bard, Cleric, Druid, Paladin, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "120 ft", duration: "Instantaneous", desc: "End spells of 3rd level or lower on a target automatically, or make a spellcasting ability check (DC 10 + spell level) for higher-level spells." },
+  { name: "Dimension Door", levelTag: "Level 4", schoolTag: "Conjuration", classesTag: "Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "500 ft", duration: "Instantaneous", desc: "Teleport yourself and one willing creature of your size or smaller up to 500 feet to any spot you can visualize." },
+  { name: "Mislead", levelTag: "Level 5", schoolTag: "Illusion", classesTag: "Bard, Wizard", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 hour", desc: "Become invisible while an illusory double appears where you are standing; see and hear through the double." },
+  { name: "Protection from Evil and Good", levelTag: "Level 1", schoolTag: "Abjuration", classesTag: "Cleric, Paladin, Warlock, Wizard", casting_time: "1 Action", range: "Touch", duration: "Concentration, up to 10 minutes", desc: "Aberrations, celestials, elementals, fey, fiends, and undead have disadvantage on attacks against the target and cannot charm, frighten, or possess it." },
+  { name: "Haste", levelTag: "Level 3", schoolTag: "Transmutation", classesTag: "Artificer, Sorcerer, Wizard", casting_time: "1 Action", range: "30 ft", duration: "Concentration, up to 1 minute", desc: "Double a willing creature's speed, grant +2 AC, advantage on DEX saves, and an extra action each turn (1 attack, Dash, Disengage, Hide, or Use an Object)." },
+  { name: "Banishment", levelTag: "Level 4", schoolTag: "Abjuration", classesTag: "Cleric, Paladin, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "60 ft", duration: "Concentration, up to 1 minute", desc: "Send one creature to another plane on a failed Charisma save; extraplanar creatures remain banished if concentration holds for 1 minute." },
+  { name: "Teleportation Circle", levelTag: "Level 5", schoolTag: "Conjuration", classesTag: "Bard, Sorcerer, Wizard", casting_time: "1 Minute", range: "10 ft", duration: "1 round", desc: "Draw a 10-foot circle linking to a known permanent teleportation circle on the same plane of existence." },
+  { name: "Zone of Truth", levelTag: "Level 2", schoolTag: "Enchantment", classesTag: "Bard, Cleric, Paladin", casting_time: "1 Action", range: "60 ft", duration: "10 minutes", desc: "Creatures in a 15-foot radius sphere that fail a Charisma save cannot speak a deliberate lie while inside." },
+  { name: "Magic Circle", levelTag: "Level 3", schoolTag: "Abjuration", classesTag: "Cleric, Paladin, Warlock, Wizard", casting_time: "1 Minute", range: "10 ft", duration: "1 hour", desc: "Create a 10-foot radius ward against celestials, elementals, fey, fiends, or undead." },
+  { name: "Hold Monster", levelTag: "Level 5", schoolTag: "Enchantment", classesTag: "Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Concentration, up to 1 minute", desc: "Paralyze a creature within range on a failed Wisdom saving throw (repeats save at end of each turn)." },
+  { name: "Bless", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Cleric, Paladin", casting_time: "1 Action", range: "30 ft", duration: "Concentration, up to 1 minute", desc: "Up to three creatures add 1d4 to every attack roll and saving throw until the spell ends." },
+  { name: "Guiding Bolt", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Cleric", casting_time: "1 Action", range: "120 ft", duration: "1 round", desc: "Ranged spell attack dealing 4d6 radiant damage; the next attack roll against the target before the end of your next turn has advantage." },
+  { name: "Healing Word", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Bard, Cleric, Druid", casting_time: "1 Bonus Action", range: "60 ft", duration: "Instantaneous", desc: "A creature of your choice within range regains 1d4 + your spellcasting ability modifier hit points." },
+  { name: "Command", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Cleric, Paladin", casting_time: "1 Action", range: "60 ft", duration: "1 round", desc: "Speak a one-word command (Approach, Drop, Flee, Grovel, Halt); target obeys on its next turn on a failed Wisdom save." },
+  { name: "Mirror Image", levelTag: "Level 2", schoolTag: "Illusion", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "Self", duration: "1 minute", desc: "Create three illusory duplicates in your space that can intercept incoming attacks." },
+  { name: "Pass without Trace", levelTag: "Level 2", schoolTag: "Abjuration", classesTag: "Druid, Ranger", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 hour", desc: "You and chosen allies within 30 feet gain a +10 bonus to Stealth checks and leave no tracks." },
+  { name: "Spirit Guardians", levelTag: "Level 3", schoolTag: "Conjuration", classesTag: "Cleric", casting_time: "1 Action", range: "Self (15-foot radius)", duration: "Concentration, up to 10 minutes", desc: "Spectral spirits halve enemy speed in a 15-foot radius and deal 3d8 radiant or necrotic damage on a failed Wisdom save." },
+  { name: "Counterspell", levelTag: "Level 3", schoolTag: "Abjuration", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Reaction", range: "60 ft", duration: "Instantaneous", desc: "Interrupt a creature casting a spell within 60 feet; spells of 3rd level or lower fail automatically." },
+  { name: "Revivify", levelTag: "Level 3", schoolTag: "Necromancy", classesTag: "Artificer, Cleric, Paladin", casting_time: "1 Action", range: "Touch", duration: "Instantaneous", desc: "Touch a creature that died within the last minute to return it to life with 1 hit point (consumes 300 gp diamonds)." },
+  { name: "Elemental Weapon", levelTag: "Level 3", schoolTag: "Transmutation", classesTag: "Artificer, Druid, Paladin, Ranger", casting_time: "1 Action", range: "Touch", duration: "Concentration, up to 1 hour", desc: "A nonmagical weapon becomes magic with +1 to attack rolls and +1d4 acid, cold, fire, lightning, or thunder damage." },
+  { name: "Summon Aberration", levelTag: "Level 4", schoolTag: "Conjuration", classesTag: "Warlock, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Concentration, up to 1 hour", desc: "Call forth an aberrant spirit (Beholderkin, Slaad, or Star Spawn) that obeys your commands." },
+  { name: "Summon Construct", levelTag: "Level 4", schoolTag: "Conjuration", classesTag: "Artificer, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Concentration, up to 1 hour", desc: "Call forth a construct spirit (Clay, Metal, or Stone) that obeys your commands." },
+  { name: "Summon Elemental", levelTag: "Level 4", schoolTag: "Conjuration", classesTag: "Druid, Ranger, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Concentration, up to 1 hour", desc: "Call forth an elemental spirit (Air, Earth, Fire, or Water) that obeys your commands." }
 ];
 
 const BUILTIN_TRAITS = [
@@ -3899,6 +3936,33 @@ function renderRaceDropdown(filter = "") {
   dropdown.innerHTML = html || `<div class="dropdown-item" style="color: var(--text-dim); cursor:default;">No races match</div>`;
 }
 
+function renderSubclassDropdown(filter = "") {
+  const dropdown = document.getElementById("subclassDropdown");
+  if (!dropdown) return;
+  const q = filter.toLowerCase().trim();
+  const activeClass = getPlainTextFieldValue(document.getElementById("charClass"));
+  const classSubs = typeof getSubclassesForClass === "function" ? getSubclassesForClass(activeClass) : [];
+
+  let html = "";
+  if (classSubs.length > 0) {
+    const filtered = classSubs.filter((s) => !q || s.toLowerCase().includes(q));
+    if (filtered.length > 0) {
+      html += `<div class="dropdown-header-item">${escapeHtml(activeClass)} Subclasses</div>`;
+      html += filtered.map((s) => `<div class="dropdown-item select-subclass-item" role="option" tabindex="-1" data-name="${escapeHtml(s)}">${escapeHtml(s)}</div>`).join("");
+    }
+  } else if (typeof DND_SUBCLASS_CATALOG === "object") {
+    Object.entries(DND_SUBCLASS_CATALOG).forEach(([clsName, subs]) => {
+      const matches = Object.keys(subs).filter((s) => !q || s.toLowerCase().includes(q) || clsName.toLowerCase().includes(q));
+      if (matches.length > 0) {
+        html += `<div class="dropdown-header-item">${escapeHtml(clsName)}</div>`;
+        html += matches.map((s) => `<div class="dropdown-item select-subclass-item" role="option" tabindex="-1" data-name="${escapeHtml(s)}" data-class="${escapeHtml(clsName)}">${escapeHtml(s)}</div>`).join("");
+      }
+    });
+  }
+
+  dropdown.innerHTML = html || `<div class="dropdown-item" style="color: var(--text-dim); cursor:default;">No subclasses match</div>`;
+}
+
 function setAuthError(message) {
   const el = document.getElementById("authErrorMsg");
   if (el) el.textContent = message || "";
@@ -4055,14 +4119,49 @@ async function loadAllSpells() {
   allSpellsCache.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function normalizeSpellLookupKey(name) {
+  return String(name || "")
+    .toLowerCase()
+    .replace(/^(melf's|leomund's|evard's|bigby's|tasha's|otiluke's|rary's|nystul's|drawmij's|mordenkainen's|tenser's)\s+/i, "")
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+function getSubclassExpandedSpellSet(className, subclassName, level = 20) {
+  const set = new Set();
+  if (typeof getSubclassSpellsUpToLevel !== "function") return set;
+  getSubclassSpellsUpToLevel(className, subclassName, level).forEach((entry) => {
+    set.add(normalizeSpellLookupKey(entry.spell));
+  });
+  return set;
+}
+
 function filterAndRenderSpells(query = "") {
   const container = document.getElementById("spellApiList");
   if (!container) return;
 
   const q = query.toLowerCase().trim();
+  const activeClass = getPlainTextFieldValue(document.getElementById("charClass"));
+  const activeSubclass = getPlainTextFieldValue(document.getElementById("charSubclass"));
+
+  // Allow searching by a subclass name (e.g. "Gloom Stalker", "Eldritch Knight") in the Grimoire compendium.
+  let matchedSubclassDef = null;
+  if (q && typeof getSubclassDefinition === "function") {
+    matchedSubclassDef = getSubclassDefinition("", q);
+  }
+  const matchedSubSpellSet = matchedSubclassDef
+    ? getSubclassExpandedSpellSet(matchedSubclassDef.className, matchedSubclassDef.subclassName, 20)
+    : new Set();
+  const activeSubSpellSet = getSubclassExpandedSpellSet(activeClass, activeSubclass, 20);
+  const activeSubDef = typeof getSubclassDefinition === "function" ? getSubclassDefinition(activeClass, activeSubclass) : null;
+
   const filtered = allSpellsCache.filter((s) => {
-    return !q ||
-      s.name.toLowerCase().includes(q) ||
+    if (!q) return true;
+    const normName = normalizeSpellLookupKey(s.name);
+    if (matchedSubSpellSet.size > 0 && matchedSubSpellSet.has(normName)) return true;
+    if (matchedSubclassDef?.spellListClass && (s.classesTag || "").toLowerCase().includes(matchedSubclassDef.spellListClass.toLowerCase())) return true;
+    if (activeClass && q === activeClass.toLowerCase() && activeSubSpellSet.has(normName)) return true;
+    if (activeClass && q === activeClass.toLowerCase() && activeSubDef?.spellListClass && (s.classesTag || "").toLowerCase().includes(activeSubDef.spellListClass.toLowerCase())) return true;
+    return s.name.toLowerCase().includes(q) ||
       (s.levelTag && s.levelTag.toLowerCase().includes(q)) ||
       (s.schoolTag && s.schoolTag.toLowerCase().includes(q)) ||
       (s.classesTag && s.classesTag.toLowerCase().includes(q));
@@ -4092,7 +4191,8 @@ function filterAndRenderSpells(query = "") {
 }
 
 async function loadAllTraits() {
-  allTraitsCache = [...BUILTIN_TRAITS];
+  const subclassTraits = typeof buildSubclassTraitEntries === "function" ? buildSubclassTraitEntries() : [];
+  allTraitsCache = [...BUILTIN_TRAITS, ...subclassTraits];
   try {
     const data = await fetchAPI("https://www.dnd5eapi.co/api/features");
     if (data && Array.isArray(data.results)) {
@@ -4122,6 +4222,7 @@ function filterAndRenderTraits(query = "") {
     return !q ||
       t.name.toLowerCase().includes(q) ||
       (t.type && t.type.toLowerCase().includes(q)) ||
+      (t.subclass && t.subclass.toLowerCase().includes(q)) ||
       (t.classes && t.classes.some((c) => c.toLowerCase().includes(q))) ||
       (t.races && t.races.some((r) => r.toLowerCase().includes(q)));
   });
@@ -6993,26 +7094,40 @@ function renderUnlockedFeaturesList() {
   const targetTrack = getDraftUpdatedTracks()[levelUpDraft.advancingIndex];
   if (!targetTrack) return;
   const clsLower = (targetTrack.className || "").toLowerCase();
+  const subName = (targetTrack.subclass || "").trim();
   const existingNames = new Set(myCharacterTraits.map((t) => stripRichHtmlToPlainText(t.name).toLowerCase()));
 
   const candidates = [];
   const seen = new Set();
-  (levelUpDraft.unlockedApiFeatures || []).forEach((f) => {
-    const key = f.name.toLowerCase();
+  const pushUnique = (item) => {
+    const key = item.name.toLowerCase();
     if (!seen.has(key)) {
       seen.add(key);
-      candidates.push(f);
+      candidates.push(item);
     }
-  });
+  };
+
+  // Prioritize exact-level subclass features, then earlier unlocked subclass features not yet added.
+  if (subName && typeof getSubclassFeaturesAtLevel === "function") {
+    getSubclassFeaturesAtLevel(targetTrack.className, subName, targetTrack.level).forEach((f) => {
+      pushUnique({ name: f.name, type: `${subName} (Lvl ${f.lvl})`, url: "", desc: f.desc, maxUses: f.maxUses || 0, restType: f.restType || "long" });
+    });
+    getSubclassFeaturesUpToLevel(targetTrack.className, subName, targetTrack.level).forEach((f) => {
+      if (!existingNames.has(f.name.toLowerCase())) {
+        pushUnique({ name: f.name, type: `${subName} (Lvl ${f.lvl})`, url: "", desc: f.desc, maxUses: f.maxUses || 0, restType: f.restType || "long" });
+      }
+    });
+  }
+
+  (levelUpDraft.unlockedApiFeatures || []).forEach((f) => pushUnique(f));
+
   (allTraitsCache || BUILTIN_TRAITS).forEach((t) => {
+    if (t.subclass && subName && t.subclass.toLowerCase() !== subName.toLowerCase()) return;
+    if (t.subclass && !subName) return;
     const matchesClass = (t.classes || []).some((c) => clsLower.includes(c.toLowerCase())) ||
       (t.type || "").toLowerCase().includes(clsLower);
     if (matchesClass) {
-      const key = t.name.toLowerCase();
-      if (!seen.has(key)) {
-        seen.add(key);
-        candidates.push({ name: t.name, type: t.type || "Class Feature", url: t.url || "", desc: t.desc || "" });
-      }
+      pushUnique({ name: t.name, type: t.type || "Class Feature", url: t.url || "", desc: t.desc || "", maxUses: t.maxUses || 0, restType: t.restType || "long" });
     }
   });
 
@@ -7021,7 +7136,7 @@ function renderUnlockedFeaturesList() {
     return;
   }
 
-  container.innerHTML = candidates.slice(0, 10).map((f) => {
+  container.innerHTML = candidates.slice(0, 14).map((f) => {
     const added = existingNames.has(f.name.toLowerCase());
     return `
       <div class="lvlup-feature-item">
@@ -7056,12 +7171,17 @@ function renderLevelUpModal() {
   if (tracksBox) {
     tracksBox.innerHTML = levelUpDraft.tracks.map((t, idx) => {
       const isAdv = idx === levelUpDraft.advancingIndex;
+      const subOpts = typeof getSubclassesForClass === "function" ? getSubclassesForClass(t.className) : [];
+      const listId = `lvlUpSubList_${idx}`;
       return `
         <div class="lvlup-track-row ${isAdv ? "advancing" : ""}">
           <div class="lvlup-track-info">
             <strong>${escapeHtml(t.className)}</strong>
             <span class="rest-stat-pill">Lvl ${t.level}${isAdv ? ` → ${t.level + 1}` : ""} (d${t.hitDie})</span>
-            <input type="text" class="handout-form-input lvlup-subclass-input" data-track-idx="${idx}" value="${escapeHtml(t.subclass || "")}" placeholder="Subclass..." />
+            <input type="text" class="handout-form-input lvlup-subclass-input" data-track-idx="${idx}" list="${listId}" value="${escapeHtml(t.subclass || "")}" placeholder="Subclass..." />
+            <datalist id="${listId}">
+              ${subOpts.map((sc) => `<option value="${escapeHtml(sc)}"></option>`).join("")}
+            </datalist>
           </div>
           <button type="button" class="btn ${isAdv ? "btn-primary" : "btn-outline"} btn-xs lvlup-select-track-btn" data-track-idx="${idx}">
             ${isAdv ? "Advancing (+1)" : "Advance (+1)"}
@@ -9039,7 +9159,15 @@ function exportCharacterJson() {
     const ftype = addFeatBtn.dataset.featType || "Class Feature";
     const furl = addFeatBtn.dataset.featUrl || "";
     const detail = (allTraitsCache || BUILTIN_TRAITS).find((t) => t.name.toLowerCase() === fname.toLowerCase());
-    const newTrait = { name: fname, type: ftype, desc: detail?.desc || "", isExpanded: false };
+    const newTrait = {
+      name: fname,
+      type: ftype,
+      desc: detail?.desc || "",
+      maxUses: detail?.maxUses || 0,
+      curUses: detail?.maxUses || 0,
+      restType: detail?.restType || "long",
+      isExpanded: false
+    };
     myCharacterTraits.push(newTrait);
     saveSheet(true);
     renderMyTraits();
@@ -9071,6 +9199,35 @@ function exportCharacterJson() {
     }
     document.getElementById("classDropdown")?.classList.remove("open");
     classInput?.setAttribute("aria-expanded", "false");
+    return;
+  }
+
+  if (e.target.classList.contains("select-subclass-item")) {
+    const subName = e.target.dataset.name;
+    const parentClass = e.target.dataset.class || "";
+    const subInput = document.getElementById("charSubclass");
+    if (subInput && subName) {
+      setFieldInputValue(subInput, subName);
+      const classInput = document.getElementById("charClass");
+      let activeClass = getPlainTextFieldValue(classInput);
+      if (parentClass && classInput && !activeClass) {
+        setFieldInputValue(classInput, parentClass);
+        applyClassDefaultsFromSelection(parentClass);
+        activeClass = parentClass;
+      }
+      if (Array.isArray(myClassLevels) && myClassLevels.length === 1) {
+        myClassLevels[0].subclass = subName;
+      }
+      const subDef = typeof getSubclassDefinition === "function" ? getSubclassDefinition(activeClass, subName) : null;
+      const spellAbilEl = document.getElementById("spellAbility");
+      if (subDef?.spellAbility && spellAbilEl && !getPlainTextFieldValue(spellAbilEl)) {
+        setFieldInputValue(spellAbilEl, subDef.spellAbility);
+      }
+      recalculateAll();
+      saveSheet(false);
+    }
+    document.getElementById("subclassDropdown")?.classList.remove("open");
+    subInput?.setAttribute("aria-expanded", "false");
     return;
   }
 
@@ -9980,6 +10137,18 @@ document.getElementById("charClass")?.addEventListener("input", (e) => {
   e.target.setAttribute("aria-expanded", "true");
 });
 
+document.getElementById("charSubclass")?.addEventListener("focus", (e) => {
+  renderSubclassDropdown(getPlainTextFieldValue(e.target));
+  document.getElementById("subclassDropdown")?.classList.add("open");
+  e.target.setAttribute("aria-expanded", "true");
+});
+
+document.getElementById("charSubclass")?.addEventListener("input", (e) => {
+  renderSubclassDropdown(getPlainTextFieldValue(e.target));
+  document.getElementById("subclassDropdown")?.classList.add("open");
+  e.target.setAttribute("aria-expanded", "true");
+});
+
 document.getElementById("charRace")?.addEventListener("focus", (e) => {
   renderRaceDropdown(getPlainTextFieldValue(e.target));
   document.getElementById("raceDropdown")?.classList.add("open");
@@ -9993,6 +10162,7 @@ document.getElementById("charRace")?.addEventListener("input", (e) => {
 });
 
 initDropdownKeyboardNavigation("charClass", "classDropdown");
+initDropdownKeyboardNavigation("charSubclass", "subclassDropdown");
 initDropdownKeyboardNavigation("charRace", "raceDropdown");
 
 document.getElementById("themeDropdownWrapper")?.addEventListener("keydown", (e) => {
@@ -10259,7 +10429,7 @@ document.addEventListener("input", (e) => {
   if (e.target.classList.contains("lvlup-subclass-input") && levelUpDraft) {
     const idx = parseInt(e.target.dataset.trackIdx, 10);
     if (levelUpDraft.tracks[idx]) levelUpDraft.tracks[idx].subclass = e.target.value;
-    renderLevelUpModal();
+    renderUnlockedFeaturesList();
   }
 
   if (e.target.classList.contains("inv-item-field") && e.target.type !== "checkbox") {
@@ -19730,7 +19900,12 @@ function wizGetRaceMeta(race, subrace) {
 }
 
 function wizGetClassMeta(cls) {
-  return WIZARD_CLASS_PROFILES[cls] || WIZARD_CLASS_PROFILES.Fighter;
+  const base = WIZARD_CLASS_PROFILES[cls] || WIZARD_CLASS_PROFILES.Fighter;
+  const catalogSubs = typeof getSubclassesForClass === "function" ? getSubclassesForClass(cls) : [];
+  return {
+    ...base,
+    subclasses: catalogSubs.length > 0 ? catalogSubs : (base.subclasses || [])
+  };
 }
 
 function wizGetRacialBonuses() {
@@ -19827,16 +20002,28 @@ function wizComputeAc() {
 
 function wizGetEffectiveCasterProfile() {
   const clsMeta = wizGetClassMeta(wizState.charClass);
-  const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
   const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
-  const autoRole = getClassCasterRole(wizState.charClass, activeSub);
+  const subUnlocked = lvl >= (clsMeta.subclassLevel || 3);
+  const activeSub = subUnlocked
+    ? ((wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "")
+    : "";
+  const subDef = activeSub && typeof getSubclassDefinition === "function"
+    ? getSubclassDefinition(wizState.charClass, activeSub)
+    : null;
+  const autoRole = subDef?.casterRole || getClassCasterRole(wizState.charClass, activeSub);
   const role = wizState.casterOverride === "auto" ? autoRole : wizState.casterOverride;
 
-  let spellAbility = wizState.spellAbilityOverride || clsMeta.spellAbility || "";
+  let spellAbility = wizState.spellAbilityOverride || clsMeta.spellAbility || subDef?.spellAbility || "";
   if (!spellAbility && role !== "none") {
     if (activeSub.toLowerCase().includes("eldritch knight") || activeSub.toLowerCase().includes("arcane trickster")) spellAbility = "INT";
     else spellAbility = "CHA";
   }
+
+  const spellListClass = subDef?.spellListClass || wizState.charClass;
+  const subclassSpells = activeSub && typeof getSubclassSpellsUpToLevel === "function"
+    ? getSubclassSpellsUpToLevel(wizState.charClass, activeSub, lvl)
+    : [];
+  const subclassSpellSet = new Set(subclassSpells.map((s) => normalizeSpellLookupKey(s.spell)));
 
   let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   let pact = { slots: 0, level: 1 };
@@ -19871,7 +20058,7 @@ function wizGetEffectiveCasterProfile() {
     ? clsMeta.spellsKnown(lvl)
     : (preparedMax > 0 ? preparedMax : (role === "third" && lvl >= 3 ? Math.max(3, Math.floor(lvl * 0.7) + 2) : 0));
 
-  return { role, autoRole, spellAbility, spellDc, spellAtk, slots, pact, maxSpellLevel, cantripCap, preparedMax, spellsKnownCap };
+  return { role, autoRole, spellAbility, spellListClass, activeSub, subclassSpells, subclassSpellSet, spellDc, spellAtk, slots, pact, maxSpellLevel, cantripCap, preparedMax, spellsKnownCap };
 }
 
 function wizGetSkillBreakdown() {
@@ -19938,16 +20125,23 @@ function wizAutoPickStarterSpells() {
   const prof = wizGetEffectiveCasterProfile();
   if (prof.role === "none") return;
   const all = wizGetAllAvailableSpells();
-  const clsLower = (wizState.charClass || "").toLowerCase();
+  const targetClsLower = (prof.spellListClass || wizState.charClass || "").toLowerCase();
   const matchesClass = (sp) => {
+    if (prof.subclassSpellSet.has(normalizeSpellLookupKey(sp.name))) return true;
     const tag = String(sp.classesTag || sp.classes || "").toLowerCase();
-    return !tag || tag.includes(clsLower);
+    return !tag || tag.includes(targetClsLower);
   };
+
+  const byNorm = new Map(all.map((s) => [normalizeSpellLookupKey(s.name), s]));
+  const picked = [];
+  prof.subclassSpells.forEach((entry) => {
+    const found = byNorm.get(normalizeSpellLookupKey(entry.spell));
+    if (found) picked.push(found.name);
+  });
 
   const cantrips = all.filter((s) => s._lvlNum === 0 && matchesClass(s));
   const leveled = all.filter((s) => s._lvlNum >= 1 && s._lvlNum <= Math.max(1, prof.maxSpellLevel) && matchesClass(s));
 
-  const picked = [];
   cantrips.slice(0, prof.cantripCap).forEach((s) => picked.push(s.name));
   leveled.slice(0, Math.max(1, prof.spellsKnownCap)).forEach((s) => picked.push(s.name));
   wizState.selectedSpells = Array.from(new Set(picked));
@@ -20289,8 +20483,14 @@ function buildWizStep3ClassHp() {
   const hp = wizComputeHp();
   const lvl = wizState.level;
   const subUnlocked = lvl >= (clsMeta.subclassLevel || 3);
+  const activeSub = subUnlocked
+    ? ((wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "")
+    : "";
   const res = typeof clsMeta.resource === "function" ? clsMeta.resource(lvl, mods) : { name: "", max: 0 };
   const unlockedFeatures = (clsMeta.features || []).filter((f) => f.lvl <= lvl);
+  const unlockedSubFeatures = activeSub && typeof getSubclassFeaturesUpToLevel === "function"
+    ? getSubclassFeaturesUpToLevel(wizState.charClass, activeSub, lvl)
+    : [];
 
   let perLevelRollsHtml = "";
   if (wizState.hpMethod === "rolled" && lvl > 1) {
@@ -20377,6 +20577,15 @@ function buildWizStep3ClassHp() {
           ${unlockedFeatures.map((f) => `<div class="wiz-feature-row"><strong>Lvl ${f.lvl}: ${escapeHtml(f.name)}</strong><p>${escapeHtml(f.desc)}</p></div>`).join("")}
         </div>
       </div>
+
+      ${unlockedSubFeatures.length > 0 ? `
+        <div class="wiz-list-block">
+          <h5 class="wiz-subhead">${escapeHtml(activeSub)} Features through Level ${lvl} (${unlockedSubFeatures.length})</h5>
+          <div class="wiz-feature-list">
+            ${unlockedSubFeatures.map((f) => `<div class="wiz-feature-row"><strong>Lvl ${f.lvl}: ${escapeHtml(f.name)}</strong><p>${escapeHtml(f.desc)}</p></div>`).join("")}
+          </div>
+        </div>
+      ` : ""}
     </div>
   `;
 }
@@ -20603,23 +20812,30 @@ function buildWizStep6Spellcasting() {
   const isCaster = prof.role !== "none";
   const allSpells = isCaster ? wizGetAllAvailableSpells() : [];
   const q = (wizState.spellSearch || "").toLowerCase().trim();
-  const clsLower = (wizState.charClass || "").toLowerCase();
+  const targetClsLower = (prof.spellListClass || wizState.charClass || "").toLowerCase();
 
   const selectedSet = new Set(wizState.selectedSpells || []);
   const selectedCantrips = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum === 0).length;
   const selectedLeveled = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum > 0).length;
 
   const filteredSpells = allSpells.filter((s) => {
-    if (s._lvlNum > Math.max(1, prof.maxSpellLevel)) return false;
+    const isSubBonus = prof.subclassSpellSet && prof.subclassSpellSet.has(normalizeSpellLookupKey(s.name));
+    if (!isSubBonus && s._lvlNum > Math.max(1, prof.maxSpellLevel)) return false;
     if (wizState.spellFilterClassOnly) {
       const tag = String(s.classesTag || s.classes || "").toLowerCase();
-      if (tag && !tag.includes(clsLower)) return false;
+      if (!isSubBonus && tag && !tag.includes(targetClsLower)) return false;
     }
     if (wizState.spellFilterLevel === "cantrip" && s._lvlNum !== 0) return false;
     if (wizState.spellFilterLevel !== "all" && wizState.spellFilterLevel !== "cantrip" && String(s._lvlNum) !== wizState.spellFilterLevel) return false;
-    if (q && !(s.name || "").toLowerCase().includes(q) && !(s.schoolTag || "").toLowerCase().includes(q)) return false;
+    if (q && !(s.name || "").toLowerCase().includes(q) && !(s.schoolTag || "").toLowerCase().includes(q) && !(isSubBonus && (prof.activeSub || "").toLowerCase().includes(q))) return false;
     return true;
   }).slice(0, 60);
+
+  const subSpellBanner = prof.subclassSpells.length > 0 ? `
+        <div class="wiz-panel wiz-panel-tight">
+          <div class="wiz-hint"><strong>${escapeHtml(prof.activeSub)} Spells (auto-included through Lvl ${wizState.level}):</strong> ${prof.subclassSpells.map((s) => `${escapeHtml(s.spell)} (Lvl ${s.unlockLevel})`).join(", ")}</div>
+        </div>
+  ` : "";
 
   return `
     <div class="wiz-section">
@@ -20668,6 +20884,8 @@ function buildWizStep6Spellcasting() {
           </div>
         ` : ""}
 
+        ${subSpellBanner}
+
         <div class="wiz-spell-picker-bar">
           <input type="search" id="wizSpellSearch" class="wiz-input" value="${escapeHtml(wizState.spellSearch)}" placeholder="Search spells by name or school" aria-label="Search spells" />
           <select id="wizSpellLvlFilter" class="wiz-select wiz-sel-compact" aria-label="Filter spells by level">
@@ -20677,7 +20895,7 @@ function buildWizStep6Spellcasting() {
           </select>
           <label class="wiz-inline-cb">
             <input type="checkbox" id="wizSpellClassOnlyCb" ${wizState.spellFilterClassOnly ? "checked" : ""} />
-            <span>${escapeHtml(wizState.charClass)} list</span>
+            <span>${escapeHtml(prof.spellListClass || wizState.charClass)}${prof.subclassSpells.length ? " + subclass" : ""} list</span>
           </label>
           <button type="button" class="btn btn-outline btn-xs" id="wizAutoPickSpellsBtn">Pick starters</button>
         </div>
@@ -20695,12 +20913,13 @@ function buildWizStep6Spellcasting() {
             </div>
           ` : filteredSpells.map((sp) => {
             const isSel = selectedSet.has(sp.name);
+            const isSubBonus = prof.subclassSpellSet && prof.subclassSpellSet.has(normalizeSpellLookupKey(sp.name));
             return `
               <label class="wiz-spell-item ${isSel ? "selected" : ""}">
                 <input type="checkbox" class="wiz-spell-cb" data-wiz-spell="${escapeHtml(sp.name)}" ${isSel ? "checked" : ""} />
                 <div class="wiz-spell-info">
                   <strong>${escapeHtml(sp.name)}</strong>
-                  <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &middot; ${escapeHtml(sp.schoolTag || "")}</span>
+                  <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &middot; ${escapeHtml(sp.schoolTag || "")}${isSubBonus ? ` &middot; ${escapeHtml(prof.activeSub)}` : ""}</span>
                 </div>
               </label>
             `;
@@ -20827,6 +21046,10 @@ function buildWizStep8Review() {
   const prof = getProfBonus(wizState.level);
   const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
   const counters = wizState.extraCounters || [];
+  const mergedSpellCount = new Set([
+    ...(wizState.selectedSpells || []).map((n) => normalizeSpellLookupKey(n)),
+    ...(caster.subclassSpells || []).map((s) => normalizeSpellLookupKey(s.spell))
+  ]).size;
 
   return `
     <div class="wiz-section">
@@ -20894,7 +21117,7 @@ function buildWizStep8Review() {
           <div><dt>Saving Throws</dt><dd>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</dd></div>
           <div><dt>Abilities</dt><dd class="wiz-num">${WIZARD_STAT_KEYS.map((k) => `${WIZARD_STAT_LABELS[k]} ${final[k]}`).join(" · ")}</dd></div>
           <div><dt>Skills</dt><dd class="wiz-num">${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</dd></div>
-          ${caster.role !== "none" ? `<div><dt>Spellcasting</dt><dd class="wiz-num">${escapeHtml(caster.spellAbility)}, DC ${caster.spellDc}, ${formatSigned(caster.spellAtk)}, ${wizState.selectedSpells.length} spells</dd></div>` : ""}
+          ${caster.role !== "none" ? `<div><dt>Spellcasting</dt><dd class="wiz-num">${escapeHtml(caster.spellAbility)}, DC ${caster.spellDc}, ${formatSigned(caster.spellAtk)}, ${mergedSpellCount} spells</dd></div>` : ""}
           <div><dt>Wealth &amp; Gear</dt><dd class="wiz-num">${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(WIZARD_BACKGROUNDS[wizState.background]?.gp || 10)} gp, ${escapeHtml(wizState.packName)}`}</dd></div>
         </dl>
       </div>
@@ -20990,50 +21213,99 @@ function commitCharacterFromWizard() {
   (clsMeta.features || []).filter((f) => f.lvl <= lvl).forEach((f) => {
     seededTraits.push({ name: f.name, type: "Class Feature", desc: f.desc, maxUses: f.maxUses || 0, curUses: f.maxUses || 0, restType: f.restType || "long" });
   });
+  if (activeSub && typeof getSubclassFeaturesUpToLevel === "function") {
+    const seenTraitNames = new Set(seededTraits.map((t) => (t.name || "").toLowerCase()));
+    getSubclassFeaturesUpToLevel(wizState.charClass, activeSub, lvl).forEach((f) => {
+      if (seenTraitNames.has(f.name.toLowerCase())) return;
+      seenTraitNames.add(f.name.toLowerCase());
+      seededTraits.push({
+        name: f.name,
+        type: `${activeSub} (Lvl ${f.lvl})`,
+        desc: f.desc,
+        maxUses: f.maxUses || 0,
+        curUses: f.maxUses || 0,
+        restType: f.restType || "long"
+      });
+    });
+  }
   if (bgMeta.feature) {
     seededTraits.push({ name: bgMeta.feature.name, type: "Background Feature", desc: bgMeta.feature.desc, maxUses: 0, curUses: 0, restType: "long" });
   }
   myCharacterTraits = seededTraits;
 
-  if (caster.role !== "none") {
-    setVal("spellAbility", caster.spellAbility || "INT");
-    setVal("autoCalcSpellStatsCb", true);
-    setVal("spellDc", String(caster.spellDc));
-    setVal("spellAtkBonus", formatSigned(caster.spellAtk));
-    setVal("preparedMax", caster.preparedMax || 0);
+  if (caster.role !== "none" || (caster.subclassSpells && caster.subclassSpells.length > 0)) {
+    if (caster.role !== "none") {
+      setVal("spellAbility", caster.spellAbility || "INT");
+      setVal("autoCalcSpellStatsCb", true);
+      setVal("spellDc", String(caster.spellDc));
+      setVal("spellAtkBonus", formatSigned(caster.spellAtk));
+      setVal("preparedMax", caster.preparedMax || 0);
 
-    if (caster.role === "pact") {
-      setVal("pactSlotLevel", String(caster.pact.level || 1));
-      setVal("pactSlotsMax", caster.pact.slots || 0);
-      setVal("pactSlotsCur", caster.pact.slots || 0);
-    } else {
-      const slotFields = {};
-      caster.slots.forEach((cnt, idx) => {
-        slotFields[`slot${idx + 1}_max`] = cnt;
-        slotFields[`slot${idx + 1}_cur`] = cnt;
-      });
-      renderSpellSlotGrid(slotFields);
-      caster.slots.forEach((cnt, idx) => {
-        setVal(`slot${idx + 1}_max`, cnt);
-        setVal(`slot${idx + 1}_cur`, cnt);
-      });
+      if (caster.role === "pact") {
+        setVal("pactSlotLevel", String(caster.pact.level || 1));
+        setVal("pactSlotsMax", caster.pact.slots || 0);
+        setVal("pactSlotsCur", caster.pact.slots || 0);
+      } else {
+        const slotFields = {};
+        caster.slots.forEach((cnt, idx) => {
+          slotFields[`slot${idx + 1}_max`] = cnt;
+          slotFields[`slot${idx + 1}_cur`] = cnt;
+        });
+        renderSpellSlotGrid(slotFields);
+        caster.slots.forEach((cnt, idx) => {
+          setVal(`slot${idx + 1}_max`, cnt);
+          setVal(`slot${idx + 1}_cur`, cnt);
+        });
+      }
     }
 
     const allSpells = wizGetAllAvailableSpells();
     const byName = new Map(allSpells.map((s) => [s.name, s]));
-    myCharacterSpells = (wizState.selectedSpells || []).map((name) => {
-      const sp = byName.get(name);
-      if (!sp) return null;
-      return {
+    const byNormName = new Map(allSpells.map((s) => [normalizeSpellLookupKey(s.name), s]));
+    const addedSpellKeys = new Set();
+    const committedSpells = [];
+
+    const pushSpellObj = (sp, forcePrepared = false) => {
+      if (!sp) return;
+      const key = normalizeSpellLookupKey(sp.name);
+      if (!key || addedSpellKeys.has(key)) return;
+      addedSpellKeys.add(key);
+      committedSpells.push({
         name: sp.name,
         type: sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`),
         casting_time: sp.casting_time || "1 Action",
         range: sp.range || "Self",
         duration: sp.duration || "Instantaneous",
         desc: Array.isArray(sp.desc) ? sp.desc.join("\n\n") : (sp.desc || ""),
-        prepared: sp._lvlNum > 0
-      };
-    }).filter(Boolean);
+        prepared: forcePrepared || sp._lvlNum > 0
+      });
+    };
+
+    (wizState.selectedSpells || []).forEach((name) => {
+      pushSpellObj(byName.get(name) || byNormName.get(normalizeSpellLookupKey(name)));
+    });
+
+    (caster.subclassSpells || []).forEach((entry) => {
+      const key = normalizeSpellLookupKey(entry.spell);
+      const matched = byNormName.get(key);
+      if (matched) {
+        pushSpellObj(matched, true);
+      } else if (!addedSpellKeys.has(key)) {
+        addedSpellKeys.add(key);
+        const inferredSpellLvl = Math.max(1, Math.min(5, Math.ceil((entry.unlockLevel || 1) / 2)));
+        committedSpells.push({
+          name: entry.spell,
+          type: `Level ${inferredSpellLvl}`,
+          casting_time: "1 Action",
+          range: "Self",
+          duration: "Instantaneous",
+          desc: `Bonus spell granted by ${caster.activeSub} at level ${entry.unlockLevel}.`,
+          prepared: true
+        });
+      }
+    });
+
+    myCharacterSpells = committedSpells;
   }
 
   const customRes = [];
