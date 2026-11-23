@@ -457,6 +457,14 @@
         <div class="hero-identity-cluster">
           <div class="hero-name-row">
             <span id="charName" class="save-field hero-name-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Untitled Adventurer"></span>
+            <button type="button" class="btn btn-outline hero-wizard-btn" id="heroWizardBtn" title="Launch Guided Character Creation Wizard">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 4V2"></path><path d="M15 16v-2"></path><path d="M8 9h2"></path><path d="M20 9h2"></path>
+                <path d="M17.8 11.8 19 13"></path><path d="M15 9h0"></path><path d="M17.8 6.2 19 5"></path>
+                <path d="m3 21 9-9"></path><path d="M12.2 6.2 11 5"></path>
+              </svg>
+              <span>Setup Wizard</span>
+            </button>
           </div>
 
           <div class="hero-badges-strip">
@@ -3012,7 +3020,10 @@
     <div class="modal-box char-modal-box">
       <div class="modal-header">
         <h3>Saved Adventurers</h3>
-        <button id="closeLoadModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+        <div class="modal-header-actions">
+          <button id="loadModalWizardBtn" class="btn btn-primary btn-xs" type="button" title="Create a new character with the Guided Setup Wizard">+ Setup Wizard</button>
+          <button id="closeLoadModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+        </div>
       </div>
       <div id="charList" class="modal-list"></div>
     </div>
@@ -3783,6 +3794,67 @@
       <div class="rest-modal-footer">
         <button type="button" class="btn btn-ghost" id="confirmActionCancelBtn">Cancel</button>
         <button type="button" class="btn btn-primary" id="confirmActionAcceptBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Character Creation Choice Modal -->
+  <div id="newCharChoiceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="newCharChoiceTitle">
+    <div class="modal-box new-char-choice-box">
+      <div class="modal-header">
+        <h3 id="newCharChoiceTitle">Create New Adventurer</h3>
+        <button id="closeNewCharChoiceModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <p class="wiz-choice-intro">Choose how you want to start your new character. Your current saved character remains safe in the Saved Adventurers roster.</p>
+      <div class="wiz-choice-grid">
+        <button type="button" class="wiz-choice-card wiz-choice-recommended" id="chooseGuidedWizardBtn">
+          <span class="wiz-choice-badge">Recommended</span>
+          <div class="wiz-choice-icon" aria-hidden="true">&#10024;</div>
+          <h4>Guided Setup Wizard</h4>
+          <p>Step-by-step D&amp;D 5e builder for Race, Class, HP, Ability Scores, Skills, Spells, Gear &amp; AC — auto-fills the entire sheet.</p>
+        </button>
+        <button type="button" class="wiz-choice-card" id="chooseBlankSheetBtn">
+          <div class="wiz-choice-icon" aria-hidden="true">&#128220;</div>
+          <h4>Blank Sheet</h4>
+          <p>Start with a clean, empty character sheet and fill in every stat, trait, and spell manually at your own pace.</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guided Character Creation & Setup Wizard Modal -->
+  <div id="charWizardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="charWizardTitle">
+    <div class="modal-box wizard-modal-box">
+      <div class="modal-header wiz-modal-header">
+        <div class="wiz-header-title-wrap">
+          <h3 id="charWizardTitle">Guided Character Setup Wizard</h3>
+          <span class="wiz-header-subtitle" id="wizStepSubtitle">Step 1 of 8 — Concept, Identity &amp; Level</span>
+        </div>
+        <div class="wiz-header-actions">
+          <button type="button" class="btn btn-ghost btn-xs wiz-summary-toggle-btn" id="wizToggleSummaryBtn" aria-expanded="false" aria-controls="wizLiveSummary">Summary</button>
+          <button id="closeCharWizardBtn" class="modal-close-btn" type="button" aria-label="Close wizard">&times;</button>
+        </div>
+      </div>
+
+      <!-- Visual Progress Stepper -->
+      <nav class="wiz-stepper" id="wizStepper" aria-label="Character creation steps"></nav>
+
+      <!-- Main Split Workspace: Active Step + Live Summary -->
+      <div class="wiz-workspace">
+        <div class="wiz-stage" id="wizStage" tabindex="-1"></div>
+        <aside class="wiz-live-summary" id="wizLiveSummary" aria-label="Live Character Summary"></aside>
+      </div>
+
+      <!-- Wizard Navigation Footer -->
+      <div class="wiz-footer">
+        <div class="wiz-footer-left">
+          <button type="button" class="btn btn-ghost" id="wizPrevBtn">&larr; Back</button>
+        </div>
+        <div class="wiz-footer-right">
+          <button type="button" class="btn btn-ghost" id="wizSkipBtn">Skip Step</button>
+          <button type="button" class="btn btn-primary" id="wizNextBtn">Next &rarr;</button>
+          <button type="button" class="btn btn-primary wiz-finish-btn" id="wizFinishBtn" hidden>Finish &amp; Create</button>
+        </div>
       </div>
     </div>
   </div>

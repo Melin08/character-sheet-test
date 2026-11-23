@@ -7961,12 +7961,18 @@ document.addEventListener("click", async (e) => {
   }
 
   if (e.target.id === "newBtn" || e.target.closest("#newBtn")) {
-    openConfirmModal({
-      title: "New Character Sheet",
-      message: "Create a new blank character sheet? Your current saved sheet stays in the Saved Adventurers roster.",
-      confirmLabel: "Create New",
-      onConfirm: () => resetSheet()
-    });
+    openNewCharChoiceModal();
+    return;
+  }
+
+  if (e.target.id === "heroWizardBtn" || e.target.closest("#heroWizardBtn")) {
+    openCharWizard();
+    return;
+  }
+
+  if (e.target.id === "loadModalWizardBtn" || e.target.closest("#loadModalWizardBtn")) {
+    closeModal("loadModal");
+    openCharWizard();
     return;
   }
 
@@ -19010,9 +19016,2378 @@ async function importFromShareCode() {
 }
 
 
+/* ==========================================================================
+   GUIDED CHARACTER CREATION & SETUP WIZARD (8-STEP 5E PIPELINE)
+   ========================================================================== */
+
+const WIZARD_STEPS = [
+  { id: "concept", short: "Concept", title: "Concept, Identity & Level" },
+  { id: "race", short: "Species", title: "Species / Race & Subrace" },
+  { id: "class", short: "Class & HP", title: "Class, Subclass & Hit Points" },
+  { id: "abilities", short: "Abilities", title: "Ability Scores" },
+  { id: "background", short: "Skills", title: "Background, Skills & Languages" },
+  { id: "spells", short: "Spells", title: "Spellcasting & Grimoire" },
+  { id: "equipment", short: "Gear & AC", title: "Starting Equipment, Weapons & AC" },
+  { id: "review", short: "Review", title: "Personality, Backstory & Final Review" }
+];
+
+const WIZARD_STAT_KEYS = ["str", "dex", "con", "int", "wis", "cha"];
+const WIZARD_STAT_LABELS = { str: "STR", dex: "DEX", con: "CON", int: "INT", wis: "WIS", cha: "CHA" };
+const WIZARD_XP_THRESHOLDS = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+const WIZARD_POINT_BUY_COSTS = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+const WIZARD_STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+
+const WIZARD_ALIGNMENTS = [
+  "Lawful Good", "Neutral Good", "Chaotic Good",
+  "Lawful Neutral", "True Neutral", "Chaotic Neutral",
+  "Lawful Evil", "Neutral Evil", "Chaotic Evil", "Unaligned"
+];
+
+const WIZARD_SKILLS = [
+  { key: "acro", label: "Acrobatics", stat: "dex" },
+  { key: "anim", label: "Animal Handling", stat: "wis" },
+  { key: "arca", label: "Arcana", stat: "int" },
+  { key: "athl", label: "Athletics", stat: "str" },
+  { key: "dec", label: "Deception", stat: "cha" },
+  { key: "hist", label: "History", stat: "int" },
+  { key: "ins", label: "Insight", stat: "wis" },
+  { key: "intm", label: "Intimidation", stat: "cha" },
+  { key: "inv", label: "Investigation", stat: "int" },
+  { key: "med", label: "Medicine", stat: "wis" },
+  { key: "nat", label: "Nature", stat: "int" },
+  { key: "perc", label: "Perception", stat: "wis" },
+  { key: "perf", label: "Performance", stat: "cha" },
+  { key: "pers", label: "Persuasion", stat: "cha" },
+  { key: "rel", label: "Religion", stat: "int" },
+  { key: "slt", label: "Sleight of Hand", stat: "dex" },
+  { key: "ste", label: "Stealth", stat: "dex" },
+  { key: "surv", label: "Survival", stat: "wis" }
+];
+
+const WIZARD_PORTRAIT_PRESETS = [
+  { id: "knight", label: "Vanguard", bg: "#1e293b", fg: "#f59e0b", svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='18' fill='#1e293b'/><path d='M60 18 L94 32 V58 C94 82 78 96 60 104 C42 96 26 82 26 58 V32 Z' fill='#334155' stroke='#f59e0b' stroke-width='4'/><path d='M60 34 V86 M42 54 H78' stroke='#fbbf24' stroke-width='5' stroke-linecap='round'/></svg>" },
+  { id: "arcane", label: "Arcanist", bg: "#1e1b4b", fg: "#a78bfa", svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='18' fill='#1e1b4b'/><circle cx='60' cy='60' r='36' fill='none' stroke='#a78bfa' stroke-width='3.5' stroke-dasharray='8 5'/><polygon points='60,24 70,50 96,60 70,70 60,96 50,70 24,60 50,50' fill='#c4b5fd' stroke='#f59e0b' stroke-width='2.5'/></svg>" },
+  { id: "ranger", label: "Pathfinder", bg: "#064e3b", fg: "#34d399", svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='18' fill='#064e3b'/><path d='M32 88 C32 48 64 26 92 28 C90 56 68 88 32 88 Z' fill='#059669' stroke='#a7f3d0' stroke-width='3.5'/><path d='M32 88 L82 38' stroke='#ecfdf5' stroke-width='3.5' stroke-linecap='round'/></svg>" },
+  { id: "rogue", label: "Shadow", bg: "#18181b", fg: "#f43f5e", svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='18' fill='#18181b'/><path d='M86 24 L46 64 L56 74 L96 34 Z' fill='#e2e8f0' stroke='#f43f5e' stroke-width='2.5'/><path d='M42 68 L28 82 L38 92 L52 78 Z' fill='#f43f5e'/><circle cx='35' cy='85' r='3' fill='#fde047'/></svg>" },
+  { id: "cleric", label: "Dawnbringer", bg: "#451a03", fg: "#fde047", svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='18' fill='#451a03'/><circle cx='60' cy='60' r='22' fill='#f59e0b' stroke='#fef08a' stroke-width='4'/><g stroke='#fde047' stroke-width='4' stroke-linecap='round'><line x1='60' y1='16' x2='60' y2='30'/><line x1='60' y1='90' x2='60' y2='104'/><line x1='16' y1='60' x2='30' y2='60'/><line x1='90' y1='60' x2='104' y2='60'/><line x1='29' y1='29' x2='39' y2='39'/><line x1='81' y1='81' x2='91' y2='91'/><line x1='91' y1='29' x2='81' y2='39'/><line x1='39' y1='81' x2='29' y2='91'/></g></svg>" },
+  { id: "dragon", label: "Wyrmblood", bg: "#450a0a", fg: "#fb923c", svg: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'><rect width='120' height='120' rx='18' fill='#450a0a'/><path d='M60 20 C78 40 94 56 88 78 C84 94 72 100 60 100 C48 100 36 94 32 78 C26 56 42 40 60 20 Z' fill='#dc2626' stroke='#fbbf24' stroke-width='3.5'/><path d='M60 44 C70 58 74 70 68 82 C65 88 55 88 52 82 C46 70 50 58 60 44 Z' fill='#fbbf24'/></svg>" }
+];
+
+const WIZARD_RACE_PROFILES = {
+  Dragonborn: {
+    size: "Medium", speed: 30, senses: "", resistances: "Draconic Ancestry Element",
+    languages: ["Common", "Draconic"], profs: [], skills: [],
+    classicAsi: { str: 2, cha: 1 },
+    traits: [
+      { name: "Draconic Ancestry", desc: "Choose a dragon type. Your breath weapon and damage resistance are determined by your ancestry." },
+      { name: "Breath Weapon", maxUses: 1, restType: "short", desc: "Use your action to exhale destructive energy (2d6 at 1st level, 3d6 at 6th, 4d6 at 11th, 5d6 at 16th; DC 8 + CON mod + Prof)." },
+      { name: "Damage Resistance", desc: "You have resistance to the damage type associated with your draconic ancestry." }
+    ]
+  },
+  Dwarf: {
+    size: "Medium", speed: 25, senses: "Darkvision 60 ft.", resistances: "Poison",
+    languages: ["Common", "Dwarvish"], profs: ["Battleaxe", "Handaxe", "Light Hammer", "Warhammer", "Smith's/Brewer's/Mason's Tools (choice)"], skills: [],
+    classicAsi: { con: 2, wis: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light." },
+      { name: "Dwarven Resilience", desc: "Advantage on saving throws against poison, and resistance against poison damage." },
+      { name: "Stonecunning", desc: "Whenever you make an Intelligence (History) check related to the origin of stonework, add double your proficiency bonus." }
+    ],
+    subraceExtras: {
+      "Hill Dwarf": { hpPerLevel: 1, traits: [{ name: "Dwarven Toughness", desc: "Your hit point maximum increases by 1, and it increases by 1 every time you gain a level." }] },
+      "Mountain Dwarf": { profs: ["Light Armor", "Medium Armor"], classicAsi: { str: 2, con: 2 }, traits: [{ name: "Dwarven Armor Training", desc: "You have proficiency with light and medium armor." }] },
+      "Duergar": { senses: "Superior Darkvision 120 ft.", traits: [{ name: "Duergar Resilience", desc: "Advantage on saving throws against illusions, being charmed, or paralyzed." }] }
+    }
+  },
+  Elf: {
+    size: "Medium", speed: 30, senses: "Darkvision 60 ft.", resistances: "Charmed (Adv), Immune to Magical Sleep",
+    languages: ["Common", "Elvish"], profs: [], skills: ["perc"],
+    classicAsi: { dex: 2, int: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light." },
+      { name: "Fey Ancestry", desc: "Advantage on saving throws against being charmed, and magic can't put you to sleep." },
+      { name: "Trance", desc: "Elves don't need to sleep. Instead, meditate deeply for 4 hours a day to gain the same benefit as an 8-hour sleep." }
+    ],
+    subraceExtras: {
+      "High Elf": { profs: ["Longsword", "Shortsword", "Shortbow", "Longbow"], languages: ["1 Extra Language"], traits: [{ name: "High Elf Cantrip", desc: "You know one cantrip of your choice from the wizard spell list (Intelligence is your spellcasting ability for it)." }] },
+      "Wood Elf": { speed: 35, profs: ["Longsword", "Shortsword", "Shortbow", "Longbow"], traits: [{ name: "Fleet of Foot", desc: "Your base walking speed increases to 35 feet." }, { name: "Mask of the Wild", desc: "You can attempt to hide even when only lightly obscured by foliage, heavy rain, falling snow, mist, and other natural phenomena." }] },
+      "Dark Elf (Drow)": { senses: "Superior Darkvision 120 ft.", profs: ["Rapier", "Shortsword", "Hand Crossbow"], traits: [{ name: "Drow Magic", desc: "You know the Dancing Lights cantrip. At 3rd level you can cast Faerie Fire 1/LR; at 5th level Darkness 1/LR (CHA)." }, { name: "Sunlight Sensitivity", desc: "Disadvantage on attack rolls and sight-based Perception checks in direct sunlight." }] }
+    }
+  },
+  Gnome: {
+    size: "Small", speed: 25, senses: "Darkvision 60 ft.", resistances: "Adv on INT/WIS/CHA saves vs Magic",
+    languages: ["Common", "Gnomish"], profs: [], skills: [],
+    classicAsi: { int: 2, dex: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light." },
+      { name: "Gnome Cunning", desc: "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic." }
+    ],
+    subraceExtras: {
+      "Rock Gnome": { profs: ["Tinker's Tools"], traits: [{ name: "Artificer's Lore & Tinker", desc: "Double proficiency on History checks related to magic items/alchemical objects/technological devices; construct tiny clockwork devices." }] },
+      "Forest Gnome": { traits: [{ name: "Natural Illusionist", desc: "You know the Minor Illusion cantrip (INT)." }, { name: "Speak with Small Beasts", desc: "Communicate simple ideas with Small or smaller beasts." }] }
+    }
+  },
+  "Half-Elf": {
+    size: "Medium", speed: 30, senses: "Darkvision 60 ft.", resistances: "Charmed (Adv), Immune to Magical Sleep",
+    languages: ["Common", "Elvish", "1 Extra Language"], profs: [], skills: [], bonusSkillPicks: 2,
+    classicAsi: { cha: 2, dex: 1, con: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light." },
+      { name: "Fey Ancestry", desc: "Advantage on saving throws against being charmed, and magic can't put you to sleep." },
+      { name: "Skill Versatility", desc: "You gain proficiency in two skills of your choice." }
+    ]
+  },
+  "Half-Orc": {
+    size: "Medium", speed: 30, senses: "Darkvision 60 ft.", resistances: "",
+    languages: ["Common", "Orc"], profs: [], skills: ["intm"],
+    classicAsi: { str: 2, con: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light." },
+      { name: "Relentless Endurance", maxUses: 1, restType: "long", desc: "When reduced to 0 HP but not killed outright, drop to 1 HP instead (1/Long Rest)." },
+      { name: "Savage Attacks", desc: "When you score a critical hit with a melee weapon attack, roll one of the weapon's damage dice one additional time and add it to the extra damage." }
+    ]
+  },
+  Halfling: {
+    size: "Small", speed: 25, senses: "", resistances: "Frightened (Adv)",
+    languages: ["Common", "Halfling"], profs: [], skills: [],
+    classicAsi: { dex: 2, cha: 1 },
+    traits: [
+      { name: "Lucky", desc: "When you roll a 1 on an attack roll, ability check, or saving throw, you can reroll the die and must use the new roll." },
+      { name: "Brave", desc: "You have advantage on saving throws against being frightened." },
+      { name: "Halfling Nimbleness", desc: "You can move through the space of any creature that is of a size larger than yours." }
+    ],
+    subraceExtras: {
+      "Lightfoot Halfling": { traits: [{ name: "Naturally Stealthy", desc: "You can attempt to hide even when obscured only by a creature at least one size larger than you." }] },
+      "Stout Halfling": { resistances: "Frightened (Adv), Poison", traits: [{ name: "Stout Resilience", desc: "Advantage on saving throws against poison, and resistance against poison damage." }] }
+    }
+  },
+  Human: {
+    size: "Medium", speed: 30, senses: "", resistances: "",
+    languages: ["Common", "1 Extra Language"], profs: [], skills: [],
+    classicAsi: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 },
+    traits: [
+      { name: "Versatile Heritage", desc: "Humans adapt rapidly to every calling and culture across the realms." }
+    ],
+    subraceExtras: {
+      "Variant Human": {
+        bonusSkillPicks: 1,
+        classicAsi: { str: 1, con: 1 },
+        traits: [
+          { name: "Bonus Feat (Variant Human)", desc: "You gain one feat of your choice at 1st level." },
+          { name: "Bonus Skill", desc: "You gain proficiency in one skill of your choice." }
+        ]
+      }
+    }
+  },
+  Tiefling: {
+    size: "Medium", speed: 30, senses: "Darkvision 60 ft.", resistances: "Fire",
+    languages: ["Common", "Infernal"], profs: [], skills: [],
+    classicAsi: { cha: 2, int: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light, and in darkness as if it were dim light." },
+      { name: "Hellish Resistance", desc: "You have resistance to fire damage." },
+      { name: "Infernal Legacy", desc: "You know the Thaumaturgy cantrip. At 3rd level cast Hellish Rebuke (2nd-level) 1/LR; at 5th level cast Darkness 1/LR (CHA)." }
+    ]
+  },
+  Aasimar: {
+    size: "Medium", speed: 30, senses: "Darkvision 60 ft.", resistances: "Necrotic, Radiant",
+    languages: ["Common", "Celestial"], profs: [], skills: [],
+    classicAsi: { cha: 2, wis: 1 },
+    traits: [
+      { name: "Darkvision (60 ft.)", desc: "You can see in dim light within 60 feet as if it were bright light." },
+      { name: "Celestial Resistance", desc: "You have resistance to necrotic damage and radiant damage." },
+      { name: "Healing Hands", maxUses: 1, restType: "long", desc: "As an action, touch a creature and restore HP equal to your level (1/Long Rest)." },
+      { name: "Light Bearer", desc: "You know the Light cantrip (CHA)." }
+    ]
+  },
+  Genasi: {
+    size: "Medium", speed: 30, senses: "", resistances: "Elemental Affinity",
+    languages: ["Common", "Primordial"], profs: [], skills: [],
+    classicAsi: { con: 2, dex: 1 },
+    traits: [
+      { name: "Elemental Legacy", desc: "You inherit elemental magic and resilience tied to your genie lineage." }
+    ]
+  },
+  Goliath: {
+    size: "Medium", speed: 30, senses: "", resistances: "Cold",
+    languages: ["Common", "Giant"], profs: [], skills: ["athl"],
+    classicAsi: { str: 2, con: 1 },
+    traits: [
+      { name: "Stone's Endurance", maxUses: 1, restType: "short", desc: "Reaction: reduce damage taken by 1d12 + CON modifier (1/Short Rest)." },
+      { name: "Powerful Build", desc: "Count as one size larger when determining carrying capacity and push/drag/lift weight." },
+      { name: "Mountain Born", desc: "Resistance to cold damage and acclimated to high altitude." }
+    ]
+  },
+  Tabaxi: {
+    size: "Medium", speed: 30, senses: "Darkvision 60 ft.", resistances: "",
+    languages: ["Common", "1 Extra Language"], profs: [], skills: ["perc", "ste"],
+    classicAsi: { dex: 2, cha: 1 },
+    traits: [
+      { name: "Feline Agility", desc: "Double your speed until the end of your turn; recharges when you move 0 feet on one of your turns." },
+      { name: "Cat's Claws", desc: "Climbing speed of 20 ft., and unarmed strikes deal 1d4 + STR slashing damage." }
+    ]
+  },
+  Tortle: {
+    size: "Medium", speed: 30, senses: "", resistances: "",
+    languages: ["Common", "Aquan"], profs: [], skills: ["surv"],
+    naturalAc: 17,
+    classicAsi: { str: 2, wis: 1 },
+    traits: [
+      { name: "Natural Armor", desc: "Your shell provides a base AC of 17 (DEX modifier doesn't affect this number; shields still apply)." },
+      { name: "Hold Breath", desc: "You can hold your breath for up to 1 hour." },
+      { name: "Shell Defense", desc: "Withdraw into your shell as an action for +4 AC and advantage on STR/CON saves." }
+    ]
+  },
+  Kenku: {
+    size: "Medium", speed: 30, senses: "", resistances: "",
+    languages: ["Common", "Auran"], profs: [], skills: ["ste", "dec"],
+    classicAsi: { dex: 2, wis: 1 },
+    traits: [
+      { name: "Expert Forgery & Mimicry", desc: "Advantage on checks to produce forgeries/duplicates; accurately mimic sounds and voices you have heard." }
+    ]
+  },
+  Firbolg: {
+    size: "Medium", speed: 30, senses: "", resistances: "",
+    languages: ["Common", "Elvish", "Giant"], profs: [], skills: [],
+    classicAsi: { wis: 2, str: 1 },
+    traits: [
+      { name: "Firbolg Magic", maxUses: 1, restType: "short", desc: "Cast Detect Magic and Disguise Self 1/Short Rest." },
+      { name: "Hidden Step", maxUses: 1, restType: "short", desc: "Bonus action: magically turn invisible until the start of your next turn or until you attack/cast." },
+      { name: "Powerful Build", desc: "Count as one size larger when determining carrying capacity." }
+    ]
+  },
+  Changeling: {
+    size: "Medium", speed: 30, senses: "", resistances: "",
+    languages: ["Common", "2 Extra Languages"], profs: [], skills: ["dec", "ins"],
+    classicAsi: { cha: 2, dex: 1 },
+    traits: [
+      { name: "Shapechanger", desc: "As an action, change your appearance and voice to any humanoid form you have seen." }
+    ]
+  },
+  Warforged: {
+    size: "Medium", speed: 30, senses: "", resistances: "Poison (Adv & Resistance), Immune to Disease",
+    languages: ["Common", "1 Extra Language"], profs: ["1 Tool Proficiency"], skills: [], bonusSkillPicks: 1,
+    acBonus: 1,
+    classicAsi: { con: 2, str: 1 },
+    traits: [
+      { name: "Constructed Resilience", desc: "Advantage on saves vs poison, resistance to poison damage, immune to disease, no need to eat/drink/breathe/sleep." },
+      { name: "Integrated Protection", desc: "Gain a +1 bonus to Armor Class; armor can be integrated directly into your body." }
+    ]
+  }
+};
+
+const WIZARD_CLASS_PROFILES = {
+  Barbarian: {
+    hitDie: 12, saves: ["str", "con"], spellAbility: "", casterRole: "none",
+    subclassLevel: 3, subclasses: ["Path of the Berserker", "Path of the Totem Warrior", "Path of the Zealot", "Path of the Ancestral Guardian", "Path of Wild Magic"],
+    armorProfs: ["Light Armor", "Medium Armor", "Shields"], weaponProfs: ["Simple Weapons", "Martial Weapons"], toolProfs: [],
+    skillCount: 2, skillChoices: ["anim", "athl", "intm", "nat", "perc", "surv"],
+    recOrder: ["str", "con", "dex", "wis", "cha", "int"],
+    goldDice: "2d4", goldMult: 10, goldAvg: 50,
+    resource: (lvl) => ({ name: "Rages", max: lvl >= 20 ? 99 : lvl >= 17 ? 6 : lvl >= 12 ? 5 : lvl >= 6 ? 4 : lvl >= 3 ? 3 : 2, restType: "long" }),
+    features: [
+      { lvl: 1, name: "Rage", desc: "Bonus action: gain advantage on STR checks/saves, bonus melee STR damage (+2/+3/+4), and resistance to bludgeoning, piercing, and slashing damage." },
+      { lvl: 1, name: "Unarmored Defense (Barbarian)", desc: "While not wearing armor, your AC equals 10 + DEX modifier + CON modifier (shields still apply)." },
+      { lvl: 2, name: "Reckless Attack", desc: "Gain advantage on melee STR attacks this turn, but attacks against you have advantage until your next turn." },
+      { lvl: 2, name: "Danger Sense", desc: "Advantage on DEX saving throws against effects you can see, such as traps and spells." },
+      { lvl: 5, name: "Extra Attack", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn." },
+      { lvl: 5, name: "Fast Movement", desc: "Your speed increases by 10 feet while you aren't wearing heavy armor." }
+    ],
+    starterArmor: "unarmored_barb", starterShield: false,
+    starterWeapons: [
+      { name: "Greataxe", ability: "str", prof: true, dmg: "1d12", type: "Slashing", notes: "Heavy, Two-Handed", weight: 7 },
+      { name: "Handaxe (x2)", ability: "str", prof: true, dmg: "1d6", type: "Slashing", notes: "Light, Thrown (20/60)", weight: 4 },
+      { name: "Javelin (x4)", ability: "str", prof: true, dmg: "1d6", type: "Piercing", notes: "Thrown (30/120)", weight: 8 }
+    ],
+    starterPack: "Explorer's Pack"
+  },
+  Bard: {
+    hitDie: 8, saves: ["dex", "cha"], spellAbility: "CHA", casterRole: "full",
+    subclassLevel: 3, subclasses: ["College of Lore", "College of Valor", "College of Eloquence", "College of Glamour", "College of Swords"],
+    armorProfs: ["Light Armor"], weaponProfs: ["Simple Weapons", "Hand Crossbows", "Longswords", "Rapiers", "Shortswords"], toolProfs: ["3 Musical Instruments"],
+    skillCount: 3, skillChoices: WIZARD_SKILLS.map((s) => s.key),
+    expertiseCount: (lvl) => (lvl >= 10 ? 4 : lvl >= 3 ? 2 : 0),
+    recOrder: ["cha", "dex", "con", "wis", "int", "str"],
+    goldDice: "5d4", goldMult: 10, goldAvg: 125,
+    cantripsKnown: (lvl) => (lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2),
+    spellsKnown: (lvl) => [4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 15, 16, 18, 19, 19, 20, 22, 22, 22][Math.min(19, lvl - 1)],
+    resource: (lvl, mods) => ({ name: "Bardic Inspiration", max: Math.max(1, mods.cha || 1), restType: lvl >= 5 ? "short" : "long" }),
+    features: [
+      { lvl: 1, name: "Bardic Inspiration", desc: "Bonus action: grant an ally within 60 ft. an Inspiration die (d6 at 1st, d8 at 5th, d10 at 10th, d12 at 15th)." },
+      { lvl: 1, name: "Spellcasting (Bard)", desc: "Charisma-based arcane spellcasting; musical instrument as spellcasting focus." },
+      { lvl: 2, name: "Jack of All Trades", desc: "Add half your proficiency bonus (rounded down) to any ability check you make that doesn't already include your proficiency bonus." },
+      { lvl: 2, name: "Song of Rest", desc: "During a short rest, allies who spend Hit Dice regain extra HP (1d6 at 2nd, 1d8 at 9th, 1d10 at 13th, 1d12 at 17th)." },
+      { lvl: 3, name: "Expertise", desc: "Double your proficiency bonus for two chosen skill proficiencies (two more at 10th level)." }
+    ],
+    starterArmor: "leather", starterShield: false,
+    starterWeapons: [
+      { name: "Rapier", ability: "finesse", prof: true, dmg: "1d8", type: "Piercing", notes: "Finesse", weight: 2 },
+      { name: "Dagger", ability: "finesse", prof: true, dmg: "1d4", type: "Piercing", notes: "Finesse, Light, Thrown (20/60)", weight: 1 }
+    ],
+    starterPack: "Diplomat's Pack",
+    extraGear: [{ name: "Lute (Musical Instrument)", qty: 1, weight: 2, equipped: true }]
+  },
+  Cleric: {
+    hitDie: 8, saves: ["wis", "cha"], spellAbility: "WIS", casterRole: "full",
+    subclassLevel: 1, subclasses: ["Life Domain", "Light Domain", "Tempest Domain", "Trickery Domain", "War Domain", "Grave Domain", "Twilight Domain"],
+    armorProfs: ["Light Armor", "Medium Armor", "Shields"], weaponProfs: ["Simple Weapons"], toolProfs: [],
+    skillCount: 2, skillChoices: ["hist", "ins", "med", "pers", "rel"],
+    recOrder: ["wis", "con", "str", "dex", "cha", "int"],
+    goldDice: "5d4", goldMult: 10, goldAvg: 125,
+    cantripsKnown: (lvl) => (lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3),
+    preparedFormula: (lvl, mods) => Math.max(1, lvl + (mods.wis || 0)),
+    resource: (lvl) => ({ name: "Channel Divinity", max: lvl >= 18 ? 3 : lvl >= 6 ? 2 : lvl >= 2 ? 1 : 0, restType: "short" }),
+    features: [
+      { lvl: 1, name: "Spellcasting (Cleric)", desc: "Wisdom-based divine spellcasting. Prepare WIS mod + Cleric level spells daily; Ritual Casting." },
+      { lvl: 1, name: "Divine Domain", desc: "Gain domain spells and features tied to your chosen deity's domain." },
+      { lvl: 2, name: "Channel Divinity: Turn Undead", desc: "Action: present holy symbol; undead within 30 ft. must make a WIS save or be turned for 1 minute." },
+      { lvl: 5, name: "Destroy Undead", desc: "Turned undead of CR 1/2 or lower are instantly destroyed (scales at higher levels)." }
+    ],
+    starterArmor: "scale_mail", starterShield: true,
+    starterWeapons: [
+      { name: "Mace", ability: "str", prof: true, dmg: "1d6", type: "Bludgeoning", notes: "Simple Melee", weight: 4 },
+      { name: "Light Crossbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (80/320), Loading, Two-Handed", weight: 5, ammoName: "Crossbow Bolts", ammoQty: 20 }
+    ],
+    starterPack: "Priest's Pack",
+    extraGear: [{ name: "Holy Symbol", qty: 1, weight: 1, equipped: true }]
+  },
+  Druid: {
+    hitDie: 8, saves: ["int", "wis"], spellAbility: "WIS", casterRole: "full",
+    subclassLevel: 2, subclasses: ["Circle of the Land", "Circle of the Moon", "Circle of Stars", "Circle of Wildfire", "Circle of Spores"],
+    armorProfs: ["Light Armor", "Medium Armor (nonmetal)", "Shields (nonmetal)"], weaponProfs: ["Clubs", "Daggers", "Darts", "Javelins", "Maces", "Quarterstaffs", "Scimitars", "Sickles", "Slings", "Spears"], toolProfs: ["Herbalism Kit"],
+    skillCount: 2, skillChoices: ["arca", "anim", "ins", "med", "nat", "perc", "rel", "surv"],
+    recOrder: ["wis", "con", "dex", "int", "cha", "str"],
+    goldDice: "2d4", goldMult: 10, goldAvg: 50,
+    cantripsKnown: (lvl) => (lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2),
+    preparedFormula: (lvl, mods) => Math.max(1, lvl + (mods.wis || 0)),
+    resource: (lvl) => ({ name: "Wild Shape", max: lvl >= 2 ? 2 : 0, restType: "short" }),
+    features: [
+      { lvl: 1, name: "Druidic", desc: "You know Druidic, the secret language of druids." },
+      { lvl: 1, name: "Spellcasting (Druid)", desc: "Wisdom-based primal spellcasting. Prepare WIS mod + Druid level spells daily; Ritual Casting." },
+      { lvl: 2, name: "Wild Shape", desc: "Magically assume the shape of a beast you have seen before (2/Short Rest)." }
+    ],
+    starterArmor: "leather", starterShield: true,
+    starterWeapons: [
+      { name: "Scimitar", ability: "finesse", prof: true, dmg: "1d6", type: "Slashing", notes: "Finesse, Light", weight: 3 },
+      { name: "Quarterstaff", ability: "str", prof: true, dmg: "1d6", type: "Bludgeoning", notes: "Versatile (1d8), Druidic Focus", weight: 4 }
+    ],
+    starterPack: "Explorer's Pack",
+    extraGear: [{ name: "Druidic Focus (Totem/Staff)", qty: 1, weight: 1, equipped: true }]
+  },
+  Fighter: {
+    hitDie: 10, saves: ["str", "con"], spellAbility: "", casterRole: "none",
+    subclassLevel: 3, subclasses: ["Champion", "Battle Master", "Eldritch Knight", "Echo Knight", "Rune Knight", "Samurai"],
+    armorProfs: ["All Armor", "Shields"], weaponProfs: ["Simple Weapons", "Martial Weapons"], toolProfs: [],
+    skillCount: 2, skillChoices: ["acro", "anim", "athl", "hist", "ins", "intm", "perc", "surv"],
+    recOrder: ["str", "con", "dex", "wis", "cha", "int"],
+    goldDice: "5d4", goldMult: 10, goldAvg: 125,
+    resource: (lvl) => ({ name: "Action Surge", max: lvl >= 17 ? 2 : lvl >= 2 ? 1 : 0, restType: "short" }),
+    features: [
+      { lvl: 1, name: "Fighting Style", desc: "Adopt a specialized martial fighting style (Defense, Dueling, Great Weapon Fighting, Archery, Protection, or Two-Weapon Fighting)." },
+      { lvl: 1, name: "Second Wind", maxUses: 1, restType: "short", desc: "Bonus action: regain hit points equal to 1d10 + your Fighter level (1/Short Rest)." },
+      { lvl: 2, name: "Action Surge", desc: "On your turn, take one additional action on top of your regular action and possible bonus action (1/Short Rest)." },
+      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action (three times at 11th, four times at 20th)." }
+    ],
+    starterArmor: "chain_mail", starterShield: true,
+    starterWeapons: [
+      { name: "Longsword", ability: "str", prof: true, dmg: "1d8", type: "Slashing", notes: "Versatile (1d10)", weight: 3 },
+      { name: "Light Crossbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (80/320), Loading", weight: 5, ammoName: "Crossbow Bolts", ammoQty: 20 }
+    ],
+    starterPack: "Dungeoneer's Pack"
+  },
+  Monk: {
+    hitDie: 8, saves: ["str", "dex"], spellAbility: "", casterRole: "none",
+    subclassLevel: 3, subclasses: ["Way of the Open Hand", "Way of Shadow", "Way of Mercy", "Way of the Astral Self", "Way of the Kensei"],
+    armorProfs: [], weaponProfs: ["Simple Weapons", "Shortswords"], toolProfs: ["1 Artisan's Tool or Musical Instrument"],
+    skillCount: 2, skillChoices: ["acro", "athl", "hist", "ins", "rel", "ste"],
+    recOrder: ["dex", "wis", "con", "str", "int", "cha"],
+    goldDice: "5d4", goldMult: 1, goldAvg: 12,
+    resource: (lvl) => ({ name: "Ki Points", max: lvl >= 2 ? lvl : 0, restType: "short" }),
+    features: [
+      { lvl: 1, name: "Unarmored Defense (Monk)", desc: "While wearing no armor and not wielding a shield, your AC equals 10 + DEX modifier + WIS modifier." },
+      { lvl: 1, name: "Martial Arts", desc: "Use DEX for unarmed strikes and monk weapons; Martial Arts die starts at 1d4 (1d6 at 5th, 1d8 at 11th, 1d10 at 17th); bonus action unarmed strike." },
+      { lvl: 2, name: "Ki", desc: "Spend Ki points for Flurry of Blows, Patient Defense, and Step of the Wind (recharges on Short Rest)." },
+      { lvl: 2, name: "Unarmored Movement", desc: "Your speed increases by +10 ft. while not wearing armor or wielding a shield (scales with level)." },
+      { lvl: 5, name: "Extra Attack & Stunning Strike", desc: "Attack twice per Attack action; spend 1 Ki on a hit to force a CON save or stun the target." }
+    ],
+    starterArmor: "unarmored_monk", starterShield: false,
+    starterWeapons: [
+      { name: "Shortsword", ability: "finesse", prof: true, dmg: "1d6", type: "Piercing", notes: "Finesse, Light, Monk Weapon", weight: 2 },
+      { name: "Unarmed Strike", ability: "finesse", prof: true, dmg: "1d4", type: "Bludgeoning", notes: "Martial Arts", weight: 0 },
+      { name: "Dart (x10)", ability: "dex", prof: true, dmg: "1d4", type: "Piercing", notes: "Finesse, Thrown (20/60)", weight: 2.5 }
+    ],
+    starterPack: "Explorer's Pack"
+  },
+  Paladin: {
+    hitDie: 10, saves: ["wis", "cha"], spellAbility: "CHA", casterRole: "half",
+    subclassLevel: 3, subclasses: ["Oath of Devotion", "Oath of Vengeance", "Oath of the Ancients", "Oath of Conquest", "Oath of Glory"],
+    armorProfs: ["All Armor", "Shields"], weaponProfs: ["Simple Weapons", "Martial Weapons"], toolProfs: [],
+    skillCount: 2, skillChoices: ["athl", "ins", "intm", "med", "pers", "rel"],
+    recOrder: ["str", "cha", "con", "wis", "dex", "int"],
+    goldDice: "5d4", goldMult: 10, goldAvg: 125,
+    preparedFormula: (lvl, mods) => (lvl >= 2 ? Math.max(1, Math.floor(lvl / 2) + (mods.cha || 0)) : 0),
+    resource: (lvl) => ({ name: "Lay on Hands Pool", max: lvl * 5, restType: "long" }),
+    features: [
+      { lvl: 1, name: "Divine Sense", desc: "Action: detect the location of any celestial, fiend, or undead within 60 feet (1 + CHA mod / Long Rest)." },
+      { lvl: 1, name: "Lay on Hands", desc: "Healing pool equal to Paladin level × 5 HP. Touch a creature to restore HP or spend 5 HP to cure disease/poison." },
+      { lvl: 2, name: "Divine Smite", desc: "When you hit with a melee weapon attack, expend a spell slot to deal +2d8 radiant damage (+1d8 per slot level above 1st, +1d8 vs undead/fiend)." },
+      { lvl: 2, name: "Fighting Style & Spellcasting", desc: "Adopt a fighting style and prepare CHA mod + half Paladin level spells." },
+      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." },
+      { lvl: 6, name: "Aura of Protection", desc: "You and friendly creatures within 10 feet add your CHA modifier (min +1) to all saving throws." }
+    ],
+    starterArmor: "chain_mail", starterShield: true,
+    starterWeapons: [
+      { name: "Longsword", ability: "str", prof: true, dmg: "1d8", type: "Slashing", notes: "Versatile (1d10)", weight: 3 },
+      { name: "Javelin (x5)", ability: "str", prof: true, dmg: "1d6", type: "Piercing", notes: "Thrown (30/120)", weight: 10 }
+    ],
+    starterPack: "Priest's Pack",
+    extraGear: [{ name: "Holy Symbol", qty: 1, weight: 1, equipped: true }]
+  },
+  Ranger: {
+    hitDie: 10, saves: ["str", "dex"], spellAbility: "WIS", casterRole: "half",
+    subclassLevel: 3, subclasses: ["Hunter", "Gloom Stalker", "Beast Master", "Fey Wanderer", "Swarmkeeper"],
+    armorProfs: ["Light Armor", "Medium Armor", "Shields"], weaponProfs: ["Simple Weapons", "Martial Weapons"], toolProfs: [],
+    skillCount: 3, skillChoices: ["anim", "athl", "ins", "inv", "nat", "perc", "ste", "surv"],
+    recOrder: ["dex", "wis", "con", "str", "int", "cha"],
+    goldDice: "5d4", goldMult: 10, goldAvg: 125,
+    spellsKnown: (lvl) => (lvl < 2 ? 0 : [0, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11][Math.min(19, lvl - 1)]),
+    resource: () => ({ name: "", max: 0, restType: "long" }),
+    features: [
+      { lvl: 1, name: "Favored Enemy / Favored Foe", desc: "Track and study chosen enemies with precision, gaining bonus insight or mark damage." },
+      { lvl: 1, name: "Natural Explorer / Deft Explorer", desc: "Mastery of wilderness travel, foraging, tracking, and Canny expertise." },
+      { lvl: 2, name: "Fighting Style & Spellcasting", desc: "Adopt a fighting style (Archery, Two-Weapon Fighting, Defense, Dueling) and cast Wisdom-based Ranger spells." },
+      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." }
+    ],
+    starterArmor: "scale_mail", starterShield: false,
+    starterWeapons: [
+      { name: "Longbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (150/600), Heavy, Two-Handed", weight: 2, ammoName: "Arrows", ammoQty: 20 },
+      { name: "Shortsword (x2)", ability: "finesse", prof: true, dmg: "1d6", type: "Piercing", notes: "Finesse, Light", weight: 4 }
+    ],
+    starterPack: "Explorer's Pack"
+  },
+  Rogue: {
+    hitDie: 8, saves: ["dex", "int"], spellAbility: "", casterRole: "none",
+    subclassLevel: 3, subclasses: ["Thief", "Assassin", "Arcane Trickster", "Swashbuckler", "Soulknife", "Phantom"],
+    armorProfs: ["Light Armor"], weaponProfs: ["Simple Weapons", "Hand Crossbows", "Longswords", "Rapiers", "Shortswords"], toolProfs: ["Thieves' Tools"],
+    skillCount: 4, skillChoices: ["acro", "athl", "dec", "ins", "intm", "inv", "perc", "perf", "pers", "slt", "ste"],
+    expertiseCount: (lvl) => (lvl >= 6 ? 4 : 2),
+    recOrder: ["dex", "con", "wis", "int", "cha", "str"],
+    goldDice: "4d4", goldMult: 10, goldAvg: 100,
+    resource: () => ({ name: "", max: 0, restType: "short" }),
+    features: [
+      { lvl: 1, name: "Expertise", desc: "Double your proficiency bonus for two chosen skill proficiencies (two more at 6th level)." },
+      { lvl: 1, name: "Sneak Attack", desc: "Once per turn, deal extra 1d6 damage (scales every odd level: 2d6 at 3rd, 3d6 at 5th...) when you have advantage or an ally is within 5 ft." },
+      { lvl: 1, name: "Thieves' Cant", desc: "Secret mix of dialect, jargon, and code used to hide messages in plain conversation." },
+      { lvl: 2, name: "Cunning Action", desc: "Bonus action on each of your turns in combat to Dash, Disengage, or Hide." },
+      { lvl: 5, name: "Uncanny Dodge", desc: "Reaction: halve an attacker's damage against you from an attack you can see." }
+    ],
+    starterArmor: "leather", starterShield: false,
+    starterWeapons: [
+      { name: "Rapier", ability: "finesse", prof: true, dmg: "1d8", type: "Piercing", notes: "Finesse", weight: 2 },
+      { name: "Shortbow", ability: "dex", prof: true, dmg: "1d6", type: "Piercing", notes: "Ammunition (80/320), Two-Handed", weight: 2, ammoName: "Arrows", ammoQty: 20 },
+      { name: "Dagger (x2)", ability: "finesse", prof: true, dmg: "1d4", type: "Piercing", notes: "Finesse, Light, Thrown (20/60)", weight: 2 }
+    ],
+    starterPack: "Burglar's Pack",
+    extraGear: [{ name: "Thieves' Tools", qty: 1, weight: 1, equipped: true }]
+  },
+  Sorcerer: {
+    hitDie: 6, saves: ["con", "cha"], spellAbility: "CHA", casterRole: "full",
+    subclassLevel: 1, subclasses: ["Draconic Bloodline", "Wild Magic", "Divine Soul", "Shadow Magic", "Aberrant Mind", "Clockwork Soul"],
+    armorProfs: [], weaponProfs: ["Daggers", "Darts", "Slings", "Quarterstaffs", "Light Crossbows"], toolProfs: [],
+    skillCount: 2, skillChoices: ["arca", "dec", "ins", "intm", "pers", "rel"],
+    recOrder: ["cha", "con", "dex", "wis", "int", "str"],
+    goldDice: "3d4", goldMult: 10, goldAvg: 75,
+    cantripsKnown: (lvl) => (lvl >= 10 ? 6 : lvl >= 4 ? 5 : 4),
+    spellsKnown: (lvl) => [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 15, 15][Math.min(19, lvl - 1)],
+    resource: (lvl) => ({ name: "Sorcery Points", max: lvl >= 2 ? lvl : 0, restType: "long" }),
+    features: [
+      { lvl: 1, name: "Spellcasting (Sorcerer)", desc: "Charisma-based innate arcane spellcasting." },
+      { lvl: 1, name: "Sorcerous Origin", desc: "Manifest powers from your innate magical bloodline or planar anomaly." },
+      { lvl: 2, name: "Font of Magic", desc: "Tap into a wellspring of Sorcery Points to create spell slots or fuel Metamagic." },
+      { lvl: 3, name: "Metamagic", desc: "Twist your spells with two chosen Metamagic options (Quickened, Twinned, Subtle, Empowered, etc.)." }
+    ],
+    starterArmor: "unarmored", starterShield: false,
+    starterWeapons: [
+      { name: "Light Crossbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (80/320), Loading", weight: 5, ammoName: "Crossbow Bolts", ammoQty: 20 },
+      { name: "Dagger (x2)", ability: "finesse", prof: true, dmg: "1d4", type: "Piercing", notes: "Finesse, Light, Thrown (20/60)", weight: 2 }
+    ],
+    starterPack: "Dungeoneer's Pack",
+    extraGear: [{ name: "Arcane Focus (Crystal)", qty: 1, weight: 1, equipped: true }]
+  },
+  Warlock: {
+    hitDie: 8, saves: ["wis", "cha"], spellAbility: "CHA", casterRole: "pact",
+    subclassLevel: 1, subclasses: ["The Fiend", "The Archfey", "The Great Old One", "The Hexblade", "The Celestial", "The Genie"],
+    armorProfs: ["Light Armor"], weaponProfs: ["Simple Weapons"], toolProfs: [],
+    skillCount: 2, skillChoices: ["arca", "dec", "hist", "intm", "inv", "nat", "rel"],
+    recOrder: ["cha", "con", "dex", "wis", "int", "str"],
+    goldDice: "4d4", goldMult: 10, goldAvg: 100,
+    cantripsKnown: (lvl) => (lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2),
+    spellsKnown: (lvl) => [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15][Math.min(19, lvl - 1)],
+    resource: (lvl) => ({ name: "Eldritch Invocations", max: lvl >= 18 ? 8 : lvl >= 15 ? 7 : lvl >= 12 ? 6 : lvl >= 9 ? 5 : lvl >= 7 ? 4 : lvl >= 5 ? 3 : lvl >= 2 ? 2 : 0, restType: "manual" }),
+    features: [
+      { lvl: 1, name: "Otherworldly Patron", desc: "You have struck a bargain with an otherworldly being, gaining expanded spells and patron features." },
+      { lvl: 1, name: "Pact Magic", desc: "Cast Warlock spells using Pact Magic slots that are always cast at your highest slot level and recharge on a Short Rest." },
+      { lvl: 2, name: "Eldritch Invocations", desc: "Fragments of forbidden knowledge that imbue you with abiding magical abilities." },
+      { lvl: 3, name: "Pact Boon", desc: "Receive a gift from your patron: Pact of the Chain, Pact of the Blade, Pact of the Tome, or Pact of the Talisman." }
+    ],
+    starterArmor: "leather", starterShield: false,
+    starterWeapons: [
+      { name: "Light Crossbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (80/320), Loading", weight: 5, ammoName: "Crossbow Bolts", ammoQty: 20 },
+      { name: "Dagger (x2)", ability: "finesse", prof: true, dmg: "1d4", type: "Piercing", notes: "Finesse, Light, Thrown (20/60)", weight: 2 }
+    ],
+    starterPack: "Scholar's Pack",
+    extraGear: [{ name: "Arcane Focus (Rod)", qty: 1, weight: 2, equipped: true }]
+  },
+  Wizard: {
+    hitDie: 6, saves: ["int", "wis"], spellAbility: "INT", casterRole: "full",
+    subclassLevel: 2, subclasses: ["School of Evocation", "School of Abjuration", "School of Divination", "School of Illusion", "School of Necromancy", "Bladesinging", "Chronurgy Magic"],
+    armorProfs: [], weaponProfs: ["Daggers", "Darts", "Slings", "Quarterstaffs", "Light Crossbows"], toolProfs: [],
+    skillCount: 2, skillChoices: ["arca", "hist", "ins", "inv", "med", "rel"],
+    recOrder: ["int", "con", "dex", "wis", "cha", "str"],
+    goldDice: "4d4", goldMult: 10, goldAvg: 100,
+    cantripsKnown: (lvl) => (lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3),
+    preparedFormula: (lvl, mods) => Math.max(1, lvl + (mods.int || 0)),
+    resource: () => ({ name: "Arcane Recovery", max: 1, restType: "long" }),
+    features: [
+      { lvl: 1, name: "Spellcasting (Wizard)", desc: "Intelligence-based spellcasting from your spellbook. Prepare INT mod + Wizard level spells daily; Ritual Casting." },
+      { lvl: 1, name: "Arcane Recovery", desc: "Once per day during a short rest, recover expended spell slots with combined level up to half your Wizard level (rounded up)." },
+      { lvl: 2, name: "Arcane Tradition", desc: "Focus your arcane studies into a specialized school of magic." }
+    ],
+    starterArmor: "unarmored", starterShield: false,
+    starterWeapons: [
+      { name: "Quarterstaff", ability: "str", prof: true, dmg: "1d6", type: "Bludgeoning", notes: "Versatile (1d8)", weight: 4 },
+      { name: "Dagger", ability: "finesse", prof: true, dmg: "1d4", type: "Piercing", notes: "Finesse, Light, Thrown (20/60)", weight: 1 }
+    ],
+    starterPack: "Scholar's Pack",
+    extraGear: [
+      { name: "Spellbook", qty: 1, weight: 3, equipped: true },
+      { name: "Arcane Focus (Wand)", qty: 1, weight: 1, equipped: true }
+    ]
+  },
+  Artificer: {
+    hitDie: 8, saves: ["con", "int"], spellAbility: "INT", casterRole: "half_ceil",
+    subclassLevel: 3, subclasses: ["Alchemist", "Armorer", "Artillerist", "Battle Smith"],
+    armorProfs: ["Light Armor", "Medium Armor", "Shields"], weaponProfs: ["Simple Weapons"], toolProfs: ["Thieves' Tools", "Tinker's Tools", "1 Artisan's Tool"],
+    skillCount: 2, skillChoices: ["arca", "hist", "inv", "med", "nat", "perc", "slt"],
+    recOrder: ["int", "con", "dex", "wis", "cha", "str"],
+    goldDice: "5d4", goldMult: 10, goldAvg: 125,
+    cantripsKnown: (lvl) => (lvl >= 14 ? 4 : lvl >= 10 ? 3 : 2),
+    preparedFormula: (lvl, mods) => Math.max(1, Math.floor(lvl / 2) + (mods.int || 0)),
+    resource: (lvl) => ({ name: "Active Infusions", max: lvl >= 18 ? 6 : lvl >= 14 ? 5 : lvl >= 10 ? 4 : lvl >= 6 ? 3 : lvl >= 2 ? 2 : 0, restType: "long" }),
+    features: [
+      { lvl: 1, name: "Magical Tinkering", desc: "Imbue tiny nonmagical objects with light, recorded messages, odors/sounds, or static visual effects." },
+      { lvl: 1, name: "Spellcasting (Artificer)", desc: "Intelligence-based spellcasting using Thieves' Tools or Artisan's Tools as a focus." },
+      { lvl: 2, name: "Infuse Item", desc: "Turn mundane items into magic items using your known Artificer Infusions." }
+    ],
+    starterArmor: "scale_mail", starterShield: true,
+    starterWeapons: [
+      { name: "Light Crossbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (80/320), Loading", weight: 5, ammoName: "Crossbow Bolts", ammoQty: 20 },
+      { name: "Mace", ability: "str", prof: true, dmg: "1d6", type: "Bludgeoning", notes: "Simple Melee", weight: 4 }
+    ],
+    starterPack: "Dungeoneer's Pack",
+    extraGear: [{ name: "Thieves' Tools & Tinker's Tools", qty: 1, weight: 11, equipped: true }]
+  },
+  "Blood Hunter": {
+    hitDie: 10, saves: ["dex", "int"], spellAbility: "INT", casterRole: "none",
+    subclassLevel: 3, subclasses: ["Order of the Ghostslayer", "Order of the Lycan", "Order of the Mutant", "Order of the Profane Soul"],
+    armorProfs: ["Light Armor", "Medium Armor", "Shields"], weaponProfs: ["Simple Weapons", "Martial Weapons"], toolProfs: ["Alchemist's Supplies"],
+    skillCount: 3, skillChoices: ["acro", "arca", "athl", "hist", "ins", "inv", "rel", "surv"],
+    recOrder: ["dex", "con", "int", "wis", "str", "cha"],
+    goldDice: "4d4", goldMult: 10, goldAvg: 100,
+    resource: (lvl) => ({ name: "Blood Maledict", max: lvl >= 17 ? 4 : lvl >= 13 ? 3 : lvl >= 6 ? 2 : 1, restType: "short" }),
+    features: [
+      { lvl: 1, name: "Hunter's Bane", desc: "Advantage on Survival checks to track fey, fiends, or undead, and on INT checks to recall info about them." },
+      { lvl: 1, name: "Blood Maledict", desc: "Invoke hemocraft blood curses against your foes (recharges on Short Rest)." },
+      { lvl: 2, name: "Crimson Rite & Fighting Style", desc: "Bonus action: take 1 Hemocraft die of damage to imbue a weapon with elemental rite damage." },
+      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." }
+    ],
+    starterArmor: "studded_leather", starterShield: false,
+    starterWeapons: [
+      { name: "Rapier", ability: "finesse", prof: true, dmg: "1d8", type: "Piercing", notes: "Finesse", weight: 2 },
+      { name: "Light Crossbow", ability: "dex", prof: true, dmg: "1d8", type: "Piercing", notes: "Ammunition (80/320), Loading", weight: 5, ammoName: "Crossbow Bolts", ammoQty: 20 }
+    ],
+    starterPack: "Explorer's Pack",
+    extraGear: [{ name: "Alchemist's Supplies", qty: 1, weight: 8, equipped: true }]
+  }
+};
+
+const WIZARD_BACKGROUNDS = {
+  Acolyte: { skills: ["ins", "rel"], tools: [], languages: ["2 Extra Languages"], gp: 15, gear: ["Holy Symbol", "Prayer Book", "5 Sticks of Incense", "Vestments", "Common Clothes"], feature: { name: "Shelter of the Faithful", desc: "Command the respect of those who share your faith; receive free healing and care at temples and shrines." } },
+  Charlatan: { skills: ["dec", "slt"], tools: ["Disguise Kit", "Forgery Kit"], languages: [], gp: 15, gear: ["Fine Clothes", "Disguise Kit", "Weighted Dice / Marked Cards"], feature: { name: "False Identity", desc: "You have created a second identity complete with documentation, acquaintances, and disguises." } },
+  Criminal: { skills: ["dec", "ste"], tools: ["1 Gaming Set", "Thieves' Tools"], languages: [], gp: 15, gear: ["Crowbar", "Dark Common Clothes with Hood"], feature: { name: "Criminal Contact", desc: "You have a reliable and trustworthy contact who acts as your liaison to a network of other criminals." } },
+  Entertainer: { skills: ["acro", "perf"], tools: ["Disguise Kit", "1 Musical Instrument"], languages: [], gp: 15, gear: ["Musical Instrument", "Favor of an Admirer", "Costume"], feature: { name: "By Popular Demand", desc: "You can always find a place to perform and receive modest lodging and food in exchange." } },
+  "Folk Hero": { skills: ["anim", "surv"], tools: ["1 Artisan's Tool", "Vehicles (Land)"], languages: [], gp: 10, gear: ["Artisan's Tools", "Shovel", "Iron Pot", "Common Clothes"], feature: { name: "Rustic Hospitality", desc: "Common folk readily shield you from the law or anyone else searching for you, and offer modest shelter." } },
+  "Guild Artisan": { skills: ["ins", "pers"], tools: ["1 Artisan's Tool"], languages: ["1 Extra Language"], gp: 15, gear: ["Artisan's Tools", "Letter of Introduction", "Traveler's Clothes"], feature: { name: "Guild Membership", desc: "Your guild provides lodging, legal support, and access to powerful political and mercantile connections." } },
+  Hermit: { skills: ["med", "rel"], tools: ["Herbalism Kit"], languages: ["1 Extra Language"], gp: 5, gear: ["Scroll Case of Notes", "Winter Blanket", "Common Clothes", "Herbalism Kit"], feature: { name: "Discovery", desc: "Your quiet seclusion unveiled a unique and powerful truth about the cosmos, deities, or ancient lore." } },
+  Noble: { skills: ["hist", "pers"], tools: ["1 Gaming Set"], languages: ["1 Extra Language"], gp: 25, gear: ["Fine Clothes", "Signet Ring", "Scroll of Pedigree"], feature: { name: "Position of Privilege", desc: "Welcome in high society; common folk assume you have the right to be wherever you are." } },
+  Outlander: { skills: ["athl", "surv"], tools: ["1 Musical Instrument"], languages: ["1 Extra Language"], gp: 10, gear: ["Staff", "Hunting Trap", "Trophy from Animal", "Traveler's Clothes"], feature: { name: "Wanderer", desc: "Excellent memory for maps and geography; can find food and fresh water for yourself and up to five others each day." } },
+  Sage: { skills: ["arca", "hist"], tools: [], languages: ["2 Extra Languages"], gp: 10, gear: ["Bottle of Black Ink", "Quill", "Small Knife", "Letter from Dead Colleague", "Common Clothes"], feature: { name: "Researcher", desc: "When you attempt to learn or recall lore you do not know, you often know where and from whom you can obtain it." } },
+  Sailor: { skills: ["athl", "perc"], tools: ["Navigator's Tools", "Vehicles (Water)"], languages: [], gp: 10, gear: ["Belaying Pin (Club)", "50 ft. Silk Rope", "Lucky Charm", "Common Clothes"], feature: { name: "Ship's Passage", desc: "Secure free passage on a sailing ship for yourself and your companions in exchange for assisting the crew." } },
+  Soldier: { skills: ["athl", "intm"], tools: ["1 Gaming Set", "Vehicles (Land)"], languages: [], gp: 10, gear: ["Insignia of Rank", "Trophy from Fallen Enemy", "Bone Dice", "Common Clothes"], feature: { name: "Military Rank", desc: "Soldiers loyal to your former military organization recognize your authority and grant access to friendly encampments." } },
+  Urchin: { skills: ["slt", "ste"], tools: ["Disguise Kit", "Thieves' Tools"], languages: [], gp: 10, gear: ["Small Knife", "Map of Home City", "Pet Mouse", "Token of Parents", "Common Clothes"], feature: { name: "City Secrets", desc: "You know the secret patterns and flow of cities and can travel between any two locations twice as fast as normal." } }
+};
+
+const WIZARD_ARMOR_CATALOG = [
+  { id: "unarmored", label: "Unarmored (10 + DEX)", type: "none", base: 10, dexCap: 99, weight: 0 },
+  { id: "unarmored_barb", label: "Unarmored Defense — Barbarian (10 + DEX + CON)", type: "barb", base: 10, dexCap: 99, weight: 0 },
+  { id: "unarmored_monk", label: "Unarmored Defense — Monk (10 + DEX + WIS)", type: "monk", base: 10, dexCap: 99, weight: 0 },
+  { id: "draconic", label: "Draconic Resilience / Mage Armor (13 + DEX)", type: "none", base: 13, dexCap: 99, weight: 0 },
+  { id: "tortle", label: "Natural Armor — Tortle Shell (17)", type: "fixed", base: 17, dexCap: 0, weight: 0 },
+  { id: "leather", label: "Leather Armor (11 + DEX)", type: "light", base: 11, dexCap: 99, weight: 10 },
+  { id: "studded_leather", label: "Studded Leather (12 + DEX)", type: "light", base: 12, dexCap: 99, weight: 13 },
+  { id: "hide", label: "Hide Armor (12 + DEX max 2)", type: "medium", base: 12, dexCap: 2, weight: 12 },
+  { id: "chain_shirt", label: "Chain Shirt (13 + DEX max 2)", type: "medium", base: 13, dexCap: 2, weight: 20 },
+  { id: "scale_mail", label: "Scale Mail (14 + DEX max 2)", type: "medium", base: 14, dexCap: 2, weight: 45 },
+  { id: "breastplate", label: "Breastplate (14 + DEX max 2)", type: "medium", base: 14, dexCap: 2, weight: 20 },
+  { id: "half_plate", label: "Half Plate (15 + DEX max 2)", type: "medium", base: 15, dexCap: 2, weight: 40 },
+  { id: "ring_mail", label: "Ring Mail (14)", type: "heavy", base: 14, dexCap: 0, weight: 40 },
+  { id: "chain_mail", label: "Chain Mail (16)", type: "heavy", base: 16, dexCap: 0, weight: 55 },
+  { id: "splint", label: "Splint Armor (17)", type: "heavy", base: 17, dexCap: 0, weight: 60 },
+  { id: "plate", label: "Plate Armor (18)", type: "heavy", base: 18, dexCap: 0, weight: 65 }
+];
+
+const WIZARD_PACKS = {
+  "Burglar's Pack": [{ name: "Burglar's Pack (Backpack, Ball Bearings, 10 ft String, Bell, 5 Candles, Crowbar, Hammer, 10 Pitons, Hooded Lantern, 2 Oil, 5 Rations, Tinderbox, Waterskin, 50 ft Rope)", qty: 1, weight: 44 }],
+  "Diplomat's Pack": [{ name: "Diplomat's Pack (Chest, 2 Cases, Fine Clothes, Ink, Pen, Lamp, 2 Oil, 5 Paper, Perfume, Sealing Wax, Soap)", qty: 1, weight: 36 }],
+  "Dungeoneer's Pack": [{ name: "Dungeoneer's Pack (Backpack, Crowbar, Hammer, 10 Pitons, 10 Torches, Tinderbox, 10 Rations, Waterskin, 50 ft Hempen Rope)", qty: 1, weight: 61 }],
+  "Entertainer's Pack": [{ name: "Entertainer's Pack (Backpack, Bedroll, 2 Costumes, 5 Candles, 5 Rations, Waterskin, Disguise Kit)", qty: 1, weight: 38 }],
+  "Explorer's Pack": [{ name: "Explorer's Pack (Backpack, Bedroll, Mess Kit, Tinderbox, 10 Torches, 10 Rations, Waterskin, 50 ft Hempen Rope)", qty: 1, weight: 59 }],
+  "Priest's Pack": [{ name: "Priest's Pack (Backpack, Blanket, 10 Candles, Tinderbox, Alms Box, 2 Incense, Censer, Vestments, 2 Rations, Waterskin)", qty: 1, weight: 24 }],
+  "Scholar's Pack": [{ name: "Scholar's Pack (Backpack, Book of Lore, Ink, Ink Pen, 10 Parchment, Little Bag of Sand, Small Knife)", qty: 1, weight: 10 }]
+};
+
+let wizState = null;
+
+function createDefaultWizardState() {
+  return {
+    step: 0,
+    visitedSteps: new Set([0]),
+    // Step 1
+    charName: "",
+    playerName: "",
+    level: 1,
+    advancement: "xp",
+    alignment: "Neutral Good",
+    avatarDataUrl: "",
+    avatarPresetId: "",
+    // Step 2
+    race: "Human",
+    subrace: "Standard Human",
+    asiMode: "flex21", // flex21 | flex111 | classic
+    asiPlus2: "str",
+    asiPlus1A: "con",
+    asiPlus1B: "dex",
+    // Step 3
+    charClass: "Fighter",
+    subclass: "",
+    customSubclass: "",
+    hpMethod: "fixed", // fixed | rolled
+    rolledHpPerLevel: {}, // { 2: 7, 3: 5, ... }
+    // Step 4
+    abilityMethod: "standard", // standard | pointbuy | rolled
+    standardAssign: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
+    pointBuy: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
+    rolledPool: [], // [{ id, dice:[d1,d2,d3,d4], droppedIdx, total }]
+    rolledAssign: { str: null, dex: null, con: null, int: null, wis: null, cha: null },
+    // Step 5
+    background: "Soldier",
+    pickedSkills: [],
+    pickedExpertise: [],
+    extraLanguages: "",
+    // Step 6
+    casterOverride: "auto", // auto | full | half | half_ceil | third | pact | none
+    spellAbilityOverride: "",
+    selectedSpells: [], // spell names
+    spellSearch: "",
+    spellFilterClassOnly: true,
+    spellFilterLevel: "all",
+    // Step 7
+    equipMode: "package", // package | gold
+    startingGoldGp: 125,
+    armorId: "chain_mail",
+    useShield: true,
+    packName: "Dungeoneer's Pack",
+    // Step 8
+    personalityTraits: "",
+    ideals: "",
+    bonds: "",
+    flaws: "",
+    backstory: "",
+    extraCounters: [] // [{ name, max, restType }]
+  };
+}
+
+function wizGetRaceMeta(race, subrace) {
+  const base = WIZARD_RACE_PROFILES[race] || WIZARD_RACE_PROFILES.Human;
+  const sub = (base.subraceExtras && base.subraceExtras[subrace]) || {};
+  const speed = DND_RACE_SPEEDS[subrace] ?? sub.speed ?? DND_RACE_SPEEDS[race] ?? base.speed ?? 30;
+  return {
+    size: sub.size || base.size || "Medium",
+    speed,
+    senses: sub.senses || base.senses || "",
+    resistances: sub.resistances || base.resistances || "",
+    languages: [...(base.languages || []), ...(sub.languages || [])],
+    profs: [...(base.profs || []), ...(sub.profs || [])],
+    skills: [...(base.skills || []), ...(sub.skills || [])],
+    bonusSkillPicks: (base.bonusSkillPicks || 0) + (sub.bonusSkillPicks || 0),
+    hpPerLevel: (base.hpPerLevel || 0) + (sub.hpPerLevel || 0),
+    naturalAc: sub.naturalAc || base.naturalAc || 0,
+    acBonus: (base.acBonus || 0) + (sub.acBonus || 0),
+    classicAsi: sub.classicAsi || base.classicAsi || { str: 2, con: 1 },
+    traits: [...(base.traits || []), ...(sub.traits || [])]
+  };
+}
+
+function wizGetClassMeta(cls) {
+  return WIZARD_CLASS_PROFILES[cls] || WIZARD_CLASS_PROFILES.Fighter;
+}
+
+function wizGetRacialBonuses() {
+  const bonuses = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  if (!wizState) return bonuses;
+  if (wizState.asiMode === "classic") {
+    const meta = wizGetRaceMeta(wizState.race, wizState.subrace);
+    Object.entries(meta.classicAsi || {}).forEach(([k, v]) => {
+      if (bonuses[k] !== undefined) bonuses[k] += v;
+    });
+  } else if (wizState.asiMode === "flex21") {
+    if (wizState.asiPlus2) bonuses[wizState.asiPlus2] += 2;
+    if (wizState.asiPlus1A && wizState.asiPlus1A !== wizState.asiPlus2) bonuses[wizState.asiPlus1A] += 1;
+  } else if (wizState.asiMode === "flex111") {
+    const picked = new Set([wizState.asiPlus2, wizState.asiPlus1A, wizState.asiPlus1B].filter(Boolean));
+    picked.forEach((s) => { bonuses[s] += 1; });
+  }
+  return bonuses;
+}
+
+function wizGetBaseAbilities() {
+  const base = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 };
+  if (!wizState) return base;
+  if (wizState.abilityMethod === "standard") {
+    WIZARD_STAT_KEYS.forEach((k) => { base[k] = parseInt(wizState.standardAssign[k], 10) || 10; });
+  } else if (wizState.abilityMethod === "pointbuy") {
+    WIZARD_STAT_KEYS.forEach((k) => { base[k] = parseInt(wizState.pointBuy[k], 10) || 8; });
+  } else {
+    WIZARD_STAT_KEYS.forEach((k) => {
+      const poolId = wizState.rolledAssign[k];
+      const entry = wizState.rolledPool.find((p) => p.id === poolId);
+      base[k] = entry ? entry.total : 10;
+    });
+  }
+  return base;
+}
+
+function wizGetFinalAbilities() {
+  const base = wizGetBaseAbilities();
+  const racial = wizGetRacialBonuses();
+  const final = {};
+  const mods = {};
+  WIZARD_STAT_KEYS.forEach((k) => {
+    final[k] = Math.min(20, Math.max(3, (base[k] || 10) + (racial[k] || 0)));
+    mods[k] = getModifier(final[k]);
+  });
+  return { base, racial, final, mods };
+}
+
+function wizComputeHp() {
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const { mods } = wizGetFinalAbilities();
+  const conMod = mods.con || 0;
+  const hd = clsMeta.hitDie || 8;
+  const avgPerLvl = Math.floor(hd / 2) + 1;
+  const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+  const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
+  const draconicBonus = (wizState.charClass === "Sorcerer" && activeSub.toLowerCase().includes("draconic")) ? 1 : 0;
+  const extraPerLvl = (raceMeta.hpPerLevel || 0) + draconicBonus;
+
+  let total = Math.max(1, hd + conMod + extraPerLvl);
+  for (let l = 2; l <= lvl; l++) {
+    const roll = wizState.hpMethod === "rolled"
+      ? (parseInt(wizState.rolledHpPerLevel[l], 10) || avgPerLvl)
+      : avgPerLvl;
+    total += Math.max(1, roll + conMod + extraPerLvl);
+  }
+  return { total, hd, avgPerLvl, conMod, extraPerLvl };
+}
+
+function wizComputeAc() {
+  const { mods } = wizGetFinalAbilities();
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const armor = WIZARD_ARMOR_CATALOG.find((a) => a.id === wizState.armorId) || WIZARD_ARMOR_CATALOG[0];
+  let ac = 10 + (mods.dex || 0);
+  if (armor.type === "barb") {
+    ac = 10 + (mods.dex || 0) + (mods.con || 0);
+  } else if (armor.type === "monk") {
+    ac = 10 + (mods.dex || 0) + (mods.wis || 0);
+  } else if (armor.type === "fixed" || armor.type === "heavy") {
+    ac = armor.base;
+  } else {
+    ac = armor.base + Math.min(armor.dexCap, mods.dex || 0);
+  }
+  const shieldApplies = wizState.useShield && armor.type !== "monk";
+  if (shieldApplies) ac += 2;
+  if (raceMeta.acBonus) ac += raceMeta.acBonus;
+  const noteParts = [armor.label.split(" (")[0]];
+  if (shieldApplies) noteParts.push("Shield (+2)");
+  if (raceMeta.acBonus) noteParts.push(`Integrated Protection (+${raceMeta.acBonus})`);
+  return { ac, note: noteParts.join(" + "), armor, shieldApplies };
+}
+
+function wizGetEffectiveCasterProfile() {
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
+  const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+  const autoRole = getClassCasterRole(wizState.charClass, activeSub);
+  const role = wizState.casterOverride === "auto" ? autoRole : wizState.casterOverride;
+
+  let spellAbility = wizState.spellAbilityOverride || clsMeta.spellAbility || "";
+  if (!spellAbility && role !== "none") {
+    if (activeSub.toLowerCase().includes("eldritch knight") || activeSub.toLowerCase().includes("arcane trickster")) spellAbility = "INT";
+    else spellAbility = "CHA";
+  }
+
+  let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+  let pact = { slots: 0, level: 1 };
+  if (role === "pact") {
+    pact = { ...WARLOCK_PACT_TABLE[Math.min(20, lvl) - 1] };
+  } else if (role !== "none") {
+    let effLvl = 0;
+    if (role === "full") effLvl = lvl;
+    else if (role === "half_ceil") effLvl = Math.ceil(lvl / 2);
+    else if (role === "half") effLvl = lvl >= 2 ? Math.ceil(lvl / 2) : 0;
+    else if (role === "third") effLvl = lvl >= 3 ? Math.ceil(lvl / 3) : 0;
+    if (effLvl > 0) slots = [...DND_FULL_CASTER_SLOTS[Math.min(20, effLvl) - 1]];
+  }
+
+  const { mods } = wizGetFinalAbilities();
+  const prof = getProfBonus(lvl);
+  const abilityKey = (spellAbility || "").toLowerCase();
+  const castMod = mods[abilityKey] ?? 0;
+  const spellDc = role !== "none" ? 8 + prof + castMod : 0;
+  const spellAtk = role !== "none" ? prof + castMod : 0;
+  const maxSpellLevel = role === "pact"
+    ? pact.level
+    : slots.reduce((highest, count, idx) => (count > 0 ? idx + 1 : highest), 0);
+
+  const cantripCap = typeof clsMeta.cantripsKnown === "function"
+    ? clsMeta.cantripsKnown(lvl)
+    : (role === "third" ? (lvl >= 10 ? 3 : 2) : (role === "full" ? 3 : 0));
+  const preparedMax = typeof clsMeta.preparedFormula === "function"
+    ? clsMeta.preparedFormula(lvl, mods)
+    : 0;
+  const spellsKnownCap = typeof clsMeta.spellsKnown === "function"
+    ? clsMeta.spellsKnown(lvl)
+    : (preparedMax > 0 ? preparedMax : (role === "third" && lvl >= 3 ? Math.max(3, Math.floor(lvl * 0.7) + 2) : 0));
+
+  return { role, autoRole, spellAbility, spellDc, spellAtk, slots, pact, maxSpellLevel, cantripCap, preparedMax, spellsKnownCap };
+}
+
+function wizGetSkillBreakdown() {
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+
+  const fixedRace = new Set(raceMeta.skills || []);
+  const fixedBg = new Set(bgMeta.skills || []);
+  const fixedAll = new Set([...fixedRace, ...fixedBg]);
+
+  const totalPicksAllowed = (clsMeta.skillCount || 2) + (raceMeta.bonusSkillPicks || 0);
+  const expertiseAllowed = typeof clsMeta.expertiseCount === "function" ? clsMeta.expertiseCount(lvl) : 0;
+
+  // Clean pickedSkills so they don't overlap fixed
+  const validPicked = (wizState.pickedSkills || []).filter((k) => !fixedAll.has(k));
+  const allProficient = new Set([...fixedAll, ...validPicked]);
+  const validExpertise = (wizState.pickedExpertise || []).filter((k) => allProficient.has(k));
+
+  return { fixedRace, fixedBg, fixedAll, validPicked, allProficient, validExpertise, totalPicksAllowed, expertiseAllowed, classChoices: new Set(clsMeta.skillChoices || []) };
+}
+
+function wizSyncClassDefaults(newClass) {
+  const meta = wizGetClassMeta(newClass);
+  wizState.charClass = newClass;
+  wizState.subclass = meta.subclasses?.[0] || "";
+  wizState.customSubclass = "";
+  wizState.armorId = meta.starterArmor || "unarmored";
+  wizState.useShield = !!meta.starterShield;
+  wizState.packName = meta.starterPack || "Explorer's Pack";
+  wizState.startingGoldGp = meta.goldAvg || 100;
+  wizState.casterOverride = "auto";
+  wizState.spellAbilityOverride = "";
+  // Auto-recommend Standard Array for class if user hasn't left Step 3 yet
+  if (!wizState.visitedSteps.has(3)) {
+    const rec = meta.recOrder || WIZARD_STAT_KEYS;
+    rec.forEach((stat, idx) => {
+      wizState.standardAssign[stat] = WIZARD_STANDARD_ARRAY[idx];
+      wizState.pointBuy[stat] = WIZARD_STANDARD_ARRAY[idx];
+    });
+  }
+  // Auto-select default valid class skills up to skillCount
+  const breakdown = wizGetSkillBreakdown();
+  const autoPicks = [];
+  for (const k of meta.skillChoices || []) {
+    if (autoPicks.length >= breakdown.totalPicksAllowed) break;
+    if (!breakdown.fixedAll.has(k)) autoPicks.push(k);
+  }
+  wizState.pickedSkills = autoPicks;
+  wizState.pickedExpertise = [];
+  wizState.selectedSpells = [];
+}
+
+function wizGetAllAvailableSpells() {
+  const list = (Array.isArray(allSpellsCache) && allSpellsCache.length > 0) ? allSpellsCache : BUILTIN_SPELLS;
+  return list.map((s) => {
+    const lvlNum = parseSpellBaseLevel(s);
+    return { ...s, _lvlNum: lvlNum };
+  });
+}
+
+function wizAutoPickStarterSpells() {
+  const prof = wizGetEffectiveCasterProfile();
+  if (prof.role === "none") return;
+  const all = wizGetAllAvailableSpells();
+  const clsLower = (wizState.charClass || "").toLowerCase();
+  const matchesClass = (sp) => {
+    const tag = String(sp.classesTag || sp.classes || "").toLowerCase();
+    return !tag || tag.includes(clsLower);
+  };
+
+  const cantrips = all.filter((s) => s._lvlNum === 0 && matchesClass(s));
+  const leveled = all.filter((s) => s._lvlNum >= 1 && s._lvlNum <= Math.max(1, prof.maxSpellLevel) && matchesClass(s));
+
+  const picked = [];
+  cantrips.slice(0, prof.cantripCap).forEach((s) => picked.push(s.name));
+  leveled.slice(0, Math.max(1, prof.spellsKnownCap)).forEach((s) => picked.push(s.name));
+  wizState.selectedSpells = Array.from(new Set(picked));
+}
+
+function wizRoll4d6DropLowestPool() {
+  const pool = [];
+  for (let i = 0; i < 6; i++) {
+    const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
+    let minIdx = 0;
+    for (let j = 1; j < 4; j++) {
+      if (dice[j] < dice[minIdx]) minIdx = j;
+    }
+    const total = dice.reduce((a, b) => a + b, 0) - dice[minIdx];
+    pool.push({ id: `roll_${i}_${Date.now()}`, dice, droppedIdx: minIdx, total });
+  }
+  pool.sort((a, b) => b.total - a.total);
+  wizState.rolledPool = pool;
+  const rec = wizGetClassMeta(wizState.charClass).recOrder || WIZARD_STAT_KEYS;
+  wizState.rolledAssign = { str: null, dex: null, con: null, int: null, wis: null, cha: null };
+  rec.forEach((stat, idx) => {
+    wizState.rolledAssign[stat] = pool[idx]?.id || null;
+  });
+}
+
+function openNewCharChoiceModal() {
+  const modal = document.getElementById("newCharChoiceModal");
+  if (!modal) {
+    openCharWizard();
+    return;
+  }
+  modal.classList.add("open");
+  document.getElementById("chooseGuidedWizardBtn")?.focus();
+}
+
+function openCharWizard() {
+  wizState = createDefaultWizardState();
+  wizSyncClassDefaults("Fighter");
+  wizRoll4d6DropLowestPool();
+  const modal = document.getElementById("charWizardModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  renderCharWizard();
+  document.getElementById("wizStage")?.focus();
+}
+
+function closeCharWizard() {
+  document.getElementById("charWizardModal")?.classList.remove("open");
+}
+
+function renderCharWizard() {
+  if (!wizState) return;
+  const stepIdx = wizState.step;
+  const stepObj = WIZARD_STEPS[stepIdx];
+  const subtitle = document.getElementById("wizStepSubtitle");
+  if (subtitle) subtitle.textContent = `Step ${stepIdx + 1} of ${WIZARD_STEPS.length} — ${stepObj.title}`;
+
+  // Stepper
+  const stepper = document.getElementById("wizStepper");
+  if (stepper) {
+    stepper.innerHTML = WIZARD_STEPS.map((s, idx) => {
+      const isActive = idx === stepIdx;
+      const isDone = idx < stepIdx || wizState.visitedSteps.has(idx);
+      return `
+        <button type="button" class="wiz-step-pill ${isActive ? "active" : ""} ${isDone && !isActive ? "done" : ""}" data-wiz-step="${idx}" aria-current="${isActive ? "step" : "false"}">
+          <span class="wiz-step-num">${isDone && !isActive ? "&#10003;" : idx + 1}</span>
+          <span class="wiz-step-label">${escapeHtml(s.short)}</span>
+        </button>
+      `;
+    }).join("");
+  }
+
+  // Footer button visibility
+  const prevBtn = document.getElementById("wizPrevBtn");
+  const skipBtn = document.getElementById("wizSkipBtn");
+  const nextBtn = document.getElementById("wizNextBtn");
+  const finishBtn = document.getElementById("wizFinishBtn");
+  const isLast = stepIdx === WIZARD_STEPS.length - 1;
+  if (prevBtn) prevBtn.disabled = stepIdx === 0;
+  if (skipBtn) skipBtn.hidden = isLast;
+  if (nextBtn) nextBtn.hidden = isLast;
+  if (finishBtn) finishBtn.hidden = !isLast;
+
+  // Render active step stage
+  const stage = document.getElementById("wizStage");
+  if (stage) {
+    stage.innerHTML = buildWizardStepHtml(stepIdx);
+    stage.scrollTop = 0;
+  }
+
+  renderWizardLiveSummary();
+}
+
+function renderWizardLiveSummary() {
+  const aside = document.getElementById("wizLiveSummary");
+  if (!aside || !wizState) return;
+  const { final, mods } = wizGetFinalAbilities();
+  const hp = wizComputeHp();
+  const acInfo = wizComputeAc();
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const prof = getProfBonus(wizState.level);
+  const caster = wizGetEffectiveCasterProfile();
+  const skillInfo = wizGetSkillBreakdown();
+  const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
+  const showSub = wizState.level >= (wizGetClassMeta(wizState.charClass).subclassLevel || 3) && activeSub;
+
+  const avatarHtml = wizState.avatarDataUrl
+    ? `<img src="${wizState.avatarDataUrl}" alt="Character Portrait" class="wiz-sum-avatar-img" />`
+    : `<div class="wiz-sum-avatar-placeholder">${escapeHtml((wizState.charName || "?").trim().charAt(0).toUpperCase() || "?")}</div>`;
+
+  aside.innerHTML = `
+    <div class="wiz-sum-card">
+      <div class="wiz-sum-head">
+        ${avatarHtml}
+        <div class="wiz-sum-ident">
+          <div class="wiz-sum-name">${escapeHtml(wizState.charName || "Untitled Adventurer")}</div>
+          <div class="wiz-sum-sub">${escapeHtml(wizState.subrace || wizState.race)} &bull; Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}</div>
+          ${showSub ? `<div class="wiz-sum-arch">${escapeHtml(activeSub)}</div>` : ""}
+        </div>
+      </div>
+
+      <div class="wiz-sum-vitals">
+        <div class="wiz-sum-vital"><span>HP</span><strong>${hp.total}</strong></div>
+        <div class="wiz-sum-vital"><span>AC</span><strong>${acInfo.ac}</strong></div>
+        <div class="wiz-sum-vital"><span>Speed</span><strong>${raceMeta.speed} ft</strong></div>
+        <div class="wiz-sum-vital"><span>Prof</span><strong>${formatSigned(prof)}</strong></div>
+      </div>
+
+      <div class="wiz-sum-stats-grid">
+        ${WIZARD_STAT_KEYS.map((k) => `
+          <div class="wiz-sum-stat">
+            <span class="wiz-sum-stat-lbl">${WIZARD_STAT_LABELS[k]}</span>
+            <strong>${final[k]}</strong>
+            <small>${formatSigned(mods[k])}</small>
+          </div>
+        `).join("")}
+      </div>
+
+      <div class="wiz-sum-meta-list">
+        <div><span>Background</span><strong>${escapeHtml(wizState.background)}</strong></div>
+        <div><span>Alignment</span><strong>${escapeHtml(wizState.alignment)}</strong></div>
+        <div><span>Skills</span><strong>${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</strong></div>
+        <div><span>Hit Die</span><strong>${wizState.level}d${hp.hd}</strong></div>
+        ${caster.role !== "none" ? `<div><span>Spell DC / Atk</span><strong>DC ${caster.spellDc} / ${formatSigned(caster.spellAtk)}</strong></div>` : ""}
+        ${caster.role !== "none" ? `<div><span>Spells Picked</span><strong>${wizState.selectedSpells.length}</strong></div>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function buildWizardStepHtml(stepIdx) {
+  switch (stepIdx) {
+    case 0: return buildWizStep1Concept();
+    case 1: return buildWizStep2Race();
+    case 2: return buildWizStep3ClassHp();
+    case 3: return buildWizStep4Abilities();
+    case 4: return buildWizStep5BackgroundSkills();
+    case 5: return buildWizStep6Spellcasting();
+    case 6: return buildWizStep7EquipmentAc();
+    case 7: return buildWizStep8Review();
+    default: return "";
+  }
+}
+
+function buildWizStep1Concept() {
+  const lvl = wizState.level;
+  const prof = getProfBonus(lvl);
+  const xpSeed = WIZARD_XP_THRESHOLDS[Math.min(19, Math.max(0, lvl - 1))];
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">1. Identity, Level &amp; Portrait</h4>
+      <p class="wiz-section-desc">Give your adventurer a name, starting level, advancement rule, and portrait. All derived stats update automatically.</p>
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Character Name</span>
+          <input type="text" id="wizCharName" class="wiz-input" value="${escapeHtml(wizState.charName)}" placeholder="e.g., Lyra Dawnstrider" />
+        </label>
+        <label class="wiz-field">
+          <span>Player Name (Optional)</span>
+          <input type="text" id="wizPlayerName" class="wiz-input" value="${escapeHtml(wizState.playerName)}" placeholder="Your name" />
+        </label>
+      </div>
+
+      <div class="wiz-grid-3">
+        <label class="wiz-field">
+          <span>Starting Level (1–20)</span>
+          <div class="wiz-level-picker">
+            <input type="range" id="wizLevelRange" min="1" max="20" value="${lvl}" />
+            <input type="number" id="wizLevelNum" class="wiz-input wiz-num-sm" min="1" max="20" value="${lvl}" />
+          </div>
+          <small class="wiz-hint">Proficiency Bonus: <strong>${formatSigned(prof)}</strong> &bull; Hit Dice: <strong>${lvl}</strong></small>
+        </label>
+
+        <label class="wiz-field">
+          <span>Advancement Type</span>
+          <select id="wizAdvancement" class="wiz-select">
+            <option value="xp" ${wizState.advancement === "xp" ? "selected" : ""}>Experience Points (${xpSeed.toLocaleString()} XP)</option>
+            <option value="milestone" ${wizState.advancement === "milestone" ? "selected" : ""}>Milestone Leveling</option>
+          </select>
+        </label>
+
+        <label class="wiz-field">
+          <span>Alignment</span>
+          <select id="wizAlignment" class="wiz-select">
+            ${WIZARD_ALIGNMENTS.map((al) => `<option value="${escapeHtml(al)}" ${wizState.alignment === al ? "selected" : ""}>${escapeHtml(al)}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+
+      <div class="wiz-portrait-box">
+        <div class="wiz-portrait-head">
+          <span>Character Portrait (Optional)</span>
+          <div class="wiz-portrait-actions">
+            <label class="btn btn-outline btn-xs wiz-upload-lbl">
+              Upload Image
+              <input type="file" id="wizAvatarUpload" accept="image/*" hidden />
+            </label>
+            ${wizState.avatarDataUrl ? `<button type="button" class="btn btn-ghost btn-xs" id="wizClearAvatarBtn">Clear</button>` : ""}
+          </div>
+        </div>
+        <div class="wiz-preset-grid">
+          ${WIZARD_PORTRAIT_PRESETS.map((p) => {
+            const dataUri = "data:image/svg+xml;utf8," + encodeURIComponent(p.svg);
+            const active = wizState.avatarPresetId === p.id;
+            return `
+              <button type="button" class="wiz-preset-btn ${active ? "active" : ""}" data-wiz-preset="${p.id}" title="${escapeHtml(p.label)}">
+                <img src="${dataUri}" alt="${escapeHtml(p.label)}" />
+                <span>${escapeHtml(p.label)}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildWizStep2Race() {
+  const catalogEntry = DND_RACES_CATALOG.find((r) => r.race === wizState.race) || DND_RACES_CATALOG[0];
+  const subraces = catalogEntry.subraces || [wizState.race];
+  const meta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const asiWarning = (wizState.asiMode === "flex21" && wizState.asiPlus2 === wizState.asiPlus1A)
+    || (wizState.asiMode === "flex111" && new Set([wizState.asiPlus2, wizState.asiPlus1A, wizState.asiPlus1B]).size < 3);
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">2. Species / Race &amp; Flexible Ability Bonuses</h4>
+      <p class="wiz-section-desc">Choose your species and subrace to automatically seed Speed, Size, Darkvision, Languages, Proficiencies, and Racial Traits.</p>
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Species / Race</span>
+          <select id="wizRaceSelect" class="wiz-select">
+            ${DND_RACES_CATALOG.map((r) => `<option value="${escapeHtml(r.race)}" ${wizState.race === r.race ? "selected" : ""}>${escapeHtml(r.race)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="wiz-field">
+          <span>Subrace / Lineage</span>
+          <select id="wizSubraceSelect" class="wiz-select">
+            ${subraces.map((sr) => `<option value="${escapeHtml(sr)}" ${wizState.subrace === sr ? "selected" : ""}>${escapeHtml(sr)}</option>`).join("")}
+          </select>
+        </label>
+      </div>
+
+      <div class="wiz-info-banner">
+        <div><span>Size</span><strong>${escapeHtml(meta.size)}</strong></div>
+        <div><span>Base Speed</span><strong>${meta.speed} ft.</strong></div>
+        <div><span>Senses</span><strong>${escapeHtml(meta.senses || "Normal Vision")}</strong></div>
+        <div><span>Languages</span><strong>${escapeHtml(meta.languages.join(", "))}</strong></div>
+      </div>
+
+      <div class="wiz-asi-panel">
+        <div class="wiz-asi-head">
+          <strong>Ability Score Increases (ASI)</strong>
+          <div class="wiz-seg-group">
+            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex21" ? "active" : ""}" data-wiz-asi-mode="flex21">+2 / +1 Flexible</button>
+            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex111" ? "active" : ""}" data-wiz-asi-mode="flex111">+1 / +1 / +1</button>
+            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "classic" ? "active" : ""}" data-wiz-asi-mode="classic">Classic Racial</button>
+          </div>
+        </div>
+
+        ${wizState.asiMode === "flex21" ? `
+          <div class="wiz-grid-2">
+            <label class="wiz-field">
+              <span>+2 Ability Bonus</span>
+              <select id="wizAsiPlus2" class="wiz-select">
+                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus2 === k ? "selected" : ""}>${WIZARD_STAT_LABELS[k]} (+2)</option>`).join("")}
+              </select>
+            </label>
+            <label class="wiz-field">
+              <span>+1 Ability Bonus (Distinct Stat)</span>
+              <select id="wizAsiPlus1A" class="wiz-select">
+                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus1A === k ? "selected" : ""} ${k === wizState.asiPlus2 ? "disabled" : ""}>${WIZARD_STAT_LABELS[k]} (+1)${k === wizState.asiPlus2 ? " — already +2" : ""}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+        ` : wizState.asiMode === "flex111" ? `
+          <div class="wiz-grid-3">
+            <label class="wiz-field">
+              <span>First +1</span>
+              <select id="wizAsiPlus2" class="wiz-select">
+                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus2 === k ? "selected" : ""}>${WIZARD_STAT_LABELS[k]} (+1)</option>`).join("")}
+              </select>
+            </label>
+            <label class="wiz-field">
+              <span>Second +1</span>
+              <select id="wizAsiPlus1A" class="wiz-select">
+                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus1A === k ? "selected" : ""} ${k === wizState.asiPlus2 ? "disabled" : ""}>${WIZARD_STAT_LABELS[k]} (+1)</option>`).join("")}
+              </select>
+            </label>
+            <label class="wiz-field">
+              <span>Third +1</span>
+              <select id="wizAsiPlus1B" class="wiz-select">
+                ${WIZARD_STAT_KEYS.map((k) => `<option value="${k}" ${wizState.asiPlus1B === k ? "selected" : ""} ${k === wizState.asiPlus2 || k === wizState.asiPlus1A ? "disabled" : ""}>${WIZARD_STAT_LABELS[k]} (+1)</option>`).join("")}
+              </select>
+            </label>
+          </div>
+        ` : `
+          <div class="wiz-classic-asi-tags">
+            ${Object.entries(meta.classicAsi || {}).map(([k, v]) => `<span class="wiz-tag">${WIZARD_STAT_LABELS[k]} +${v}</span>`).join("")}
+          </div>
+        `}
+        ${asiWarning ? `<div class="wiz-warn-msg">Choose distinct ability scores so racial bonuses do not stack on the same stat.</div>` : ""}
+      </div>
+
+      <div class="wiz-traits-preview">
+        <h5>Racial Traits Seeded to Sheet (${meta.traits.length})</h5>
+        <div class="wiz-trait-chips">
+          ${meta.traits.map((t) => `<div class="wiz-trait-item"><strong>${escapeHtml(t.name)}</strong><p>${escapeHtml(t.desc)}</p></div>`).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildWizStep3ClassHp() {
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const { mods } = wizGetFinalAbilities();
+  const hp = wizComputeHp();
+  const lvl = wizState.level;
+  const subUnlocked = lvl >= (clsMeta.subclassLevel || 3);
+  const res = typeof clsMeta.resource === "function" ? clsMeta.resource(lvl, mods) : { name: "", max: 0 };
+  const unlockedFeatures = (clsMeta.features || []).filter((f) => f.lvl <= lvl);
+
+  let perLevelRollsHtml = "";
+  if (wizState.hpMethod === "rolled" && lvl > 1) {
+    const items = [];
+    for (let l = 2; l <= lvl; l++) {
+      const val = wizState.rolledHpPerLevel[l] || hp.avgPerLvl;
+      items.push(`
+        <div class="wiz-hp-lvl-chip">
+          <span>Lvl ${l}</span>
+          <input type="number" class="wiz-hp-roll-input" data-hp-lvl="${l}" min="1" max="${hp.hd}" value="${val}" />
+          <button type="button" class="btn btn-ghost btn-xs" data-roll-hp-lvl="${l}" title="Roll 1d${hp.hd}">&#127922;</button>
+        </div>
+      `);
+    }
+    perLevelRollsHtml = `
+      <div class="wiz-hp-rolls-wrap">
+        <div class="wiz-hp-rolls-head">
+          <span>Rolled Hit Dice (Levels 2–${lvl}, 1d${hp.hd} each + ${formatSigned(hp.conMod)} CON)</span>
+          <button type="button" class="btn btn-outline btn-xs" id="wizRollAllHpBtn">Roll All Levels</button>
+        </div>
+        <div class="wiz-hp-rolls-grid">${items.join("")}</div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">3. Class, Subclass &amp; Hit Points</h4>
+      <p class="wiz-section-desc">Select your class and archetype to auto-configure Hit Die, Saving Throws, Class Resources, Features, and Starting HP.</p>
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Class</span>
+          <select id="wizClassSelect" class="wiz-select">
+            ${DND_CLASSES.map((c) => `<option value="${escapeHtml(c)}" ${wizState.charClass === c ? "selected" : ""}>${escapeHtml(c)} (d${DND_CLASS_DEFAULTS[c]?.hitDie || 8})</option>`).join("")}
+          </select>
+        </label>
+
+        <label class="wiz-field">
+          <span>Subclass / Archetype ${subUnlocked ? "" : `(Unlocks at Lvl ${clsMeta.subclassLevel})`}</span>
+          <select id="wizSubclassSelect" class="wiz-select" ${subUnlocked ? "" : "disabled"}>
+            ${(clsMeta.subclasses || []).map((sc) => `<option value="${escapeHtml(sc)}" ${wizState.subclass === sc ? "selected" : ""}>${escapeHtml(sc)}</option>`).join("")}
+            <option value="__custom__" ${wizState.subclass === "__custom__" ? "selected" : ""}>Custom Subclass...</option>
+          </select>
+        </label>
+      </div>
+
+      ${subUnlocked && wizState.subclass === "__custom__" ? `
+        <label class="wiz-field">
+          <span>Custom Subclass Name</span>
+          <input type="text" id="wizCustomSubclassInput" class="wiz-input" value="${escapeHtml(wizState.customSubclass)}" placeholder="Enter custom archetype..." />
+        </label>
+      ` : ""}
+
+      <div class="wiz-info-banner">
+        <div><span>Hit Die</span><strong>d${hp.hd}</strong></div>
+        <div><span>Saving Throws</span><strong>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</strong></div>
+        <div><span>Class Counter</span><strong>${res.name ? `${escapeHtml(res.name)} (${res.max})` : "None"}</strong></div>
+        <div><span>Armor Profs</span><strong>${escapeHtml(clsMeta.armorProfs.join(", ") || "None")}</strong></div>
+      </div>
+
+      <div class="wiz-hp-panel">
+        <div class="wiz-hp-head">
+          <div>
+            <strong>Hit Point Calculator</strong>
+            <div class="wiz-hint">Level 1: Max d${hp.hd} (${hp.hd}) ${formatSigned(hp.conMod)} CON${hp.extraPerLvl ? ` +${hp.extraPerLvl} Bonus` : ""} &bull; Levels 2+: ${wizState.hpMethod === "fixed" ? `Fixed Avg (${hp.avgPerLvl})` : "Rolled"} ${formatSigned(hp.conMod)} CON</div>
+          </div>
+          <div class="wiz-hp-total-badge">
+            <span>Starting Max HP</span>
+            <strong>${hp.total}</strong>
+          </div>
+        </div>
+        <div class="wiz-seg-group">
+          <button type="button" class="wiz-seg-btn ${wizState.hpMethod === "fixed" ? "active" : ""}" data-wiz-hp-method="fixed">Fixed Average</button>
+          <button type="button" class="wiz-seg-btn ${wizState.hpMethod === "rolled" ? "active" : ""}" data-wiz-hp-method="rolled">Rolled HP</button>
+        </div>
+        ${perLevelRollsHtml}
+      </div>
+
+      <div class="wiz-traits-preview">
+        <h5>Class Features Unlocked through Level ${lvl} (${unlockedFeatures.length})</h5>
+        <div class="wiz-trait-chips">
+          ${unlockedFeatures.map((f) => `<div class="wiz-trait-item"><strong>Lvl ${f.lvl}: ${escapeHtml(f.name)}</strong><p>${escapeHtml(f.desc)}</p></div>`).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildWizStep4Abilities() {
+  const { base, racial, final, mods } = wizGetFinalAbilities();
+  const pbSpent = WIZARD_STAT_KEYS.reduce((sum, k) => sum + (WIZARD_POINT_BUY_COSTS[wizState.pointBuy[k]] ?? 0), 0);
+  const pbRemaining = 27 - pbSpent;
+
+  // Count duplicate standard array values
+  const stdCounts = {};
+  if (wizState.abilityMethod === "standard") {
+    WIZARD_STAT_KEYS.forEach((k) => {
+      const v = wizState.standardAssign[k];
+      stdCounts[v] = (stdCounts[v] || 0) + 1;
+    });
+  }
+  const hasStdDupes = Object.values(stdCounts).some((c) => c > 1);
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">4. Ability Scores</h4>
+      <p class="wiz-section-desc">Choose Standard Array, 27-Point Buy, or 4d6 Drop Lowest. Racial bonuses from Step 2 are applied live below.</p>
+
+      <div class="wiz-method-bar">
+        <div class="wiz-seg-group">
+          <button type="button" class="wiz-seg-btn ${wizState.abilityMethod === "standard" ? "active" : ""}" data-wiz-ab-method="standard">Standard Array</button>
+          <button type="button" class="wiz-seg-btn ${wizState.abilityMethod === "pointbuy" ? "active" : ""}" data-wiz-ab-method="pointbuy">27-Point Buy</button>
+          <button type="button" class="wiz-seg-btn ${wizState.abilityMethod === "rolled" ? "active" : ""}" data-wiz-ab-method="rolled">4d6 Drop Lowest</button>
+        </div>
+        ${wizState.abilityMethod === "standard" ? `<button type="button" class="btn btn-outline btn-xs" id="wizQuickRecStatsBtn">Auto-Recommend for ${escapeHtml(wizState.charClass)}</button>` : ""}
+        ${wizState.abilityMethod === "pointbuy" ? `<span class="wiz-pb-badge ${pbRemaining < 0 ? "over" : ""}">Points Remaining: <strong>${pbRemaining}</strong> / 27</span>` : ""}
+        ${wizState.abilityMethod === "rolled" ? `<button type="button" class="btn btn-primary btn-xs" id="wizRoll4d6AllBtn">&#127922; Roll All 6 (4d6kh3)</button>` : ""}
+      </div>
+
+      ${wizState.abilityMethod === "pointbuy" ? `
+        <div class="wiz-pb-table">
+          <span>Cost Table:</span>
+          ${Object.entries(WIZARD_POINT_BUY_COSTS).map(([score, cost]) => `<span><strong>${score}</strong>=${cost}pt</span>`).join("")}
+        </div>
+      ` : ""}
+
+      ${wizState.abilityMethod === "rolled" ? `
+        <div class="wiz-rolled-pool">
+          ${wizState.rolledPool.map((p, idx) => {
+            const diceHtml = p.dice.map((d, di) => `<span class="wiz-die ${di === p.droppedIdx ? "dropped" : ""}">${d}</span>`).join("");
+            const assignedStat = WIZARD_STAT_KEYS.find((k) => wizState.rolledAssign[k] === p.id);
+            return `
+              <div class="wiz-roll-slot ${assignedStat ? "assigned" : ""}">
+                <div class="wiz-roll-total">${p.total}</div>
+                <div class="wiz-roll-dice">${diceHtml}</div>
+                <div class="wiz-roll-meta">
+                  <span>${assignedStat ? WIZARD_STAT_LABELS[assignedStat] : "Unassigned"}</span>
+                  <button type="button" class="btn btn-ghost btn-xs" data-wiz-reroll-idx="${idx}" title="Reroll this slot">&#8635;</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      ` : ""}
+
+      ${hasStdDupes ? `<div class="wiz-warn-msg">Each Standard Array value (15, 14, 13, 12, 10, 8) should be assigned to one unique ability score.</div>` : ""}
+      ${wizState.abilityMethod === "pointbuy" && pbRemaining < 0 ? `<div class="wiz-warn-msg">You have exceeded the 27-point budget by ${Math.abs(pbRemaining)} point(s).</div>` : ""}
+
+      <div class="wiz-abilities-grid">
+        ${WIZARD_STAT_KEYS.map((k) => {
+          let controlHtml = "";
+          if (wizState.abilityMethod === "standard") {
+            controlHtml = `
+              <select class="wiz-select wiz-std-select" data-wiz-std-stat="${k}">
+                ${WIZARD_STANDARD_ARRAY.map((v) => `<option value="${v}" ${base[k] === v ? "selected" : ""}>${v}</option>`).join("")}
+              </select>
+            `;
+          } else if (wizState.abilityMethod === "pointbuy") {
+            controlHtml = `
+              <div class="wiz-pb-stepper">
+                <button type="button" class="wiz-step-mini" data-wiz-pb-stat="${k}" data-delta="-1" ${base[k] <= 8 ? "disabled" : ""}>-</button>
+                <strong>${base[k]}</strong>
+                <button type="button" class="wiz-step-mini" data-wiz-pb-stat="${k}" data-delta="1" ${base[k] >= 15 ? "disabled" : ""}>+</button>
+              </div>
+            `;
+          } else {
+            controlHtml = `
+              <select class="wiz-select wiz-roll-assign-select" data-wiz-roll-stat="${k}">
+                <option value="">-- Pick --</option>
+                ${wizState.rolledPool.map((p, idx) => `<option value="${p.id}" ${wizState.rolledAssign[k] === p.id ? "selected" : ""}>#${idx + 1}: ${p.total}</option>`).join("")}
+              </select>
+            `;
+          }
+          return `
+            <div class="wiz-ability-card">
+              <div class="wiz-ab-name">${WIZARD_STAT_LABELS[k]}</div>
+              ${controlHtml}
+              <div class="wiz-ab-math">
+                <span>Base ${base[k]}</span>
+                <span class="wiz-ab-racial">+ ${racial[k]} Race</span>
+              </div>
+              <div class="wiz-ab-final">
+                <strong>${final[k]}</strong>
+                <span class="wiz-ab-mod">${formatSigned(mods[k])}</span>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function buildWizStep5BackgroundSkills() {
+  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const skillInfo = wizGetSkillBreakdown();
+  const { mods } = wizGetFinalAbilities();
+  const prof = getProfBonus(wizState.level);
+  const remainingPicks = Math.max(0, skillInfo.totalPicksAllowed - skillInfo.validPicked.length);
+  const remainingExp = Math.max(0, skillInfo.expertiseAllowed - skillInfo.validExpertise.length);
+
+  const calcSkillBonus = (sk) => {
+    let total = mods[sk.stat] || 0;
+    if (skillInfo.allProficient.has(sk.key)) total += prof;
+    if (skillInfo.validExpertise.includes(sk.key)) total += prof;
+    if (!skillInfo.allProficient.has(sk.key) && wizState.charClass === "Bard" && wizState.level >= 2) {
+      total += Math.floor(prof / 2);
+    }
+    return total;
+  };
+
+  const passPerc = 10 + calcSkillBonus(WIZARD_SKILLS.find((s) => s.key === "perc"));
+  const passInv = 10 + calcSkillBonus(WIZARD_SKILLS.find((s) => s.key === "inv"));
+  const passIns = 10 + calcSkillBonus(WIZARD_SKILLS.find((s) => s.key === "ins"));
+
+  const allLangs = Array.from(new Set([...(raceMeta.languages || []), ...(bgMeta.languages || [])]));
+  const allTools = Array.from(new Set([...(clsMeta.toolProfs || []), ...(bgMeta.tools || []), ...(raceMeta.profs || [])]));
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">5. Background, Skills, Expertise &amp; Languages</h4>
+      <p class="wiz-section-desc">Choose your background and allocate remaining class skill proficiencies. Granted skills are locked and highlighted.</p>
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Background</span>
+          <select id="wizBgSelect" class="wiz-select">
+            ${Object.keys(WIZARD_BACKGROUNDS).map((bg) => `<option value="${escapeHtml(bg)}" ${wizState.background === bg ? "selected" : ""}>${escapeHtml(bg)}</option>`).join("")}
+          </select>
+        </label>
+        <div class="wiz-bg-feature-box">
+          <strong>Feature: ${escapeHtml(bgMeta.feature.name)}</strong>
+          <p>${escapeHtml(bgMeta.feature.desc)}</p>
+        </div>
+      </div>
+
+      <div class="wiz-skill-counters">
+        <span class="wiz-counter-pill ${remainingPicks === 0 ? "ok" : "pending"}">
+          Class / Bonus Skill Picks: <strong>${skillInfo.validPicked.length} / ${skillInfo.totalPicksAllowed}</strong>
+          ${remainingPicks > 0 ? `(${remainingPicks} left)` : "(Complete)"}
+        </span>
+        ${skillInfo.expertiseAllowed > 0 ? `
+          <span class="wiz-counter-pill ${remainingExp === 0 ? "ok" : "pending"}">
+            Expertise Picks: <strong>${skillInfo.validExpertise.length} / ${skillInfo.expertiseAllowed}</strong>
+          </span>
+        ` : ""}
+        <div class="wiz-passives-strip">
+          <span>Passive Perc: <strong>${passPerc}</strong></span>
+          <span>Inv: <strong>${passInv}</strong></span>
+          <span>Ins: <strong>${passIns}</strong></span>
+        </div>
+      </div>
+
+      <div class="wiz-skills-grid">
+        ${WIZARD_SKILLS.map((sk) => {
+          const fromRace = skillInfo.fixedRace.has(sk.key);
+          const fromBg = skillInfo.fixedBg.has(sk.key);
+          const isFixed = fromRace || fromBg;
+          const isPicked = skillInfo.validPicked.includes(sk.key);
+          const isProf = isFixed || isPicked;
+          const isExp = skillInfo.validExpertise.includes(sk.key);
+          const isClassChoice = skillInfo.classChoices.has(sk.key) || (wizGetRaceMeta(wizState.race, wizState.subrace).bonusSkillPicks > 0);
+          const bonus = calcSkillBonus(sk);
+          const disablePick = !isPicked && (isFixed || remainingPicks <= 0 || !isClassChoice);
+          return `
+            <div class="wiz-skill-row ${isProf ? "proficient" : ""} ${!isClassChoice && !isFixed ? "non-class" : ""}">
+              <label class="wiz-skill-main">
+                <input type="checkbox" class="wiz-skill-cb" data-wiz-skill="${sk.key}" ${isProf ? "checked" : ""} ${isFixed || disablePick ? "disabled" : ""} />
+                <span class="wiz-skill-name">${escapeHtml(sk.label)}</span>
+                <small class="wiz-skill-stat">(${WIZARD_STAT_LABELS[sk.stat]})</small>
+                ${fromRace ? `<span class="wiz-src-tag race">Race</span>` : ""}
+                ${fromBg ? `<span class="wiz-src-tag bg">BG</span>` : ""}
+              </label>
+              <div class="wiz-skill-right">
+                ${skillInfo.expertiseAllowed > 0 && isProf ? `
+                  <label class="wiz-exp-toggle" title="Grant Expertise (2x Proficiency)">
+                    <input type="checkbox" class="wiz-exp-cb" data-wiz-exp="${sk.key}" ${isExp ? "checked" : ""} ${!isExp && remainingExp <= 0 ? "disabled" : ""} />
+                    <span>Exp</span>
+                  </label>
+                ` : ""}
+                <strong class="wiz-skill-bonus">${formatSigned(bonus)}</strong>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      <div class="wiz-grid-2 wiz-profs-footer">
+        <div class="wiz-info-mini">
+          <strong>Languages:</strong> ${escapeHtml(allLangs.join(", "))}
+          <br />
+          <strong>Tools / Weapon / Armor:</strong> ${escapeHtml(allTools.join(", ") || "Standard Class Proficiencies")}
+        </div>
+        <label class="wiz-field">
+          <span>Extra Languages or Tool Notes (Optional)</span>
+          <input type="text" id="wizExtraLanguages" class="wiz-input" value="${escapeHtml(wizState.extraLanguages)}" placeholder="e.g., Celestial, Sylvan, Alchemist's Supplies" />
+        </label>
+      </div>
+    </div>
+  `;
+}
+
+function buildWizStep6Spellcasting() {
+  const prof = wizGetEffectiveCasterProfile();
+  const isCaster = prof.role !== "none";
+  const allSpells = isCaster ? wizGetAllAvailableSpells() : [];
+  const q = (wizState.spellSearch || "").toLowerCase().trim();
+  const clsLower = (wizState.charClass || "").toLowerCase();
+
+  const selectedSet = new Set(wizState.selectedSpells || []);
+  const selectedCantrips = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum === 0).length;
+  const selectedLeveled = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum > 0).length;
+
+  const filteredSpells = allSpells.filter((s) => {
+    if (s._lvlNum > Math.max(1, prof.maxSpellLevel)) return false;
+    if (wizState.spellFilterClassOnly) {
+      const tag = String(s.classesTag || s.classes || "").toLowerCase();
+      if (tag && !tag.includes(clsLower)) return false;
+    }
+    if (wizState.spellFilterLevel === "cantrip" && s._lvlNum !== 0) return false;
+    if (wizState.spellFilterLevel !== "all" && wizState.spellFilterLevel !== "cantrip" && String(s._lvlNum) !== wizState.spellFilterLevel) return false;
+    if (q && !(s.name || "").toLowerCase().includes(q) && !(s.schoolTag || "").toLowerCase().includes(q)) return false;
+    return true;
+  }).slice(0, 60);
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">6. Spellcasting &amp; Grimoire</h4>
+      <p class="wiz-section-desc">Automatically detects caster progression for your class &amp; subclass. Override if using a homebrew or feat-based caster.</p>
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Spellcasting Progression</span>
+          <select id="wizCasterOverride" class="wiz-select">
+            <option value="auto" ${wizState.casterOverride === "auto" ? "selected" : ""}>Auto-Detect (${escapeHtml(prof.autoRole.toUpperCase())})</option>
+            <option value="full" ${wizState.casterOverride === "full" ? "selected" : ""}>Full Caster</option>
+            <option value="half" ${wizState.casterOverride === "half" ? "selected" : ""}>Half Caster (Paladin / Ranger)</option>
+            <option value="half_ceil" ${wizState.casterOverride === "half_ceil" ? "selected" : ""}>Half Caster Rounded Up (Artificer)</option>
+            <option value="third" ${wizState.casterOverride === "third" ? "selected" : ""}>Third Caster (EK / AT)</option>
+            <option value="pact" ${wizState.casterOverride === "pact" ? "selected" : ""}>Pact Magic (Warlock)</option>
+            <option value="none" ${wizState.casterOverride === "none" ? "selected" : ""}>Non-Caster</option>
+          </select>
+        </label>
+
+        ${isCaster ? `
+          <label class="wiz-field">
+            <span>Spellcasting Ability</span>
+            <select id="wizSpellAbilityOverride" class="wiz-select">
+              <option value="" ${!wizState.spellAbilityOverride ? "selected" : ""}>Class Default (${escapeHtml(prof.spellAbility || "INT")})</option>
+              <option value="INT" ${wizState.spellAbilityOverride === "INT" ? "selected" : ""}>Intelligence (INT)</option>
+              <option value="WIS" ${wizState.spellAbilityOverride === "WIS" ? "selected" : ""}>Wisdom (WIS)</option>
+              <option value="CHA" ${wizState.spellAbilityOverride === "CHA" ? "selected" : ""}>Charisma (CHA)</option>
+            </select>
+          </label>
+        ` : `<div class="wiz-noncaster-note"><strong>${escapeHtml(wizState.charClass)}</strong> does not have standard spellcasting at Level ${wizState.level}. You can skip this step or override above.</div>`}
+      </div>
+
+      ${isCaster ? `
+        <div class="wiz-info-banner">
+          <div><span>Spell Save DC</span><strong>${prof.spellDc}</strong></div>
+          <div><span>Spell Attack</span><strong>${formatSigned(prof.spellAtk)}</strong></div>
+          <div><span>Max Spell Level</span><strong>${prof.maxSpellLevel > 0 ? `Level ${prof.maxSpellLevel}` : "Cantrips"}</strong></div>
+          <div><span>${prof.role === "pact" ? "Pact Slots" : "Prepared / Known"}</span><strong>${prof.role === "pact" ? `${prof.pact.slots} × Lvl ${prof.pact.level} (SR)` : (prof.preparedMax > 0 ? `${prof.preparedMax} Prepared` : `${prof.spellsKnownCap} Known`)}</strong></div>
+        </div>
+
+        ${prof.role !== "pact" ? `
+          <div class="wiz-slots-preview">
+            ${prof.slots.map((cnt, i) => cnt > 0 ? `<span class="wiz-slot-chip">Lvl ${i + 1}: <strong>${cnt}</strong></span>` : "").join("") || `<span class="wiz-hint">No leveled spell slots at Level ${wizState.level}.</span>`}
+          </div>
+        ` : ""}
+
+        <div class="wiz-spell-picker-bar">
+          <input type="text" id="wizSpellSearch" class="wiz-input" value="${escapeHtml(wizState.spellSearch)}" placeholder="Search spells (e.g. Fireball, Shield, Cure Wounds)..." />
+          <select id="wizSpellLvlFilter" class="wiz-select wiz-sel-compact">
+            <option value="all" ${wizState.spellFilterLevel === "all" ? "selected" : ""}>All Levels</option>
+            <option value="cantrip" ${wizState.spellFilterLevel === "cantrip" ? "selected" : ""}>Cantrips</option>
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].filter((l) => l <= prof.maxSpellLevel).map((l) => `<option value="${l}" ${wizState.spellFilterLevel === String(l) ? "selected" : ""}>Level ${l}</option>`).join("")}
+          </select>
+          <label class="wiz-inline-cb">
+            <input type="checkbox" id="wizSpellClassOnlyCb" ${wizState.spellFilterClassOnly ? "checked" : ""} />
+            <span>${escapeHtml(wizState.charClass)} list</span>
+          </label>
+          <button type="button" class="btn btn-outline btn-xs" id="wizAutoPickSpellsBtn">Auto-Pick Starters</button>
+        </div>
+
+        <div class="wiz-skill-counters">
+          <span class="wiz-counter-pill">Cantrips Selected: <strong>${selectedCantrips}</strong>${prof.cantripCap ? ` / ${prof.cantripCap}` : ""}</span>
+          <span class="wiz-counter-pill">Leveled Spells Selected: <strong>${selectedLeveled}</strong>${prof.spellsKnownCap ? ` / ${prof.spellsKnownCap}` : ""}</span>
+        </div>
+
+        <div class="wiz-spell-list">
+          ${filteredSpells.length === 0 ? `<div class="wiz-empty-msg">No spells match your filter. Try unchecking "${escapeHtml(wizState.charClass)} list" or clearing search.</div>` : filteredSpells.map((sp) => {
+            const isSel = selectedSet.has(sp.name);
+            return `
+              <label class="wiz-spell-item ${isSel ? "selected" : ""}">
+                <input type="checkbox" class="wiz-spell-cb" data-wiz-spell="${escapeHtml(sp.name)}" ${isSel ? "checked" : ""} />
+                <div class="wiz-spell-info">
+                  <strong>${escapeHtml(sp.name)}</strong>
+                  <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &bull; ${escapeHtml(sp.schoolTag || "")}</span>
+                </div>
+              </label>
+            `;
+          }).join("")}
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function buildWizStep7EquipmentAc() {
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const acInfo = wizComputeAc();
+  const weapons = clsMeta.starterWeapons || [];
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">7. Starting Equipment, Weapons, AC &amp; Currency</h4>
+      <p class="wiz-section-desc">Choose Starting Equipment Packages or Starting Gold by Class, configure your equipped Armor &amp; Shield, and auto-calculate AC.</p>
+
+      <div class="wiz-method-bar">
+        <div class="wiz-seg-group">
+          <button type="button" class="wiz-seg-btn ${wizState.equipMode === "package" ? "active" : ""}" data-wiz-equip-mode="package">Class &amp; Background Package</button>
+          <button type="button" class="wiz-seg-btn ${wizState.equipMode === "gold" ? "active" : ""}" data-wiz-equip-mode="gold">Starting Gold (${clsMeta.goldDice} &times; ${clsMeta.goldMult} gp)</button>
+        </div>
+        <div class="wiz-ac-live-badge">
+          <span>Calculated AC</span>
+          <strong>${acInfo.ac}</strong>
+        </div>
+      </div>
+
+      ${wizState.equipMode === "gold" ? `
+        <div class="wiz-gold-panel">
+          <label class="wiz-field">
+            <span>Starting Gold Pieces (GP)</span>
+            <input type="number" id="wizStartingGoldInput" class="wiz-input wiz-num-md" min="0" value="${wizState.startingGoldGp}" />
+          </label>
+          <div class="wiz-gold-btns">
+            <button type="button" class="btn btn-primary btn-xs" id="wizRollGoldBtn">&#127922; Roll ${escapeHtml(clsMeta.goldDice)} &times; ${clsMeta.goldMult} gp</button>
+            <button type="button" class="btn btn-outline btn-xs" id="wizAvgGoldBtn">Use Average (${clsMeta.goldAvg} gp)</button>
+          </div>
+        </div>
+      ` : `
+        <div class="wiz-grid-2">
+          <label class="wiz-field">
+            <span>Adventuring Pack</span>
+            <select id="wizPackSelect" class="wiz-select">
+              ${Object.keys(WIZARD_PACKS).map((pk) => `<option value="${escapeHtml(pk)}" ${wizState.packName === pk ? "selected" : ""}>${escapeHtml(pk)}</option>`).join("")}
+            </select>
+          </label>
+          <div class="wiz-info-mini">
+            <strong>Background Coin:</strong> ${bgMeta.gp} gp<br />
+            <strong>Background Gear:</strong> ${escapeHtml(bgMeta.gear.join(", "))}
+          </div>
+        </div>
+      `}
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Armor / Unarmored Defense</span>
+          <select id="wizArmorSelect" class="wiz-select">
+            ${WIZARD_ARMOR_CATALOG.map((a) => `<option value="${a.id}" ${wizState.armorId === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`).join("")}
+          </select>
+        </label>
+        <label class="wiz-field wiz-shield-field">
+          <span>Shield</span>
+          <label class="wiz-inline-cb wiz-shield-toggle">
+            <input type="checkbox" id="wizUseShieldCb" ${wizState.useShield ? "checked" : ""} />
+            <span>Equip Shield (+2 AC, 6 lbs)</span>
+          </label>
+          <small class="wiz-hint">Formula: <strong>${escapeHtml(acInfo.note)}</strong></small>
+        </label>
+      </div>
+
+      ${wizState.equipMode === "package" ? `
+        <div class="wiz-traits-preview">
+          <h5>Auto-Bound Starting Weapons (${weapons.length})</h5>
+          <div class="wiz-weapon-preview-list">
+            ${weapons.map((w) => `
+              <div class="wiz-weapon-chip">
+                <strong>${escapeHtml(w.name)}</strong>
+                <span>${escapeHtml(w.dmg)} ${escapeHtml(w.type)} &bull; ${escapeHtml(w.notes || "")}${w.ammoName ? ` &bull; Links Ammo: ${escapeHtml(w.ammoName)} (${w.ammoQty})` : ""}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function buildWizStep8Review() {
+  const { final, mods } = wizGetFinalAbilities();
+  const hp = wizComputeHp();
+  const acInfo = wizComputeAc();
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const caster = wizGetEffectiveCasterProfile();
+  const skillInfo = wizGetSkillBreakdown();
+  const prof = getProfBonus(wizState.level);
+  const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
+
+  return `
+    <div class="wiz-section">
+      <h4 class="wiz-section-title">8. Personality, Backstory &amp; Final Review</h4>
+      <p class="wiz-section-desc">Optionally fill in roleplay details and custom trackers, review every calculated stat, then click <strong>Finish &amp; Create</strong>.</p>
+
+      <div class="wiz-grid-2">
+        <label class="wiz-field">
+          <span>Personality Traits</span>
+          <textarea id="wizPersonalityTraits" class="wiz-textarea" rows="2" placeholder="Quirks, mannerisms, demeanor...">${escapeHtml(wizState.personalityTraits)}</textarea>
+        </label>
+        <label class="wiz-field">
+          <span>Ideals</span>
+          <textarea id="wizIdeals" class="wiz-textarea" rows="2" placeholder="Core beliefs and principles...">${escapeHtml(wizState.ideals)}</textarea>
+        </label>
+        <label class="wiz-field">
+          <span>Bonds</span>
+          <textarea id="wizBonds" class="wiz-textarea" rows="2" placeholder="People, places, or oaths that tie you to the world...">${escapeHtml(wizState.bonds)}</textarea>
+        </label>
+        <label class="wiz-field">
+          <span>Flaws</span>
+          <textarea id="wizFlaws" class="wiz-textarea" rows="2" placeholder="Weaknesses, vices, or fears...">${escapeHtml(wizState.flaws)}</textarea>
+        </label>
+      </div>
+
+      <label class="wiz-field">
+        <span>Backstory &amp; Character Notes</span>
+        <textarea id="wizBackstory" class="wiz-textarea" rows="2" placeholder="Origin story, allies, goals...">${escapeHtml(wizState.backstory)}</textarea>
+      </label>
+
+      <div class="wiz-review-card">
+        <h5>Final Character Summary</h5>
+        <div class="wiz-review-grid">
+          <div><span>Name</span><strong>${escapeHtml(wizState.charName || "Untitled Adventurer")}</strong></div>
+          <div><span>Species</span><strong>${escapeHtml(wizState.subrace || wizState.race)} (${raceMeta.size}, ${raceMeta.speed} ft.)</strong></div>
+          <div><span>Class</span><strong>Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}${wizState.level >= clsMeta.subclassLevel && activeSub ? ` (${escapeHtml(activeSub)})` : ""}</strong></div>
+          <div><span>Background</span><strong>${escapeHtml(wizState.background)} &bull; ${escapeHtml(wizState.alignment)}</strong></div>
+          <div><span>Hit Points</span><strong>${hp.total} HP (${wizState.level}d${hp.hd})</strong></div>
+          <div><span>Armor Class</span><strong>AC ${acInfo.ac} (${escapeHtml(acInfo.note)})</strong></div>
+          <div><span>Initiative / Prof</span><strong>${formatSigned(mods.dex)} / ${formatSigned(prof)}</strong></div>
+          <div><span>Saving Throws</span><strong>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</strong></div>
+          <div><span>Abilities</span><strong>${WIZARD_STAT_KEYS.map((k) => `${WIZARD_STAT_LABELS[k]} ${final[k]}`).join(" · ")}</strong></div>
+          <div><span>Skills</span><strong>${skillInfo.allProficient.size} Proficient${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} Expertise` : ""}</strong></div>
+          ${caster.role !== "none" ? `<div><span>Spellcasting</span><strong>${escapeHtml(caster.spellAbility)} &bull; DC ${caster.spellDc} &bull; ${formatSigned(caster.spellAtk)} &bull; ${wizState.selectedSpells.length} Spells</strong></div>` : ""}
+          <div><span>Starting Wealth</span><strong>${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(WIZARD_BACKGROUNDS[wizState.background]?.gp || 10)} gp + ${escapeHtml(wizState.packName)}`}</strong></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function commitCharacterFromWizard() {
+  if (!wizState) return;
+
+  const { final, mods } = wizGetFinalAbilities();
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const hp = wizComputeHp();
+  const acInfo = wizComputeAc();
+  const caster = wizGetEffectiveCasterProfile();
+  const skillInfo = wizGetSkillBreakdown();
+  const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+  const activeSub = (lvl >= (clsMeta.subclassLevel || 3))
+    ? ((wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "")
+    : "";
+
+  // 1. Initialize a clean fresh character slot
+  resetSheet();
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === "checkbox") el.checked = !!val;
+    else setFieldInputValue(el, val ?? "");
+  };
+
+  // 2. Identity & Core Telemetry
+  const charName = (wizState.charName || "").trim() || "Untitled Adventurer";
+  setVal("charName", charName);
+  setVal("charClass", wizState.charClass);
+  setVal("charSubclass", activeSub);
+  setVal("charRace", wizState.subrace || wizState.race);
+  setVal("charBackground", wizState.background);
+  setVal("charAlignment", wizState.alignment);
+  setVal("charLevel", lvl);
+  setVal("charExp", wizState.advancement === "milestone" ? "Milestone" : String(WIZARD_XP_THRESHOLDS[Math.min(19, lvl - 1)]));
+  setVal("charSpeed", raceMeta.speed);
+  setVal("charSenses", raceMeta.senses || "");
+  setVal("charResistances", raceMeta.resistances || "");
+
+  // Avatar
+  myCharacterAvatar = wizState.avatarDataUrl || "";
+
+  // 3. Class Levels, Hit Dice, HP, AC
+  myClassLevels = [{ className: wizState.charClass, subclass: activeSub, hitDie: hp.hd, level: lvl }];
+  setVal("hitDieSize", String(hp.hd));
+  setVal("hitDiceMax", lvl);
+  setVal("hitDiceCur", lvl);
+  lastSyncedHitDiceLevel = lvl;
+  setVal("maxHp", hp.total);
+  setVal("curHp", hp.total);
+  setVal("ac", acInfo.ac);
+  setVal("armorWornNote", acInfo.note);
+
+  // 4. Ability Scores & Saving Throws
+  WIZARD_STAT_KEYS.forEach((k) => {
+    setVal(`attr_${k}`, final[k]);
+    setVal(`save_${k}`, clsMeta.saves.includes(k));
+  });
+
+  // 5. Skills, Expertise & Jack of All Trades
+  WIZARD_SKILLS.forEach((sk) => {
+    setVal(`cb_${sk.key}_p`, skillInfo.allProficient.has(sk.key));
+    setVal(`cb_${sk.key}_e`, skillInfo.validExpertise.includes(sk.key));
+  });
+  setVal("jackOfAllTradesCb", wizState.charClass === "Bard" && lvl >= 2);
+
+  // 6. Proficiencies & Languages (#otherProfs)
+  const langs = Array.from(new Set([...(raceMeta.languages || []), ...(bgMeta.languages || [])]));
+  if (wizState.extraLanguages.trim()) langs.push(wizState.extraLanguages.trim());
+  const tools = Array.from(new Set([...(clsMeta.toolProfs || []), ...(bgMeta.tools || []), ...(raceMeta.profs || [])]));
+  const otherProfsLines = [
+    `Armor: ${clsMeta.armorProfs.join(", ") || "None"}`,
+    `Weapons: ${clsMeta.weaponProfs.join(", ") || "None"}`,
+    tools.length ? `Tools & Other: ${tools.join(", ")}` : "",
+    `Languages: ${langs.join(", ") || "Common"}`
+  ].filter(Boolean);
+  setVal("otherProfs", otherProfsLines.join("\n"));
+
+  // 7. Class Resource Counter
+  const res = typeof clsMeta.resource === "function" ? clsMeta.resource(lvl, mods) : { name: "", max: 0, restType: "long" };
+  if (res.name && res.max > 0) {
+    setVal("classResourceName", res.name);
+    setVal("classPtsMax", res.max);
+    setVal("classPtsCur", res.max);
+    setVal("classPtsRestType", res.restType || "long");
+  }
+
+  // 8. Traits (Racial + Class + Background Feature)
+  const seededTraits = [];
+  (raceMeta.traits || []).forEach((t) => {
+    seededTraits.push({ name: t.name, type: "Racial Trait", desc: t.desc, maxUses: t.maxUses || 0, curUses: t.maxUses || 0, restType: t.restType || "long" });
+  });
+  (clsMeta.features || []).filter((f) => f.lvl <= lvl).forEach((f) => {
+    seededTraits.push({ name: f.name, type: "Class Feature", desc: f.desc, maxUses: f.maxUses || 0, curUses: f.maxUses || 0, restType: f.restType || "long" });
+  });
+  if (bgMeta.feature) {
+    seededTraits.push({ name: bgMeta.feature.name, type: "Background Feature", desc: bgMeta.feature.desc, maxUses: 0, curUses: 0, restType: "long" });
+  }
+  myCharacterTraits = seededTraits;
+
+  // 9. Spellcasting, Slots & Selected Spells
+  if (caster.role !== "none") {
+    setVal("spellAbility", caster.spellAbility || "INT");
+    setVal("autoCalcSpellStatsCb", true);
+    setVal("spellDc", String(caster.spellDc));
+    setVal("spellAtkBonus", formatSigned(caster.spellAtk));
+    setVal("preparedMax", caster.preparedMax || 0);
+
+    if (caster.role === "pact") {
+      setVal("pactSlotLevel", String(caster.pact.level || 1));
+      setVal("pactSlotsMax", caster.pact.slots || 0);
+      setVal("pactSlotsCur", caster.pact.slots || 0);
+    } else {
+      const slotFields = {};
+      caster.slots.forEach((cnt, idx) => {
+        slotFields[`slot${idx + 1}_max`] = cnt;
+        slotFields[`slot${idx + 1}_cur`] = cnt;
+      });
+      renderSpellSlotGrid(slotFields);
+      caster.slots.forEach((cnt, idx) => {
+        setVal(`slot${idx + 1}_max`, cnt);
+        setVal(`slot${idx + 1}_cur`, cnt);
+      });
+    }
+
+    const allSpells = wizGetAllAvailableSpells();
+    const byName = new Map(allSpells.map((s) => [s.name, s]));
+    myCharacterSpells = (wizState.selectedSpells || []).map((name) => {
+      const sp = byName.get(name);
+      if (!sp) return null;
+      return {
+        name: sp.name,
+        type: sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`),
+        casting_time: sp.casting_time || "1 Action",
+        range: sp.range || "Self",
+        duration: sp.duration || "Instantaneous",
+        desc: Array.isArray(sp.desc) ? sp.desc.join("\n\n") : (sp.desc || ""),
+        prepared: sp._lvlNum > 0
+      };
+    }).filter(Boolean);
+  }
+
+  // 10. Equipment, Weapons, Ammo Counters & Currency
+  const customRes = [];
+  const invItems = [];
+  const weapons = [];
+
+  if (acInfo.armor && acInfo.armor.weight > 0) {
+    invItems.push({ name: acInfo.armor.label.split(" (")[0], qty: 1, weight: acInfo.armor.weight, equipped: true });
+  }
+  if (acInfo.shieldApplies) {
+    invItems.push({ name: "Shield", qty: 1, weight: 6, equipped: true });
+  }
+
+  if (wizState.equipMode === "gold") {
+    setVal("coin_gp", Math.max(0, parseInt(wizState.startingGoldGp, 10) || 0));
+  } else {
+    setVal("coin_gp", bgMeta.gp || 10);
+    (clsMeta.starterWeapons || []).forEach((w) => {
+      weapons.push({
+        name: w.name,
+        ability: w.ability || "str",
+        prof: w.prof !== false,
+        magic: 0,
+        atk: "",
+        dmg: w.dmg || "1d6",
+        type: w.type || "Slashing",
+        notes: w.notes || "",
+        ammoResName: w.ammoName || ""
+      });
+      if (w.weight > 0) invItems.push({ name: w.name, qty: 1, weight: w.weight, equipped: true });
+      if (w.ammoName) {
+        customRes.push({ name: w.ammoName, cur: w.ammoQty || 20, max: w.ammoQty || 20, restType: "manual" });
+        invItems.push({ name: `${w.ammoName} (Quiver/Case)`, qty: w.ammoQty || 20, weight: 0.05, equipped: true });
+      }
+    });
+    (clsMeta.extraGear || []).forEach((g) => invItems.push({ ...g }));
+    (WIZARD_PACKS[wizState.packName] || []).forEach((p) => invItems.push({ ...p, equipped: true }));
+    (bgMeta.gear || []).forEach((g) => invItems.push({ name: g, qty: 1, weight: 1, equipped: false }));
+  }
+
+  if (weapons.length > 0) {
+    while (weapons.length < 2) {
+      weapons.push({ name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" });
+    }
+    myCharacterWeapons = weapons;
+  }
+  myStructuredInventory = invItems;
+  myCustomResources = customRes;
+
+  // 11. Personality, Backstory & Player Name
+  setVal("traits", wizState.personalityTraits || "");
+  setVal("ideals", wizState.ideals || "");
+  setVal("bonds", wizState.bonds || "");
+  setVal("flaws", wizState.flaws || "");
+  setVal("backstory", wizState.backstory || "");
+  if (wizState.playerName.trim()) {
+    setVal("campaignNotes", `Player: ${wizState.playerName.trim()}`);
+  }
+
+  // 12. Render all dynamic sections, recalculate, and persist atomically
+  renderAvatar();
+  renderCustomResources();
+  renderWeapons();
+  renderStructuredInventory();
+  renderMySpells();
+  renderMyTraits();
+  recalculateAll();
+  updateWealthAndEncumbrance();
+  saveSheet(true);
+
+  closeCharWizard();
+  switchMainTab("tab-combat");
+  showStatus(`Created ${charName} (Lvl ${lvl} ${wizState.charClass})!`, { duration: 4000 });
+}
+
+function initCharWizard() {
+  const choiceModal = document.getElementById("newCharChoiceModal");
+  document.getElementById("closeNewCharChoiceModal")?.addEventListener("click", () => closeModal("newCharChoiceModal"));
+  document.getElementById("chooseGuidedWizardBtn")?.addEventListener("click", () => {
+    closeModal("newCharChoiceModal");
+    openCharWizard();
+  });
+  document.getElementById("chooseBlankSheetBtn")?.addEventListener("click", () => {
+    closeModal("newCharChoiceModal");
+    resetSheet();
+  });
+  choiceModal?.addEventListener("click", (e) => {
+    if (e.target === choiceModal) closeModal("newCharChoiceModal");
+  });
+
+  const wizModal = document.getElementById("charWizardModal");
+  if (!wizModal) return;
+
+  document.getElementById("closeCharWizardBtn")?.addEventListener("click", closeCharWizard);
+  wizModal.addEventListener("click", (e) => {
+    if (e.target === wizModal) closeCharWizard();
+  });
+
+  document.getElementById("wizToggleSummaryBtn")?.addEventListener("click", (e) => {
+    const summary = document.getElementById("wizLiveSummary");
+    if (!summary) return;
+    const isOpen = summary.classList.toggle("mobile-open");
+    e.currentTarget.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  document.getElementById("wizPrevBtn")?.addEventListener("click", () => {
+    if (!wizState || wizState.step <= 0) return;
+    wizState.step -= 1;
+    renderCharWizard();
+  });
+
+  document.getElementById("wizNextBtn")?.addEventListener("click", () => {
+    if (!wizState || wizState.step >= WIZARD_STEPS.length - 1) return;
+    wizState.step += 1;
+    wizState.visitedSteps.add(wizState.step);
+    renderCharWizard();
+  });
+
+  document.getElementById("wizSkipBtn")?.addEventListener("click", () => {
+    if (!wizState || wizState.step >= WIZARD_STEPS.length - 1) return;
+    wizState.step += 1;
+    wizState.visitedSteps.add(wizState.step);
+    renderCharWizard();
+  });
+
+  document.getElementById("wizFinishBtn")?.addEventListener("click", commitCharacterFromWizard);
+
+  // Stepper clicks
+  document.getElementById("wizStepper")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-wiz-step]");
+    if (!btn || !wizState) return;
+    const idx = parseInt(btn.dataset.wizStep, 10);
+    if (!Number.isNaN(idx) && idx >= 0 && idx < WIZARD_STEPS.length) {
+      wizState.step = idx;
+      wizState.visitedSteps.add(idx);
+      renderCharWizard();
+    }
+  });
+
+  // Keyboard navigation while wizard is open
+  document.addEventListener("keydown", (e) => {
+    if (!wizModal.classList.contains("open")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeCharWizard();
+    } else if (e.altKey && e.key === "ArrowRight" && wizState.step < WIZARD_STEPS.length - 1) {
+      e.preventDefault();
+      wizState.step += 1;
+      wizState.visitedSteps.add(wizState.step);
+      renderCharWizard();
+    } else if (e.altKey && e.key === "ArrowLeft" && wizState.step > 0) {
+      e.preventDefault();
+      wizState.step -= 1;
+      renderCharWizard();
+    }
+  });
+
+  // Delegated input / change / click handlers inside #wizStage
+  const stage = document.getElementById("wizStage");
+  if (!stage) return;
+
+  stage.addEventListener("input", (e) => {
+    if (!wizState) return;
+    const t = e.target;
+    if (t.id === "wizCharName") { wizState.charName = t.value; renderWizardLiveSummary(); }
+    else if (t.id === "wizPlayerName") { wizState.playerName = t.value; }
+    else if (t.id === "wizLevelRange" || t.id === "wizLevelNum") {
+      wizState.level = Math.min(20, Math.max(1, parseInt(t.value, 10) || 1));
+      const range = document.getElementById("wizLevelRange");
+      const num = document.getElementById("wizLevelNum");
+      if (range && range !== t) range.value = wizState.level;
+      if (num && num !== t) num.value = wizState.level;
+      renderCharWizard();
+    } else if (t.id === "wizCustomSubclassInput") { wizState.customSubclass = t.value; renderWizardLiveSummary(); }
+    else if (t.classList.contains("wiz-hp-roll-input")) {
+      const lvlKey = parseInt(t.dataset.hpLvl, 10);
+      const hd = wizGetClassMeta(wizState.charClass).hitDie || 8;
+      wizState.rolledHpPerLevel[lvlKey] = Math.min(hd, Math.max(1, parseInt(t.value, 10) || 1));
+      renderWizardLiveSummary();
+    } else if (t.id === "wizExtraLanguages") { wizState.extraLanguages = t.value; }
+    else if (t.id === "wizSpellSearch") {
+      wizState.spellSearch = t.value;
+      const pos = t.selectionStart;
+      renderCharWizard();
+      const inp = document.getElementById("wizSpellSearch");
+      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    } else if (t.id === "wizStartingGoldInput") { wizState.startingGoldGp = Math.max(0, parseInt(t.value, 10) || 0); }
+    else if (t.id === "wizPersonalityTraits") { wizState.personalityTraits = t.value; }
+    else if (t.id === "wizIdeals") { wizState.ideals = t.value; }
+    else if (t.id === "wizBonds") { wizState.bonds = t.value; }
+    else if (t.id === "wizFlaws") { wizState.flaws = t.value; }
+    else if (t.id === "wizBackstory") { wizState.backstory = t.value; }
+  });
+
+  stage.addEventListener("change", (e) => {
+    if (!wizState) return;
+    const t = e.target;
+    if (t.id === "wizAdvancement") { wizState.advancement = t.value; }
+    else if (t.id === "wizAlignment") { wizState.alignment = t.value; renderWizardLiveSummary(); }
+    else if (t.id === "wizAvatarUpload" && t.files && t.files[0]) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        wizState.avatarDataUrl = reader.result || "";
+        wizState.avatarPresetId = "";
+        renderCharWizard();
+      };
+      reader.readAsDataURL(t.files[0]);
+    } else if (t.id === "wizRaceSelect") {
+      wizState.race = t.value;
+      const entry = DND_RACES_CATALOG.find((r) => r.race === wizState.race);
+      wizState.subrace = entry?.subraces?.[0] || wizState.race;
+      if (wizState.race === "Tortle") wizState.armorId = "tortle";
+      renderCharWizard();
+    } else if (t.id === "wizSubraceSelect") { wizState.subrace = t.value; renderCharWizard(); }
+    else if (t.id === "wizAsiPlus2") {
+      wizState.asiPlus2 = t.value;
+      if (wizState.asiPlus1A === wizState.asiPlus2) {
+        wizState.asiPlus1A = WIZARD_STAT_KEYS.find((k) => k !== wizState.asiPlus2) || "con";
+      }
+      renderCharWizard();
+    } else if (t.id === "wizAsiPlus1A") { wizState.asiPlus1A = t.value; renderCharWizard(); }
+    else if (t.id === "wizAsiPlus1B") { wizState.asiPlus1B = t.value; renderCharWizard(); }
+    else if (t.id === "wizClassSelect") { wizSyncClassDefaults(t.value); renderCharWizard(); }
+    else if (t.id === "wizSubclassSelect") {
+      wizState.subclass = t.value;
+      if (wizState.charClass === "Sorcerer" && t.value.toLowerCase().includes("draconic")) {
+        wizState.armorId = "draconic";
+      }
+      renderCharWizard();
+    } else if (t.classList.contains("wiz-std-select")) {
+      const stat = t.dataset.wizStdStat;
+      const newVal = parseInt(t.value, 10);
+      const oldVal = wizState.standardAssign[stat];
+      const otherStat = WIZARD_STAT_KEYS.find((k) => k !== stat && wizState.standardAssign[k] === newVal);
+      if (otherStat) wizState.standardAssign[otherStat] = oldVal;
+      wizState.standardAssign[stat] = newVal;
+      renderCharWizard();
+    } else if (t.classList.contains("wiz-roll-assign-select")) {
+      const stat = t.dataset.wizRollStat;
+      const newId = t.value || null;
+      const oldId = wizState.rolledAssign[stat];
+      if (newId) {
+        const otherStat = WIZARD_STAT_KEYS.find((k) => k !== stat && wizState.rolledAssign[k] === newId);
+        if (otherStat) wizState.rolledAssign[otherStat] = oldId;
+      }
+      wizState.rolledAssign[stat] = newId;
+      renderCharWizard();
+    } else if (t.id === "wizBgSelect") {
+      wizState.background = t.value;
+      renderCharWizard();
+    } else if (t.classList.contains("wiz-skill-cb")) {
+      const key = t.dataset.wizSkill;
+      if (t.checked) {
+        if (!wizState.pickedSkills.includes(key)) wizState.pickedSkills.push(key);
+      } else {
+        wizState.pickedSkills = wizState.pickedSkills.filter((k) => k !== key);
+        wizState.pickedExpertise = wizState.pickedExpertise.filter((k) => k !== key);
+      }
+      renderCharWizard();
+    } else if (t.classList.contains("wiz-exp-cb")) {
+      const key = t.dataset.wizExp;
+      if (t.checked) {
+        if (!wizState.pickedExpertise.includes(key)) wizState.pickedExpertise.push(key);
+      } else {
+        wizState.pickedExpertise = wizState.pickedExpertise.filter((k) => k !== key);
+      }
+      renderCharWizard();
+    } else if (t.id === "wizCasterOverride") { wizState.casterOverride = t.value; renderCharWizard(); }
+    else if (t.id === "wizSpellAbilityOverride") { wizState.spellAbilityOverride = t.value; renderCharWizard(); }
+    else if (t.id === "wizSpellLvlFilter") { wizState.spellFilterLevel = t.value; renderCharWizard(); }
+    else if (t.id === "wizSpellClassOnlyCb") { wizState.spellFilterClassOnly = t.checked; renderCharWizard(); }
+    else if (t.classList.contains("wiz-spell-cb")) {
+      const spName = t.dataset.wizSpell;
+      if (t.checked) {
+        if (!wizState.selectedSpells.includes(spName)) wizState.selectedSpells.push(spName);
+      } else {
+        wizState.selectedSpells = wizState.selectedSpells.filter((s) => s !== spName);
+      }
+      renderCharWizard();
+    } else if (t.id === "wizArmorSelect") { wizState.armorId = t.value; renderCharWizard(); }
+    else if (t.id === "wizUseShieldCb") { wizState.useShield = t.checked; renderCharWizard(); }
+    else if (t.id === "wizPackSelect") { wizState.packName = t.value; renderWizardLiveSummary(); }
+  });
+
+  stage.addEventListener("click", (e) => {
+    if (!wizState) return;
+    const presetBtn = e.target.closest("[data-wiz-preset]");
+    if (presetBtn) {
+      const p = WIZARD_PORTRAIT_PRESETS.find((x) => x.id === presetBtn.dataset.wizPreset);
+      if (p) {
+        wizState.avatarPresetId = p.id;
+        wizState.avatarDataUrl = "data:image/svg+xml;utf8," + encodeURIComponent(p.svg);
+        renderCharWizard();
+      }
+      return;
+    }
+    if (e.target.id === "wizClearAvatarBtn") {
+      wizState.avatarDataUrl = "";
+      wizState.avatarPresetId = "";
+      renderCharWizard();
+      return;
+    }
+    const asiBtn = e.target.closest("[data-wiz-asi-mode]");
+    if (asiBtn) { wizState.asiMode = asiBtn.dataset.wizAsiMode; renderCharWizard(); return; }
+
+    const hpMethodBtn = e.target.closest("[data-wiz-hp-method]");
+    if (hpMethodBtn) { wizState.hpMethod = hpMethodBtn.dataset.wizHpMethod; renderCharWizard(); return; }
+
+    const rollHpLvlBtn = e.target.closest("[data-roll-hp-lvl]");
+    if (rollHpLvlBtn) {
+      const l = parseInt(rollHpLvlBtn.dataset.rollHpLvl, 10);
+      const hd = wizGetClassMeta(wizState.charClass).hitDie || 8;
+      wizState.rolledHpPerLevel[l] = Math.floor(Math.random() * hd) + 1;
+      renderCharWizard();
+      return;
+    }
+    if (e.target.id === "wizRollAllHpBtn") {
+      const hd = wizGetClassMeta(wizState.charClass).hitDie || 8;
+      for (let l = 2; l <= wizState.level; l++) {
+        wizState.rolledHpPerLevel[l] = Math.floor(Math.random() * hd) + 1;
+      }
+      renderCharWizard();
+      return;
+    }
+
+    const abMethodBtn = e.target.closest("[data-wiz-ab-method]");
+    if (abMethodBtn) { wizState.abilityMethod = abMethodBtn.dataset.wizAbMethod; renderCharWizard(); return; }
+
+    if (e.target.id === "wizQuickRecStatsBtn") {
+      const rec = wizGetClassMeta(wizState.charClass).recOrder || WIZARD_STAT_KEYS;
+      rec.forEach((stat, idx) => { wizState.standardAssign[stat] = WIZARD_STANDARD_ARRAY[idx]; });
+      renderCharWizard();
+      return;
+    }
+
+    const pbBtn = e.target.closest("[data-wiz-pb-stat]");
+    if (pbBtn) {
+      const stat = pbBtn.dataset.wizPbStat;
+      const delta = parseInt(pbBtn.dataset.delta, 10);
+      const next = Math.min(15, Math.max(8, (wizState.pointBuy[stat] || 8) + delta));
+      wizState.pointBuy[stat] = next;
+      renderCharWizard();
+      return;
+    }
+
+    if (e.target.id === "wizRoll4d6AllBtn") { wizRoll4d6DropLowestPool(); renderCharWizard(); return; }
+
+    const rerollBtn = e.target.closest("[data-wiz-reroll-idx]");
+    if (rerollBtn) {
+      const idx = parseInt(rerollBtn.dataset.wizRerollIdx, 10);
+      if (wizState.rolledPool[idx]) {
+        const dice = [1, 2, 3, 4].map(() => Math.floor(Math.random() * 6) + 1);
+        let minIdx = 0;
+        for (let j = 1; j < 4; j++) if (dice[j] < dice[minIdx]) minIdx = j;
+        wizState.rolledPool[idx].dice = dice;
+        wizState.rolledPool[idx].droppedIdx = minIdx;
+        wizState.rolledPool[idx].total = dice.reduce((a, b) => a + b, 0) - dice[minIdx];
+        renderCharWizard();
+      }
+      return;
+    }
+
+    if (e.target.id === "wizAutoPickSpellsBtn") { wizAutoPickStarterSpells(); renderCharWizard(); return; }
+
+    const equipModeBtn = e.target.closest("[data-wiz-equip-mode]");
+    if (equipModeBtn) { wizState.equipMode = equipModeBtn.dataset.wizEquipMode; renderCharWizard(); return; }
+
+    if (e.target.id === "wizRollGoldBtn") {
+      const meta = wizGetClassMeta(wizState.charClass);
+      const m = (meta.goldDice || "4d4").match(/(\d+)d(\d+)/);
+      const cnt = m ? parseInt(m[1], 10) : 4;
+      const sides = m ? parseInt(m[2], 10) : 4;
+      let sum = 0;
+      for (let i = 0; i < cnt; i++) sum += Math.floor(Math.random() * sides) + 1;
+      wizState.startingGoldGp = sum * (meta.goldMult || 10);
+      renderCharWizard();
+      return;
+    }
+    if (e.target.id === "wizAvgGoldBtn") {
+      wizState.startingGoldGp = wizGetClassMeta(wizState.charClass).goldAvg || 100;
+      renderCharWizard();
+      return;
+    }
+  });
+}
+
 loadSheet();
 loadAllSpells();
 loadAllTraits();
+initCharWizard();
 initPWAAndNetworkStatus();
 initFloatingPartyChatDragAndResize();
 initAdminPanel();
