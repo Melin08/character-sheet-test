@@ -472,9 +472,7 @@ const BUILTIN_TRAITS = [
   { name: "Sharpshooter", type: "Feat", desc: "Attacking at long range doesn't impose disadvantage. Before making an attack with a ranged weapon, you can take a -5 penalty to hit for +10 damage." }
 ];
 
-/* ==========================================================================
-   UTILITIES, OS DETECTION & HELPERS
-   ========================================================================== */
+/* UTILITIES, OS DETECTION & HELPERS */
 
 function detectOSAndSetShortcut() {
   const kbdEl = document.getElementById("quickActionShortcutKbd");
@@ -1185,9 +1183,7 @@ function applyTheme(themeName) {
   updateCustomThemeUI(validTheme);
 }
 
-/* ==========================================================================
-   CORE CALCULATIONS & HUD UPDATES
-   ========================================================================== */
+/* CORE CALCULATIONS & HUD UPDATES */
 
 function updateXpBar() {
   const xpInput = document.getElementById("charExp");
@@ -1279,10 +1275,7 @@ function updateConcentrationBanner() {
   });
 }
 
-/* ==========================================================================
-   CONDITION & EXHAUSTION EFFECTS ENGINE
-   Centralized rules maps drive the sheet UI, derived stats, and dice defaults.
-   ========================================================================== */
+/* CONDITION & EXHAUSTION EFFECTS ENGINE — Centralized rules maps drive the sheet UI, derived stats, and dice defaults. */
 
 const CONDITION_EFFECTS = {
   blinded: {
@@ -2340,9 +2333,7 @@ function recalculateAll() {
   filterSkillsMatrix();
 }
 
-/* ==========================================================================
-   DYNAMIC SECTION RENDERERS
-   ========================================================================== */
+/* DYNAMIC SECTION RENDERERS */
 
 function getWeaponAmmoOptionsHtml(selectedAmmo = "") {
   const names = (Array.isArray(myCustomResources) ? myCustomResources : [])
@@ -3254,9 +3245,7 @@ function renderAvatar() {
   }
 }
 
-/* ==========================================================================
-   DICE ENGINE (ADVANTAGE / DISADVANTAGE, CRITS & LIVE PARTY BROADCAST)
-   ========================================================================== */
+/* DICE ENGINE (ADVANTAGE / DISADVANTAGE, CRITS & LIVE PARTY BROADCAST) */
 
 let sharedAudioCtx = null;
 
@@ -3561,7 +3550,7 @@ function addDiceHistory(desc, total, meta = {}) {
   const autoShare = document.getElementById("autoShareRollsCb")?.checked || localStorage.getItem(AUTO_SHARE_ROLLS_KEY) === "true";
   const chatRoom = typeof getActiveChatRoomCode === "function" ? getActiveChatRoomCode() : "";
   if (autoShare && chatRoom && !meta.skipAutoShare && typeof sendPartyChatMessage === "function") {
-    sendPartyChatMessage(`🎲 rolled ${desc} → **${total}**`, "roll").catch(() => {});
+    sendPartyChatMessage(`rolled ${desc} → **${total}**`, "roll").catch(() => {});
   }
 }
 
@@ -3605,9 +3594,7 @@ function renderBlurredPills() {
   });
 }
 
-/* ==========================================================================
-   ROSTER, LOCALSTORAGE & FIREBASE CLOUD SYNC
-   ========================================================================== */
+/* ROSTER, LOCALSTORAGE & FIREBASE CLOUD SYNC */
 
 function getRoster() {
   try {
@@ -4603,9 +4590,7 @@ if (auth) {
   });
 }
 
-/* ==========================================================================
-   API FETCH CACHE & COMPENDIUM LOADERS
-   ========================================================================== */
+/* API FETCH CACHE & COMPENDIUM LOADERS */
 
 async function fetchAPI(url) {
   if (apiCache[url]) return apiCache[url];
@@ -4776,9 +4761,7 @@ function filterAndRenderTraits(query = "") {
   }).join("");
 }
 
-/* ==========================================================================
-   QUICK SEARCH SYSTEM (CTRL+K / CMD+K)
-   ========================================================================== */
+/* QUICK SEARCH SYSTEM (CTRL+K / CMD+K) */
 
 let currentQuickSearchResults = [];
 let quickSearchSelectedIndex = 0;
@@ -5516,9 +5499,7 @@ function renderCommandPaletteResults(query = "") {
   `).join("");
 }
 
-/* ==========================================================================
-   PARTY & DM DASHBOARD (WITH ROOM CREATOR LOCK & PLAYER PRIVACY)
-   ========================================================================== */
+/* PARTY & DM DASHBOARD (WITH ROOM CREATOR LOCK & PLAYER PRIVACY) */
 
 function getCreatedRooms() {
   try {
@@ -6099,7 +6080,7 @@ function broadcastActiveTurnToParty(it) {
       activeTurn: { name: it.name, val: it.val ?? 0, at: Date.now() }
     }, { merge: true }).catch(() => {});
     if (typeof sendPartyChatMessage === "function") {
-      sendPartyChatMessage(`⚔️ Active Turn: **${it.name}** (Initiative ${it.val ?? 0})`, "chat").catch(() => {});
+      sendPartyChatMessage(`Active Turn: **${it.name}** (Initiative ${it.val ?? 0})`, "chat").catch(() => {});
     }
   }
 }
@@ -6142,7 +6123,7 @@ function executeDmRequestedRoll(req) {
     : "";
   const chatRoom = typeof getActiveChatRoomCode === "function" ? getActiveChatRoomCode() : "";
   if (chatRoom && res && typeof sendPartyChatMessage === "function") {
-    sendPartyChatMessage(`🎲 ${req.label}: **${res.autoFail ? "AUTO-FAIL" : res.total}**${dcOutcome}`, "roll").catch(() => {});
+    sendPartyChatMessage(`${req.label}: **${res.autoFail ? "AUTO-FAIL" : res.total}**${dcOutcome}`, "roll").catch(() => {});
   }
   showStatus(`${req.label}: ${res?.autoFail ? "AUTO-FAIL" : res?.total}${dcOutcome}`, 3800);
 }
@@ -6838,9 +6819,7 @@ async function kickPlayerFromRoom(memberId) {
   }
 }
 
-/* ==========================================================================
-   HP CALCULATOR, INLINE STEPPERS & REST ACTIONS
-   ========================================================================== */
+/* HP CALCULATOR, INLINE STEPPERS & REST ACTIONS */
 
 /* --------------------------------------------------------------------------
    CONCENTRATION CHECK PROMPT (linked to HP damage)
@@ -7704,9 +7683,7 @@ function applyLongRest() {
   openRestModal("long");
 }
 
-/* ==========================================================================
-   INTERACTIVE LEVEL-UP & MULTICLASS WIZARD
-   ========================================================================== */
+/* INTERACTIVE LEVEL-UP & MULTICLASS WIZARD */
 
 let levelUpDraft = null;
 
@@ -8082,9 +8059,7 @@ function confirmLevelUp() {
   levelUpDraft = null;
 }
 
-/* ==========================================================================
-   MULTI-PLATFORM IMPORTERS
-   ========================================================================== */
+/* MULTI-PLATFORM IMPORTERS */
 
 function setFieldVal(id, value) {
   const el = document.getElementById(id);
@@ -8469,9 +8444,7 @@ function importFromGenericOrRoll20(parsed) {
   showStatus("Imported full Roll20 / Character JSON!");
 }
 
-/* ==========================================================================
-   DIRECT MODAL OPEN HANDLERS
-   ========================================================================== */
+/* DIRECT MODAL OPEN HANDLERS */
 
 function openPartyModal() {
   updatePartyStatusUI();
@@ -8502,9 +8475,7 @@ function openTraitModal() {
   setTimeout(() => input?.focus(), 60);
 }
 
-/* ==========================================================================
-   MASTER CLICK EVENT DELEGATION
-   ========================================================================== */
+/* MASTER CLICK EVENT DELEGATION */
 
 function exportCharacterJson() {
   const roster = getRoster();
@@ -8887,7 +8858,7 @@ document.addEventListener("click", async (e) => {
     await ensureAuthenticated();
     await db.collection("campaigns").doc(activeDMRoomCode).set({ rollRequest: payload }, { merge: true });
     if (typeof sendPartyChatMessage === "function") {
-      sendPartyChatMessage(`⚡ **DM Requests Roll:** ${label}${dcVal ? ` (DC ${dcVal})` : ""}`, "chat").catch(() => {});
+      sendPartyChatMessage(`**DM Requests Roll:** ${label}${dcVal ? ` (DC ${dcVal})` : ""}`, "chat").catch(() => {});
     }
     showStatus(`Sent Roll Request: ${label}!`);
     return;
@@ -10508,7 +10479,7 @@ document.addEventListener("click", async (e) => {
       if (!chatRoom || typeof sendPartyChatMessage !== "function") {
         showStatus("Connect to a Party Room first to share rolls to chat.");
       } else {
-        sendPartyChatMessage(`🎲 rolled ${entry.desc} → **${entry.total}**`, "roll")
+        sendPartyChatMessage(`rolled ${entry.desc} → **${entry.total}**`, "roll")
           .then(() => showStatus("Shared roll to Party Chat!"))
           .catch(() => {});
       }
@@ -10777,9 +10748,7 @@ document.addEventListener("click", async (e) => {
   }
 });
 
-/* ==========================================================================
-   INPUT, CHANGE & KEYBOARD LISTENERS
-   ========================================================================== */
+/* INPUT, CHANGE & KEYBOARD LISTENERS */
 
 document.getElementById("themeSelect")?.addEventListener("change", (e) => {
   applyTheme(e.target.value);
@@ -11394,9 +11363,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* ==========================================================================
-   FILE RESTORE & IMPORTER LISTENERS
-   ========================================================================== */
+/* FILE RESTORE & IMPORTER LISTENERS */
 
 document.getElementById("restoreFile")?.addEventListener("change", (e) => {
   const file = e.target.files?.[0];
@@ -11464,9 +11431,7 @@ document.getElementById("dndbeyondFileInput")?.addEventListener("change", (e) =>
   reader.readAsText(file);
 });
 
-/* ==========================================================================
-   5E CONDITIONS EXPLAINER (RULES & MECHANICS ON CLICK)
-   ========================================================================== */
+/* 5E CONDITIONS EXPLAINER (RULES & MECHANICS ON CLICK) */
 
 const CONDITIONS_DATA = {
   blinded: {
@@ -11773,9 +11738,7 @@ function toggleConditionFromExplainer() {
   saveSheet(true);
 }
 
-/* ==========================================================================
-   DISCORD STATBLOCK & AVRAE MACRO EXPORTER
-   ========================================================================== */
+/* DISCORD STATBLOCK & AVRAE MACRO EXPORTER */
 
 function openDiscordExportModal(format = "markdown") {
   const modal = document.getElementById("discordModal");
@@ -11916,9 +11879,7 @@ function generateCompactDiscordCard(c) {
   return `> **${name}** (Lvl ${c.level || 1} ${charClass}) — HP: **${hp.cur}/${hp.max}**${hp.temp > 0 ? ` (+${hp.temp})` : ""} | AC: **${c.ac || 10}** | Conc: *${conc}* | Status: [${conds}]`;
 }
 
-/* ==========================================================================
-   PARTY CHAT ENGINE (FIREBASE FIRESTORE REAL-TIME CHAT)
-   ========================================================================== */
+/* PARTY CHAT ENGINE (FIREBASE FIRESTORE REAL-TIME CHAT) */
 
 function playChatNotificationSound() {
   if (isAudioMuted()) return;
@@ -12592,9 +12553,7 @@ function shareLastRollToPartyChat() {
   showStatus("Shared roll to chat!");
 }
 
-/* ==========================================================================
-   ADMIN PURGED CAMPAIGN ROOMS REGISTRY
-   ========================================================================== */
+/* ADMIN PURGED CAMPAIGN ROOMS REGISTRY */
 
 const ADMIN_PURGED_ROOMS_KEY = "codex_admin_purged_rooms";
 
@@ -12647,9 +12606,7 @@ async function syncPurgedRoomsToCloud(code) {
   } catch (e) {}
 }
 
-/* ==========================================================================
-   ADMIN PARTY CHAT CAMPAIGN SWITCHER & MONITOR
-   ========================================================================== */
+/* ADMIN PARTY CHAT CAMPAIGN SWITCHER & MONITOR */
 
 async function getAdminActiveCampaignRoomsList() {
   const roomSet = new Set();
@@ -12885,9 +12842,7 @@ function initAdminChatSwitcherListeners() {
   }
 }
 
-/* ==========================================================================
-   PARTY HANDOUTS & CLUES SYSTEM
-   ========================================================================== */
+/* PARTY HANDOUTS & CLUES SYSTEM */
 
 function canISeeHandout(h) {
   if (!h) return false;
@@ -13321,9 +13276,7 @@ function openHandoutViewer(handoutId) {
   modal.classList.add("open");
 }
 
-/* ==========================================================================
-   PARTY HANDOUTS & LOOT SYSTEM (ENHANCED PRESETS & WORKFLOWS)
-   ========================================================================== */
+/* PARTY HANDOUTS & LOOT SYSTEM (ENHANCED PRESETS & WORKFLOWS) */
 
 const SIMPLE_WEAPONS = [
   // Most Common & Popular Standard Weapons
@@ -14278,9 +14231,7 @@ function stopPartyHandoutsListener() {
   renderHandoutsGrid();
 }
 
-/* ==========================================================================
-   OFFLINE PWA & NETWORK STATUS ENGINE
-   ========================================================================== */
+/* OFFLINE PWA & NETWORK STATUS ENGINE */
 
 function initPWAAndNetworkStatus() {
   function updateStatus() {
@@ -14546,9 +14497,7 @@ function initFloatingPartyChatDragAndResize() {
   });
 }
 
-/* ==========================================================================
-   MASTER ADMIN PANEL CONTROLLER (RESTRICTED TO OWNER EMAIL)
-   ========================================================================== */
+/* MASTER ADMIN PANEL CONTROLLER (RESTRICTED TO OWNER EMAIL) */
 
 let currentSessionId = sessionStorage.getItem("codex_session_id");
 if (!currentSessionId) {
@@ -15867,11 +15816,7 @@ function initAdminPanel() {
   renderAdminEmailsList();
 }
 
-/* ==========================================================================
-   MODERN VIRTUAL TABLETOP (MAP) ENGINE
-   Native Owlbear-style Battlemap with Fog of War, Tokens, Status Rings,
-   Mount Attachments, Drawings, Measurement, Notes, Dice Tray & Initiative
-   ========================================================================== */
+/* MODERN VIRTUAL TABLETOP (MAP) ENGINE — Native Owlbear-style Battlemap with Fog of War, Tokens, Status Rings, — Mount Attachments, Drawings, Measurement, Notes, Dice Tray & Initiative */
 
 const MAP_REGISTRY_KEY = "codex_saved_maps_registry_v2";
 const MAP_STATE_PREFIX = "codex_map_state_";
@@ -19347,7 +19292,7 @@ function updateMapActiveTokensList() {
     row.innerHTML = `
       <div style="display:flex; align-items:center; gap:0.4rem; overflow:hidden;">
         <span class="map-tok-avatar-mini" style="background:${tok.color || '#3b82f6'};">${escapeHtml(tok.monogram || tok.name?.slice(0, 2).toUpperCase() || 'TK')}</span>
-        <strong style="font-size:0.75rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${escapeHtml(tok.name)}${tok.isLocked ? " 🔒" : ""}</strong>
+        <strong style="font-size:0.75rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${escapeHtml(tok.name)}${tok.isLocked ? ' <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" aria-label="Locked" style="vertical-align:-1px;margin-left:3px;opacity:0.78;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ""}</strong>
       </div>
       <div style="display:flex; gap:0.25rem;">
         <button type="button" class="btn btn-ghost btn-xs btn-focus" title="Focus Token">
@@ -20062,9 +20007,7 @@ function initOwlbearVTT() {
 }
 
 
-/* ==========================================================================
-   TOP MENU COLLAPSE / RESTORE
-   ========================================================================== */
+/* TOP MENU COLLAPSE / RESTORE */
 
 const TOP_BAR_HIDDEN_KEY = "badman_topbar_hidden";
 
@@ -20111,9 +20054,7 @@ function initTopBarToggle() {
   setTopBarHidden(isHidden, { persist: false });
 }
 
-/* ==========================================================================
-   INITIALIZATION & URL INVITE LINK CHECK
-   ========================================================================== */
+/* INITIALIZATION & URL INVITE LINK CHECK */
 
 detectOSAndSetShortcut();
 applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "theme-nexus");

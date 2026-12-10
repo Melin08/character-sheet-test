@@ -1,6 +1,4 @@
-/* ==========================================================================
-   1. THEME DEFINITIONS & COLOR PALETTES (LINEAR STUDIO + 11 CLASSIC THEMES)
-   ========================================================================== */
+/* 1. THEME DEFINITIONS & COLOR PALETTES (LINEAR STUDIO + 11 CLASSIC THEMES) */
 
 /* DEFAULT: Arcane Codex (Dark Fantasy RPG: Gold & Obsidian) */
 :root, body.theme-nexus {
@@ -14,6 +12,7 @@
 
   --border-subtle: rgba(212, 175, 55, 0.14);
   --border-medium: rgba(212, 175, 55, 0.28);
+  --border-color: var(--border-medium);
   --border-active: #d4af37;
 
   --primary-red: #c59b27;
@@ -326,9 +325,7 @@ body.theme-cyberpunk {
   --filigree-gold: rgba(212, 175, 55, 0.22);
 }
 
-/* ==========================================================================
-   2. BASE RESET & FANTASY CODEX TYPOGRAPHY
-   ========================================================================== */
+/* 2. BASE RESET & FANTASY CODEX TYPOGRAPHY */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -551,9 +548,7 @@ textarea,
   padding-bottom: 0 !important;
 }
 
-/* ==========================================================================
-   UNIVERSAL BESPOKE DROPDOWNS & SELECT MENUS
-   ========================================================================== */
+/* UNIVERSAL BESPOKE DROPDOWNS & SELECT MENUS */
 select {
   -webkit-appearance: none !important;
   -moz-appearance: none !important;
@@ -855,9 +850,7 @@ input[type="number"] {
   position: relative;
 }
 
-/* ==========================================================================
-   3. SLEEK STUDIO TOP NAVBAR & SEGMENTED WORKSPACE SWITCHER
-   ========================================================================== */
+/* 3. SLEEK STUDIO TOP NAVBAR & SEGMENTED WORKSPACE SWITCHER */
 .top-command-bar {
   position: sticky;
   top: 0;
@@ -1035,7 +1028,7 @@ body.top-bar-hidden.has-global-notice .top-bar-restore-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  background: linear-gradient(180deg, rgba(24, 18, 32, 0.96) 0%, rgba(14, 11, 20, 0.98) 100%);
+  background: var(--card-gradient);
   border: 1px solid var(--border-medium);
   border-radius: 999px;
   padding: 0.25rem 0.4rem;
@@ -1043,7 +1036,7 @@ body.top-bar-hidden.has-global-notice .top-bar-restore-btn {
   min-width: 0;
   overflow-x: visible;
   flex-shrink: 0;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(212, 175, 55, 0.18), inset 0 1px 0 rgba(255, 215, 0, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .codex-navigation-dock .main-tab {
@@ -1463,9 +1456,7 @@ body.top-bar-hidden.has-global-notice .top-bar-restore-btn {
   transform: translateY(-1px);
 }
 
-/* ==========================================================================
-   HIGH-CONTRAST ACCESSIBILITY OVERRIDES (MONOLITH OLED & SOLAR AMBER)
-   ========================================================================== */
+/* HIGH-CONTRAST ACCESSIBILITY OVERRIDES (MONOLITH OLED & SOLAR AMBER) */
 body.theme-monolith .main-tab.active,
 body.theme-monolith .main-tab.active span,
 body.theme-monolith .dm-hub-trigger,
@@ -1683,9 +1674,7 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   padding: 0.25rem 0.6rem 0.1rem;
 }
 
-/* ==========================================================================
-   4. MODERN BENTO PROFILE & TELEMETRY HEADER
-   ========================================================================== */
+/* 4. MODERN BENTO PROFILE & TELEMETRY HEADER */
 .hero-codex-card {
   background: var(--card-gradient);
   border: 1px solid var(--border-medium);
@@ -1735,7 +1724,7 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   color: inherit;
   cursor: pointer;
   border-radius: 12px 12px 24px 24px;
-  background: linear-gradient(145deg, rgba(32, 25, 42, 0.95), rgba(14, 11, 20, 0.98));
+  background: var(--bg-input);
   border: 2px solid var(--accent-gold);
   position: relative;
   overflow: visible;
@@ -1876,7 +1865,7 @@ body.theme-amber .main-tab.active .tab-counter-pill {
 }
 .hero-stat-orb {
   position: relative;
-  background: linear-gradient(145deg, rgba(22, 17, 30, 0.75) 0%, rgba(12, 9, 17, 0.88) 100%);
+  background: var(--bg-card);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   padding: 0.5rem 0.7rem;
@@ -1887,20 +1876,13 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 
-    0 4px 12px rgba(0, 0, 0, 0.4),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.14),
-    inset 0 1px 0 rgba(255, 215, 0, 0.18);
-  transition: all 0.18s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
   box-sizing: border-box;
 }
 .hero-stat-orb:hover {
   border-color: var(--accent-gold);
-  box-shadow: 
-    0 6px 18px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.25),
-    0 0 14px var(--theme-rim);
-  transform: translateY(-2px);
+  transform: translateY(-1px);
 }
 .initiative-orb {
   cursor: pointer;
@@ -2270,12 +2252,10 @@ input[type="number"].init-misc-input:focus,
   pointer-events: none;
 }
 
-/* ==========================================================================
-   4B. ON-SCREEN LIVE PARTY DOCK
-   ========================================================================== */
+/* 4B. ON-SCREEN LIVE PARTY DOCK */
 .live-party-dock {
-  background: linear-gradient(180deg, rgba(22, 17, 30, 0.95) 0%, rgba(13, 9, 18, 0.98) 100%);
-  border: 1px solid var(--theme-rim);
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   padding: 0.75rem 1.1rem;
   margin-top: 0.85rem;
@@ -2283,9 +2263,9 @@ input[type="number"].init-misc-input:focus,
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(212, 175, 55, 0.15);
+  box-shadow: var(--shadow-sm);
   position: relative;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 .live-party-dock:hover {
   border-color: var(--accent-gold);
@@ -2416,9 +2396,7 @@ input[type="number"].init-misc-input:focus,
   display: inline-block;
 }
 
-/* ==========================================================================
-   5. WORKSPACE TABS &VITALS BENTO ROW
-   ========================================================================== */
+/* 5. WORKSPACE TABS &VITALS BENTO ROW */
 .tab-page { display: none; }
 .tab-page.active {
   display: block;
@@ -2598,7 +2576,7 @@ input[type="number"].temp-hp-inline-input:focus,
 .ac-shield-box {
   width: 54px;
   height: 52px;
-  background: linear-gradient(160deg, rgba(38, 30, 52, 0.95) 0%, rgba(16, 12, 22, 0.98) 100%);
+  background: var(--bg-input);
   border: 2px solid var(--accent-gold);
   border-radius: 8px 8px 24px 24px;
   display: flex;
@@ -2654,11 +2632,11 @@ body.theme-parchment input[type="number"].ac-input:focus {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  background: linear-gradient(180deg, rgba(22, 17, 30, 0.8) 0%, rgba(12, 9, 17, 0.95) 100%);
+  background: var(--bg-input);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   padding: 0.28rem 0.55rem;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(212, 175, 55, 0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.22);
 }
 input[type="number"].hp-input,
 input[type="number"].res-input,
@@ -2713,11 +2691,11 @@ input[type="number"].res-input:focus {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  background: linear-gradient(180deg, rgba(22, 17, 30, 0.8) 0%, rgba(12, 9, 17, 0.95) 100%);
+  background: var(--bg-input);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-sm);
   padding: 0.25rem 0.45rem;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(212, 175, 55, 0.1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .track-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-dim); }
 .death-input {
@@ -2880,9 +2858,7 @@ input[type="number"].res-input:focus {
   border: 1px solid rgba(16, 185, 129, 0.28) !important;
 }
 
-/* ==========================================================================
-   6. BENTO ARENA: 6-COLUMN ABILITY RIBBON & ATTACK ARSENAL
-   ========================================================================== */
+/* 6. BENTO ARENA: 6-COLUMN ABILITY RIBBON & ATTACK ARSENAL */
 .two-col-layout {
   display: flex;
   flex-direction: column;
@@ -3662,9 +3638,7 @@ input[type="number"].attr-input:focus,
   font-size: 0.78rem !important;
 }
 
-/* ==========================================================================
-   7. 5-COLUMN SKILLS MATRIX
-   ========================================================================== */
+/* 7. 5-COLUMN SKILLS MATRIX */
 .horizontal-skills-section {
   margin-top: 1rem;
 }
@@ -3773,9 +3747,7 @@ input[type="number"].attr-input:focus,
 .skill-val { width: 24px; font-weight: 700; font-size: 0.76rem; color: var(--text-main); }
 .attr-skills-list .hex-die { width: 13px; height: 15px; margin-left: 0.2rem; }
 
-/* ==========================================================================
-   8. SECONDARY TABS (TRAITS, SPELLS, INVENTORY, COMPANIONS, JOURNAL)
-   ========================================================================== */
+/* 8. SECONDARY TABS (TRAITS, SPELLS, INVENTORY, COMPANIONS, JOURNAL) */
 .subtab-controls, .category-filter-pills {
   display: flex;
   gap: 0.35rem;
@@ -4357,9 +4329,7 @@ body.theme-parchment .block-text.rich-text-editor {
   border-left: 3px solid var(--accent-gold) !important;
 }
 
-/* ==========================================================================
-   9. FLOATING MACOS-STYLE BOTTOM DICE DOCK
-   ========================================================================== */
+/* 9. FLOATING MACOS-STYLE BOTTOM DICE DOCK */
 .dice-station-bar {
   position: fixed;
   bottom: calc(14px + env(safe-area-inset-bottom));
@@ -4637,9 +4607,7 @@ body.theme-parchment .block-text.rich-text-editor {
   transform: rotate(360deg);
 }
 
-/* ==========================================================================
-   10. FOOTER & MODALS
-   ========================================================================== */
+/* 10. FOOTER & MODALS */
 .sheet-footer { margin-top: 2.5rem; font-size: 0.78rem; color: var(--text-dim); }
 .footer-divider { border: none; border-top: 1px solid var(--border-subtle); margin-bottom: 1rem; }
 .footer-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
@@ -5341,7 +5309,7 @@ body.theme-parchment .quick-search-pulse-highlight {
   grid-column: 1 / -1;
   text-align: center;
   padding: 2.25rem 1.5rem;
-  background: linear-gradient(180deg, rgba(18, 14, 25, 0.75) 0%, rgba(12, 9, 17, 0.88) 100%);
+  background: var(--bg-surface);
   border: 1.5px dashed var(--border-medium);
   border-radius: 12px;
   margin: 0;
@@ -5401,13 +5369,12 @@ body.theme-parchment .quick-search-pulse-highlight {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(180deg, rgba(22, 17, 30, 0.85) 0%, rgba(13, 9, 18, 0.95) 100%);
+  background: var(--bg-card);
   border: 1px solid var(--border-medium);
   padding: 0.85rem 1.15rem;
   border-radius: var(--radius-md);
   flex-wrap: wrap;
   gap: 0.75rem;
-  box-shadow: inset 0 1px 0 rgba(212, 175, 55, 0.1);
 }
 .dm-room-display { display: flex; align-items: center; gap: 0.5rem; }
 .dm-code-label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.06em; }
@@ -5599,9 +5566,7 @@ kbd {
   font-size: 0.72rem;
 }
 
-/* ==========================================================================
-   11. RESPONSIVENESS & PRINT VIEW
-   ========================================================================== */
+/* 11. RESPONSIVENESS & PRINT VIEW */
 .command-secondary-tools {
   display: inline-flex;
   align-items: center;
@@ -5870,9 +5835,7 @@ kbd {
   }
 }
 
-/* ==========================================================================
-   12. PWA OFFLINE STATUS, CONDITION EXPLAINER, PARTY CHAT, HANDOUTS & DISCORD
-   ========================================================================== */
+/* 12. PWA OFFLINE STATUS, CONDITION EXPLAINER, PARTY CHAT, HANDOUTS & DISCORD */
 
 /* Network Status Indicator Badge */
 .network-status-badge {
@@ -7509,9 +7472,7 @@ select.handout-form-input {
   box-shadow: none !important;
 }
 
-/* ==========================================================================
-   13. ANCIENT PARCHMENT THEME OVERRIDES (ILLUMINATED VELLUM GRIMOIRE)
-   ========================================================================== */
+/* 13. ANCIENT PARCHMENT THEME OVERRIDES (ILLUMINATED VELLUM GRIMOIRE) */
 body.theme-parchment .top-command-bar {
   background: rgba(235, 221, 195, 0.94);
   border-bottom: 1px solid rgba(110, 72, 32, 0.35);
@@ -7889,9 +7850,7 @@ body.theme-parchment .party-status-indicator {
   color: #4a331d;
 }
 
-/* ==========================================================================
-   MASTER ADMIN CONTROL PANEL STYLES
-   ========================================================================== */
+/* MASTER ADMIN CONTROL PANEL STYLES */
 
 .admin-nav-btn {
   background: linear-gradient(135deg, rgba(212, 175, 55, 0.22) 0%, rgba(147, 51, 234, 0.28) 100%) !important;
@@ -8017,8 +7976,8 @@ body.theme-parchment .party-status-indicator {
 }
 
 .admin-session-card {
-  background: linear-gradient(135deg, rgba(20, 16, 28, 0.95) 0%, rgba(12, 10, 18, 0.95) 100%);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
   border-radius: 8px;
   padding: 1rem 1.15rem;
   display: flex;
@@ -8432,9 +8391,7 @@ body.theme-parchment .party-status-indicator {
   background: rgba(251, 191, 36, 0.12);
 }
 
-/* ==========================================================================
-   GLOBAL SITE TOP NOTICE BANNER (ADMIN BROADCAST)
-   ========================================================================== */
+/* GLOBAL SITE TOP NOTICE BANNER (ADMIN BROADCAST) */
 
 .global-site-notice-banner {
   position: sticky;
@@ -8442,9 +8399,9 @@ body.theme-parchment .party-status-indicator {
   left: 0;
   width: 100%;
   z-index: 950;
-  background: linear-gradient(135deg, rgba(20, 16, 28, 0.98) 0%, rgba(12, 10, 20, 0.98) 100%);
+  background: var(--bg-surface);
   border-bottom: 2px solid var(--accent-gold);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.75), 0 0 16px rgba(212, 175, 55, 0.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
   animation: bannerSlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   overflow: hidden;
 }
@@ -8587,9 +8544,7 @@ body.theme-parchment .party-status-indicator {
   background: rgba(212, 175, 55, 0.08) !important;
 }
 
-/* ==========================================================================
-   ADMIN PARTY CHAT CAMPAIGN SWITCHER
-   ========================================================================== */
+/* ADMIN PARTY CHAT CAMPAIGN SWITCHER */
 .admin-chat-campaign-bar {
   display: flex;
   align-items: center;
@@ -8686,9 +8641,7 @@ body.theme-parchment .party-status-indicator {
   border-color: var(--accent-gold) !important;
 }
 
-/* ==========================================================================
-   12. MAP TAB (MODERN OWLBEAR-STYLE VIRTUAL TABLETOP)
-   ========================================================================== */
+/* 12. MAP TAB (MODERN OWLBEAR-STYLE VIRTUAL TABLETOP) */
 
 .map-vtt-tab-page {
   display: none;
@@ -9120,7 +9073,7 @@ body.theme-parchment .party-status-indicator {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: rgba(16, 13, 24, 0.92);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 9px;
   color: var(--text-main);
@@ -9141,7 +9094,7 @@ body.theme-parchment .party-status-indicator {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  background: rgba(16, 13, 24, 0.92);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 9px;
   padding: 0.25rem 0.55rem;
@@ -9199,9 +9152,9 @@ body.theme-parchment .party-status-indicator {
 .map-autosave-indicator {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #4ade80;
-  background: rgba(16, 13, 24, 0.88);
-  border: 1px solid rgba(74, 222, 128, 0.28);
+  color: var(--effect-positive);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid var(--effect-positive-border);
   border-radius: 999px;
   padding: 0.24rem 0.58rem;
 }
@@ -9210,7 +9163,7 @@ body.theme-parchment .party-status-indicator {
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
-  background: rgba(16, 13, 24, 0.92);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 999px;
   padding: 0.2rem 0.5rem;
@@ -9254,7 +9207,7 @@ body.theme-parchment .party-status-indicator {
   display: flex;
   flex-direction: column;
   gap: 0.24rem;
-  background: rgba(16, 13, 24, 0.94);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 12px;
   padding: 0.35rem;
@@ -9299,7 +9252,7 @@ body.theme-parchment .party-status-indicator {
   position: absolute;
   top: 12px;
   right: 68px;
-  background: rgba(16, 13, 24, 0.96);
+  background: color-mix(in srgb, var(--bg-surface) 96%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 12px;
   padding: 0.55rem 0.7rem;
@@ -9925,7 +9878,7 @@ body.theme-parchment .party-status-indicator {
   display: inline-flex;
   align-items: center;
   gap: 0.32rem;
-  background: rgba(16, 13, 24, 0.94);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 12px;
   padding: 0.3rem;
@@ -9962,7 +9915,7 @@ body.theme-parchment .party-status-indicator {
   max-width: calc(100vw - 32px);
   height: 450px;
   max-height: calc(100dvh - 280px);
-  background: rgba(16, 13, 24, 0.97);
+  background: color-mix(in srgb, var(--bg-surface) 97%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 14px;
   display: flex;
@@ -10412,7 +10365,7 @@ body.theme-parchment .party-status-indicator {
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
-  background: rgba(16, 13, 24, 0.92);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent);
   border: 1px solid var(--border-medium);
   border-radius: 999px;
   padding: 0.25rem 0.65rem;
@@ -10553,9 +10506,7 @@ body.owlbear-theater-active .map-vtt-shell {
     box-shadow: none !important;
   }
 }
-/* ==========================================================================
-   CONCENTRATION CHECK PROMPT (triggered by HP damage)
-   ========================================================================== */
+/* CONCENTRATION CHECK PROMPT (triggered by HP damage) */
 .conc-check-prompt {
   position: fixed;
   left: 50%;
@@ -10707,9 +10658,7 @@ body.theme-parchment .dm-cond-badge.conc-badge {
   color: #5c2d73 !important;
 }
 
-/* ==========================================================================
-   RICH TEXT EDITORS & TEXT SIZE TOGGLE
-   ========================================================================== */
+/* RICH TEXT EDITORS & TEXT SIZE TOGGLE */
 .rich-text-editor {
   background: var(--bg-input);
   border: 1px solid var(--border-subtle);
@@ -10875,9 +10824,7 @@ body.large-note-text .spell-custom-desc-textarea {
   line-height: 1.75 !important;
 }
 
-/* ==========================================================================
-   REST ENGINE MODAL, CUSTOM RESOURCE RECOVERY & LEVEL-UP WIZARD (PHASE 2)
-   ========================================================================== */
+/* REST ENGINE MODAL, CUSTOM RESOURCE RECOVERY & LEVEL-UP WIZARD (PHASE 2) */
 .orb-levelup-btn {
   position: absolute;
   bottom: 4px;
@@ -11199,9 +11146,7 @@ body.large-note-text .spell-custom-desc-textarea {
   .lvlup-asi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* ==========================================================================
-   PHASE 3: ACTIVE GRIMOIRE, SMART WEAPONS, INVENTORY, COMPANIONS & DICE
-   ========================================================================== */
+/* PHASE 3: ACTIVE GRIMOIRE, SMART WEAPONS, INVENTORY, COMPANIONS & DICE */
 
 /* Smart Weapons 2-Tier Row Card */
 .attack-headers {
@@ -11646,9 +11591,7 @@ body.theme-parchment .pact-slot-level-select {
   color: #6b21a8;
 }
 
-/* ==========================================================================
-   PHASE 4: UNIFIED PARTY <-> MAP SYNC, DM PROMPTS, PREVIEW & OFFLINE QUEUE
-   ========================================================================== */
+/* PHASE 4: UNIFIED PARTY <-> MAP SYNC, DM PROMPTS, PREVIEW & OFFLINE QUEUE */
 
 .map-party-sync-banner {
   display: flex;
@@ -11771,9 +11714,7 @@ body.theme-parchment .map-party-sync-banner {
   color: var(--text-main);
 }
 
-/* ==========================================================================
-   BATCH 1 ADDITIONS: UTILITIES, SWATCHES, PARCHMENT & ACCESSIBILITY
-   ========================================================================== */
+/* BATCH 1 ADDITIONS: UTILITIES, SWATCHES, PARCHMENT & ACCESSIBILITY */
 .is-hidden { display: none; }
 .u-ml-auto { margin-left: auto; }
 .u-mt-xs { margin-top: 0.35rem; }
@@ -11907,9 +11848,7 @@ body.theme-parchment .chat-roll-card {
   }
 }
 
-/* ==========================================================================
-   BATCH 3 ADDITIONS: VECTOR SILHOUETTES, ARTIFACT FRAMING & TACTILE STATES
-   ========================================================================== */
+/* BATCH 3 ADDITIONS: VECTOR SILHOUETTES, ARTIFACT FRAMING & TACTILE STATES */
 .ac-shield-box {
   background: transparent !important;
   border-color: transparent !important;
@@ -13308,9 +13247,7 @@ body.theme-parchment .wiz-choice-head {
   }
 }
 
-/* ==========================================================================
-   FINAL PHASE 5 LAYER: ACCESSIBILITY, PHASE 2/3 UI, MOBILE VTT & PARCHMENT
-   ========================================================================== */
+/* FINAL PHASE 5 LAYER: ACCESSIBILITY, PHASE 2/3 UI, MOBILE VTT & PARCHMENT */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -13749,4 +13686,56 @@ body.theme-parchment .spell-always-badge {
   background: rgba(28, 82, 122, 0.12);
   border-color: rgba(28, 82, 122, 0.35);
   color: var(--accent-blue);
+}
+
+/* Engraved Ledger Numeric Alignment */
+.orb-val,
+.orb-number,
+.ac-input,
+.hp-input,
+.res-input,
+.death-input,
+.slot-input,
+.attr-score,
+.attr-mod-box,
+.hex-die,
+.passive-badge-value,
+.coin-val-input,
+.xp-input,
+.xp-next-label,
+.roll-output,
+.dice-history-val,
+.wpn-atk-input,
+.wpn-dmg-input {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Light-Mode Parchment Polish for Vitals, Shield, Empty States & Notice Banner */
+body.theme-parchment .ac-shield-box {
+  background: linear-gradient(160deg, #fbf5e8 0%, #e7d5b4 100%);
+  border-color: var(--accent-gold);
+  box-shadow: 0 4px 12px rgba(70, 42, 14, 0.16), inset 0 0 0 1px rgba(156, 101, 17, 0.25);
+}
+
+body.theme-parchment .hp-gauge-box,
+body.theme-parchment .resource-counter-box,
+body.theme-parchment .save-track {
+  background: var(--bg-input);
+  border-color: var(--border-medium);
+  box-shadow: inset 0 1px 2px rgba(70, 42, 14, 0.12);
+}
+
+body.theme-parchment .dm-empty-state-box,
+body.theme-parchment .dm-empty-msg,
+body.theme-parchment .dm-command-strip,
+body.theme-parchment .admin-session-card {
+  background: var(--bg-card);
+  border-color: var(--border-medium);
+  box-shadow: 0 2px 8px rgba(70, 42, 14, 0.08);
+}
+
+body.theme-parchment .global-site-notice-banner {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: 0 4px 16px rgba(70, 42, 14, 0.14);
 }
