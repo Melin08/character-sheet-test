@@ -97,17 +97,22 @@ service cloud.firestore {
 
     function isMasterAdmin() {
       return isAuthenticated() &&
-        'email' in request.auth.token &&
-        request.auth.token.email.lower() == 'ludvigpoulsen08@gmail.com';
+        request.auth.token.admin == true &&
+        request.auth.token.email_verified == true;
     }
 
     function isRoomCreator(roomCode) {
       return isMasterAdmin() || (
+        isAuthenticated() &&
         exists(/databases/$(database)/documents/campaigns/$(roomCode)) &&
-        (
-          get(/databases/$(database)/documents/campaigns/$(roomCode)).data.creatorUid == 'local' ||
-          (isAuthenticated() && get(/databases/$(database)/documents/campaigns/$(roomCode)).data.creatorUid == request.auth.uid)
-        )
+        get(/databases/$(database)/documents/campaigns/$(roomCode)).data.creatorUid == request.auth.uid
+      );
+    }
+
+    function isSafeUrl(u) {
+      return u == "" || (
+        !u.matches('(?i).*javascript:.*') &&
+        !u.matches('(?i).*<script.*')
       );
     }
 
@@ -124,7 +129,7 @@ service cloud.firestore {
     function isValidCampaign(data) {
       return data.keys().hasAll(['creatorUid', 'createdAt']) &&
         data.keys().hasOnly([
-          'creatorUid', 'createdAt', 'creatorEmail',
+          'creatorUid', 'createdAt',
           'linkedMapRoomId', 'linkedMapName', 'mapUpdatedAt',
           'activeTurn', 'rollRequest'
         ]) &&
@@ -132,7 +137,6 @@ service cloud.firestore {
         data.creatorUid.size() > 0 &&
         data.creatorUid.size() <= 128 &&
         data.createdAt is number &&
-        (!('creatorEmail' in data) || (data.creatorEmail is string && data.creatorEmail.size() <= 200)) &&
         (!('linkedMapRoomId' in data) || (data.linkedMapRoomId is string && data.linkedMapRoomId.size() <= 64)) &&
         (!('linkedMapName' in data) || (data.linkedMapName is string && data.linkedMapName.size() <= 120)) &&
         (!('mapUpdatedAt' in data) || data.mapUpdatedAt is number) &&
@@ -153,7 +157,7 @@ service cloud.firestore {
         (!('charBackground' in data) || (data.charBackground is string && data.charBackground.size() <= 100)) &&
         (!('charAlignment' in data) || (data.charAlignment is string && data.charAlignment.size() <= 100)) &&
         (!('level' in data) || (data.level is number && data.level >= 1 && data.level <= 30)) &&
-        (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500000)) &&
+        (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500000 && isSafeUrl(data.avatar))) &&
         (!('hp' in data) || (data.hp is map && data.hp.cur is number && data.hp.max is number && data.hp.temp is number)) &&
         (!('ac' in data) || (data.ac is number && data.ac >= 0 && data.ac <= 100)) &&
         (!('speed' in data) || (data.speed is number && data.speed >= 0 && data.speed <= 500)) &&
@@ -184,9 +188,11 @@ service cloud.firestore {
         data.senderName.size() > 0 &&
         data.senderName.size() <= 64 &&
         data.isDM is bool &&
+        (!('isDev' in data) || data.isDev is bool) &&
         data.type in ['chat', 'dice', 'roll', 'handout', 'system'] &&
         data.text is string &&
         data.text.size() <= 2000 &&
+        (!('senderUid' in data) || (data.senderUid is string && data.senderUid.size() <= 128)) &&
         (!('channelId' in data) || (data.channelId is string && data.channelId.size() <= 64)) &&
         (!('payload' in data) || data.payload is map || data.payload is list || data.payload == null) &&
         data.timestamp is number;
@@ -201,26 +207,30 @@ service cloud.firestore {
         data.title.size() <= 150 &&
         (!('type' in data) || (data.type is string && data.type.size() <= 32)) &&
         (!('author' in data) || (data.author is string && data.author.size() <= 100)) &&
+        (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128)) &&
         (!('date' in data) || (data.date is string && data.date.size() <= 100)) &&
-        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500000)) &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500000 && isSafeUrl(data.imageUrl))) &&
         (!('content' in data) || (data.content is string && data.content.size() <= 50000)) &&
         (!('recipient' in data) || (data.recipient is string && data.recipient.size() <= 100)) &&
         (!('recipientId' in data) || (data.recipientId is string && data.recipientId.size() <= 128)) &&
+        (!('recipientUid' in data) || (data.recipientUid is string && data.recipientUid.size() <= 128)) &&
         (!('claimedBy' in data) || (data.claimedBy is list && data.claimedBy.size() <= 100)) &&
         (!('claimedCount' in data) || (data.claimedCount is number && data.claimedCount >= 0)) &&
         (!('maxClaims' in data) || (data.maxClaims is number && data.maxClaims >= 1)) &&
+        (!('splitPerPlayer' in data) || data.splitPerPlayer is bool) &&
         (!('item' in data) || data.item is map || data.item == null) &&
         (!('coins' in data) || data.coins is map || data.coins == null) &&
+        (!('createdAt' in data) || data.createdAt is number) &&
         data.isShared is bool &&
         data.updatedAt is number;
     }
 
     function isValidActiveSession(data) {
-      return data.keys().hasAll(['sessionId', 'lastSeen']) &&
+      return data.keys().hasAll(['sessionId', 'lastSeen', 'uid']) &&
+        !('email' in data) &&
         data.sessionId is string && data.sessionId.size() <= 128 &&
+        data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128 &&
         data.lastSeen is number &&
-        (!('uid' in data) || (data.uid is string && data.uid.size() <= 128)) &&
-        (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
         (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
         (!('activeCharName' in data) || (data.activeCharName is string && data.activeCharName.size() <= 100)) &&
         (!('activeRoom' in data) || (data.activeRoom is string && data.activeRoom.size() <= 64)) &&
@@ -240,105 +250,95 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // 2. Campaign rooms: open discoverability by room code so any player can join without email login
+    // 2. Campaign rooms: open discoverability by room code so authenticated/anonymous players can join without email login
     match /campaigns/{roomCode} {
       // Room lookup allowed for any player joining or DM checking availability
       allow read: if true;
 
-      // Creating a room: creatorUid must match caller or be 'local'
-      allow create: if isValidCampaign(request.resource.data) &&
-        (
-          request.resource.data.creatorUid == 'local' ||
-          (isAuthenticated() && request.resource.data.creatorUid == request.auth.uid)
-        );
+      // Creating a room: creatorUid must match caller's Firebase UID
+      allow create: if isAuthenticated() &&
+        isValidCampaign(request.resource.data) &&
+        request.resource.data.creatorUid == request.auth.uid;
 
-      // Modifying room metadata: only original creator
-      allow update: if isValidCampaign(request.resource.data) &&
+      // Modifying room metadata: only original creator or Master Admin
+      allow update: if isAuthenticated() &&
+        isValidCampaign(request.resource.data) &&
         request.resource.data.creatorUid == resource.data.creatorUid &&
-        (
-          resource.data.creatorUid == 'local' ||
-          (isAuthenticated() && resource.data.creatorUid == request.auth.uid)
-        );
+        (isMasterAdmin() || resource.data.creatorUid == request.auth.uid);
 
       // Deleting room: original creator or Master Admin
       allow delete: if isMasterAdmin() ||
-        resource.data.creatorUid == 'local' ||
         (isAuthenticated() && resource.data.creatorUid == request.auth.uid);
 
       // 3. Live party members subcollection
       match /members/{memberId} {
-        // Any player in the campaign can view party members without email login
         allow read: if true;
 
-        // Players can create/register their character into the room without email login
-        allow create: if isValidMemberData(request.resource.data);
-
-        // Updates allowed if data passes validation AND caller owns the character doc or is the DM
-        allow update: if isRoomCreator(roomCode) || (
+        allow create: if isAuthenticated() &&
           isValidMemberData(request.resource.data) &&
-          (!('ownerUid' in resource.data) ||
-           resource.data.ownerUid == 'anon' ||
-           (isAuthenticated() && resource.data.ownerUid == request.auth.uid))
+          request.resource.data.ownerUid == request.auth.uid;
+
+        allow update: if isRoomCreator(roomCode) || (
+          isAuthenticated() &&
+          isValidMemberData(request.resource.data) &&
+          resource.data.ownerUid == request.auth.uid &&
+          request.resource.data.ownerUid == resource.data.ownerUid
         );
 
-        // Deleting member:
-        // - DM can kick any player
-        // - Player can remove their own character when leaving
-        // - Guest/unauthenticated players can remove their character doc
         allow delete: if isRoomCreator(roomCode) ||
-          !('ownerUid' in resource.data) ||
-          resource.data.ownerUid == 'anon' ||
           (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
       }
 
       // 4. Live party chat subcollection
       match /chat/{messageId} {
-        // Anyone in the campaign can read chat messages without email login
         allow read: if true;
 
-        // Any member/DM can append a message or Share Code that adheres to schema limits
-        allow create: if isValidChatMessage(request.resource.data);
+        allow create: if isAuthenticated() &&
+          isValidChatMessage(request.resource.data) &&
+          request.resource.data.senderUid == request.auth.uid &&
+          (!request.resource.data.isDM || isRoomCreator(roomCode)) &&
+          (!request.resource.data.get('isDev', false) || isMasterAdmin());
 
-        // Chat messages & Share Codes cannot be tampered with arbitrarily; handouts can sync claim status
-        allow update: if roomCode != 'CODEX_SHARE' &&
-          (isRoomCreator(roomCode) || (resource.data.type == 'handout' && isValidChatMessage(request.resource.data)));
+        allow update: if roomCode != 'CODEX_SHARE' && isAuthenticated() && (
+          isRoomCreator(roomCode) ||
+          (resource.data.type == 'handout' && isValidChatMessage(request.resource.data) && request.resource.data.senderUid == resource.data.senderUid)
+        );
 
-        // DMs have moderation privilege; Share Codes can only be cleaned up by Master Admin
         allow delete: if isMasterAdmin() ||
-          (roomCode != 'CODEX_SHARE' && (isRoomCreator(roomCode) || resource.data.type == 'handout'));
+          (roomCode != 'CODEX_SHARE' && isRoomCreator(roomCode));
       }
 
       // 5. Shared party handouts subcollection
       match /handouts/{handoutId} {
-        // Any campaign participant can view shared handouts without email login
         allow read: if true;
 
-        // Any participant can share/update a handout without email login
-        allow create, update: if isValidHandout(request.resource.data);
+        allow create: if isAuthenticated() && isValidHandout(request.resource.data) &&
+          (isRoomCreator(roomCode) || !('authorUid' in request.resource.data) || request.resource.data.authorUid == request.auth.uid);
 
-        // Only DM can remove shared handouts from the party repository
+        allow update: if isAuthenticated() && isValidHandout(request.resource.data) && (
+          isRoomCreator(roomCode) ||
+          ('authorUid' in resource.data && resource.data.authorUid == request.auth.uid) ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedCount', 'updatedAt'])
+        );
+
         allow delete: if isRoomCreator(roomCode);
       }
     }
 
-    // 6. Active presence sessions (Live user & email monitoring)
+    // 6. Active presence sessions (No personal emails stored)
     match /active_sessions/{sessionId} {
-      // Only Master Admin or the session owner can read session telemetry
       allow read: if isMasterAdmin() ||
-        (isAuthenticated() && (!('uid' in resource.data) || resource.data.uid == request.auth.uid));
-      // Allow any visitor (player, DM, or guest) to write/refresh their own session heartbeat
-      allow create, update: if isValidActiveSession(request.resource.data);
-      // Session deletion restricted to Master Admin or the owning user/local session
+        (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create, update: if isAuthenticated() &&
+        isValidActiveSession(request.resource.data) &&
+        request.resource.data.uid == request.auth.uid;
       allow delete: if isMasterAdmin() ||
-        !('uid' in resource.data) ||
         (isAuthenticated() && resource.data.uid == request.auth.uid);
     }
 
-    // 7. System global announcements (Site-wide top notice banner)
+    // 7. System global announcements (Site-wide banner & purged room list)
     match /system_announcements/{docId} {
-      // Any visitor can read the global notice to display the top banner
       allow read: if true;
-      // Only Master Admin can publish or clear announcements
       allow write: if isMasterAdmin();
     }
 
@@ -348,28 +348,45 @@ service cloud.firestore {
         data.tokens.size() <= 200 &&
         (!('name' in data) || (data.name is string && data.name.size() <= 120)) &&
         (!('roomName' in data) || (data.roomName is string && data.roomName.size() <= 120)) &&
-        (!('gridCols' in data) || (data.gridCols is number && data.gridCols >= 4 && data.gridCols <= 120)) &&
-        (!('gridRows' in data) || (data.gridRows is number && data.gridRows >= 4 && data.gridRows <= 120)) &&
+        (!('gridCols' in data) || (data.gridCols is number && data.gridCols >= 4 && data.gridCols <= 250)) &&
+        (!('gridRows' in data) || (data.gridRows is number && data.gridRows >= 4 && data.gridRows <= 250)) &&
         (!('initiative' in data) || (data.initiative is list && data.initiative.size() <= 100)) &&
         (!('drawings' in data) || (data.drawings is list && data.drawings.size() <= 500)) &&
         (!('fogShapes' in data) || (data.fogShapes is list && data.fogShapes.size() <= 500)) &&
+        (!('livePings' in data) || (data.livePings is list && data.livePings.size() <= 25)) &&
+        (!('liveRuler' in data) || data.liveRuler == null || data.liveRuler is map) &&
         (!('creatorUid' in data) || (data.creatorUid is string && data.creatorUid.size() <= 128)) &&
         (!('lastSavedBy' in data) || (data.lastSavedBy is string && data.lastSavedBy.size() <= 128));
     }
 
-    // 8. Tactical VTT / Map rooms (realtime battlemap sync)
+    // 8. Tactical VTT / Map rooms (DM-authoritative sync + private DM secrets subcollection)
     match /codex_maps/{roomId} {
       allow read: if roomId.size() >= 4 && roomId.size() <= 64;
-      allow create: if roomId.size() >= 4 && roomId.size() <= 64 &&
-        isValidCodexMap(request.resource.data);
-      allow update: if roomId.size() >= 4 && roomId.size() <= 64 &&
+      allow create: if isAuthenticated() &&
+        roomId.size() >= 4 && roomId.size() <= 64 &&
         isValidCodexMap(request.resource.data) &&
-        (!('creatorUid' in resource.data) ||
-         resource.data.creatorUid == 'local' ||
-         request.resource.data.creatorUid == resource.data.creatorUid);
+        request.resource.data.creatorUid == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        roomId.size() >= 4 && roomId.size() <= 64 &&
+        isValidCodexMap(request.resource.data) &&
+        request.resource.data.creatorUid == resource.data.creatorUid &&
+        (
+          isMasterAdmin() ||
+          resource.data.creatorUid == request.auth.uid ||
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'tokens', 'initiative', 'drawings', 'livePings', 'liveRuler', 'lastSavedBy', 'updatedAt'
+          ])
+        );
       allow delete: if isMasterAdmin() ||
-        ('creatorUid' in resource.data &&
-          (resource.data.creatorUid == 'local' || (isAuthenticated() && resource.data.creatorUid == request.auth.uid)));
+        (isAuthenticated() && resource.data.creatorUid == request.auth.uid);
+
+      match /secrets/{docId} {
+        allow read, write: if isMasterAdmin() || (
+          isAuthenticated() &&
+          exists(/databases/$(database)/documents/codex_maps/$(roomId)) &&
+          get(/databases/$(database)/documents/codex_maps/$(roomId)).data.creatorUid == request.auth.uid
+        );
+      }
     }
 
     // Default deny for all other unspecified paths

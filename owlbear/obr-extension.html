@@ -133,7 +133,11 @@
         const vpW = await OBR.viewport.getWidth();
         const vpH = await OBR.viewport.getHeight();
         const centerWorld = await OBR.viewport.inverseTransformPoint({ x: vpW / 2, y: vpH / 2 });
-        const imgUrl = tok.avatar && tok.avatar.startsWith("http")
+        const isSafeAvatar = tok.avatar && (
+          /^https?:\/\//i.test(tok.avatar) ||
+          /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,/i.test(tok.avatar)
+        );
+        const imgUrl = isSafeAvatar
           ? tok.avatar
           : new URL("./logo192.png", window.location.href).href;
         const item = buildImage(

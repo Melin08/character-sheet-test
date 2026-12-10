@@ -43,7 +43,22 @@ let linkedPartyMapRoomId = "";
 let linkedPartyMapName = "";
 let activeDmRollRequest = null;
 
-let activeCharId = localStorage.getItem(ACTIVE_CHAR_ID_KEY) || "default";
+function getInitialActiveCharId() {
+  try {
+    const existing = localStorage.getItem(ACTIVE_CHAR_ID_KEY);
+    if (existing && existing.trim()) return existing.trim();
+    const roster = JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY) || "{}");
+    const keys = Object.keys(roster || {});
+    if (keys.length > 0) return keys[0];
+    const freshId = `char_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    localStorage.setItem(ACTIVE_CHAR_ID_KEY, freshId);
+    return freshId;
+  } catch (e) {
+    return `char_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+}
+
+let activeCharId = getInitialActiveCharId();
 let connectedCampaignRoom = localStorage.getItem(CAMPAIGN_ROOM_KEY) || "";
 let activeDMRoomCode = localStorage.getItem(DM_ROOM_KEY) || "";
 
@@ -70,6 +85,7 @@ let diceRollHistory = [];
 let lastBroadcastRoll = null;
 let lastWeaponCritIndex = null;
 let isCharacterOverencumbered = false;
+let encumbranceSpeedPenalty = 0;
 let castPopoverState = null;
 
 // UI Filter & Dice States
@@ -90,6 +106,8 @@ let partyHandoutsUnsubscribe = null;
 let cachedChatMessages = [];
 let isFloatingChatOpen = false;
 let unreadChatCount = 0;
+let lastSeenChatTimestamp = 0;
+let lastSeenPerChannel = {};
 let activeChatRoomOverride = null;
 let isJoinedViaAdminPanel = false;
 
@@ -101,6 +119,8 @@ let partyChannels = [
 ];
 let activePartyChannelId = "general";
 let unreadPerChannel = {};
+let isFlushingOfflineQueue = false;
+let pendingGiftedSheetItem = null;
 
 const apiCache = {};
 
@@ -250,7 +270,10 @@ const SRD_SPELL_LEVELS = {
   "enervation": 5, "immolation": 5, "transmute-rock": 5, "mental-prison": 6, "scatter": 6, "soul-cage": 6,
   "tensers-transformation": 6, "crown-of-stars": 7, "power-word-pain": 7, "whirlwind": 7,
   "draconic-transformation": 7, "abi-dalzims-horrid-wilting": 8, "illusory-dragon": 8, "psychic-scream": 9,
-  "blade-of-disaster": 9, "invulnerability": 9, "mass-polymorph": 9
+  "blade-of-disaster": 9, "invulnerability": 9, "mass-polymorph": 9,
+  "nystuls-magic-aura": 2, "bigbys-hand": 5, "antilife-shell": 5, "compulsion": 4,
+  "elemental-weapon": 3, "feign-death": 3, "grasping-vine": 4,
+  "summon-aberration": 4, "summon-construct": 4, "summon-elemental": 4
 };
 
 const BUILTIN_SPELLS = [
@@ -949,13 +972,27 @@ function executeRichTextCommand(cmd, editor) {
   });
 })();
 
+function sanitizeAvatarUrl(rawUrl) {
+  const s = String(rawUrl || "").trim();
+  if (!s) return "";
+  if (/^https:\/\//i.test(s)) return s;
+  if (/^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\//i.test(s)) return s;
+  if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+  if (/^data:image\/svg\+xml;utf8,/i.test(s) && !/<script|on\w+\s*=|javascript:/i.test(decodeURIComponent(s))) {
+    return s;
+  }
+  return "";
+}
+
 let toastTimer = null;
 function showStatus(text, options = {}) {
   const toast = document.getElementById("saveToast");
   if (!toast) return;
   if (toastTimer) clearTimeout(toastTimer);
 
-  const opts = typeof options === "object" && options !== null ? options : {};
+  const opts = typeof options === "number"
+    ? { duration: options }
+    : (typeof options === "object" && options !== null ? options : {});
   toast.innerHTML = "";
   toast.classList.remove("has-action");
 
@@ -1109,6 +1146,13 @@ function isElVisible(el) {
   return Boolean(el && !el.classList.contains("is-hidden") && !el.hasAttribute("hidden") && getComputedStyle(el).display !== "none");
 }
 
+function setElVisible(el, visible, displayMode = "") {
+  if (!el) return;
+  el.classList.toggle("is-hidden", !visible);
+  el.hidden = false;
+  el.style.display = visible ? displayMode : "none";
+}
+
 function updateCustomThemeUI(validTheme) {
   const def = THEME_DEFINITIONS[validTheme] || THEME_DEFINITIONS["theme-nexus"];
   const nameEl = document.getElementById("activeThemeName");
@@ -1215,10 +1259,10 @@ function updateConcentrationBanner() {
 
   if (banner && nameEl) {
     if (spellVal) {
-      banner.style.display = "inline-flex";
+      setElVisible(banner, true, "inline-flex");
       nameEl.textContent = spellVal;
     } else {
-      banner.style.display = "none";
+      setElVisible(banner, false);
       nameEl.textContent = "None";
     }
   }
@@ -1402,7 +1446,8 @@ function getEffectiveSpeed(effects, baseSpeed = null) {
   const base = baseSpeed === null ? getBaseSpeedValue() : baseSpeed;
   if (effects.speed === "zero") return 0;
   let spd = effects.speed === "half" ? Math.floor(base / 2) : base;
-  if (isCharacterOverencumbered) spd = Math.max(0, spd - 10);
+  const encPenalty = encumbranceSpeedPenalty || (isCharacterOverencumbered ? 10 : 0);
+  if (encPenalty > 0) spd = Math.max(0, spd - encPenalty);
   return spd;
 }
 
@@ -1663,7 +1708,8 @@ function applyDerivedConditionDisplays(effects) {
   if (speedOrb) {
     const reasons = [];
     if (effects.speed) reasons.push("active conditions");
-    if (isCharacterOverencumbered) reasons.push("overencumbered (-10 ft)");
+    const encPenalty = encumbranceSpeedPenalty || (isCharacterOverencumbered ? 10 : 0);
+    if (encPenalty > 0) reasons.push(`encumbrance (-${encPenalty} ft)`);
     speedOrb.title = speedAffected
       ? `Base speed ${baseSpeed} ft — reduced to ${effectiveSpeed} ft (${reasons.join(", ") || "modified"})`
       : `Base speed ${baseSpeed} ft`;
@@ -1775,6 +1821,7 @@ function updateActionEconomyLockState() {
 
 function syncHitDiceToLevel(level) {
   if (isApplyingLoadedCharacter) return;
+  if (document.activeElement && document.activeElement.id === "charLevel") return;
   const hdMaxEl = document.getElementById("hitDiceMax");
   const hdCurEl = document.getElementById("hitDiceCur");
   if (!hdMaxEl) {
@@ -1885,19 +1932,50 @@ function adjustCoinPurse(mode, amount, denom) {
   if (coins[denom] >= amt) {
     coins[denom] -= amt;
   } else {
-    // Pay what is available in target coin, then break higher/other coins for exact change
-    let rem = totalCp - costCp;
-    coins.pp = coins.pp; // try keeping untouched unless needed
-    const ppKeep = Math.min(coins.pp, Math.floor(rem / 1000));
-    coins.pp = ppKeep;
-    rem -= ppKeep * 1000;
-    const epKeep = Math.min(coins.ep, Math.floor(rem / 50));
-    coins.ep = epKeep;
-    rem -= epKeep * 50;
-    coins.gp = Math.floor(rem / 100);
-    rem %= 100;
-    coins.sp = Math.floor(rem / 10);
-    coins.cp = rem % 10;
+    // Preserve lower denominations: pay what is in denom first, break higher denominations next,
+    // and only consume existing smaller coins if higher coins cannot cover the remainder.
+    let shortfallCp = (amt - coins[denom]) * COIN_CP_VALUES[denom];
+    coins[denom] = 0;
+
+    const ascOrder = ["cp", "sp", "ep", "gp", "pp"];
+    const targetIdx = ascOrder.indexOf(denom);
+    const higherCoins = ascOrder.slice(targetIdx + 1);
+    const lowerCoins = ascOrder.slice(0, targetIdx).reverse();
+
+    for (const h of higherCoins) {
+      if (shortfallCp <= 0) break;
+      const valCp = COIN_CP_VALUES[h];
+      if (coins[h] <= 0) continue;
+      const needed = Math.min(coins[h], Math.ceil(shortfallCp / valCp));
+      coins[h] -= needed;
+      shortfallCp -= needed * valCp;
+    }
+
+    if (shortfallCp > 0) {
+      for (const l of lowerCoins) {
+        if (shortfallCp <= 0) break;
+        const valCp = COIN_CP_VALUES[l];
+        if (coins[l] <= 0) continue;
+        const needed = Math.min(coins[l], Math.ceil(shortfallCp / valCp));
+        coins[l] -= needed;
+        shortfallCp -= needed * valCp;
+      }
+    }
+
+    if (shortfallCp < 0) {
+      let changeCp = Math.abs(shortfallCp);
+      const changeOrder = ["gp", "sp", "cp"];
+      for (const d of changeOrder) {
+        if (COIN_CP_VALUES[d] > COIN_CP_VALUES[denom] && d !== "gp") continue;
+        const valCp = COIN_CP_VALUES[d];
+        const count = Math.floor(changeCp / valCp);
+        if (count > 0) {
+          coins[d] += count;
+          changeCp %= valCp;
+        }
+      }
+      if (changeCp > 0) coins.cp += changeCp;
+    }
   }
 
   ["cp", "sp", "ep", "gp", "pp"].forEach((d) => {
@@ -1948,7 +2026,11 @@ function updateWealthAndEncumbrance() {
   const coinLbs = totalCoins / 50;
 
   const strScore = parseInt(document.getElementById("attr_str")?.value, 10) || 10;
-  const maxCarry = strScore * 15;
+  const sizeMult = document.getElementById("powerfulBuildCb")?.checked ? 2 : 1;
+  const encMode = document.getElementById("encumbranceMode")?.value || "standard";
+  const lightMax = strScore * 5 * sizeMult;
+  const heavyMax = strScore * 10 * sizeMult;
+  const maxCarry = strScore * 15 * sizeMult;
 
   let itemsLbs = 0;
   if (Array.isArray(myStructuredInventory)) {
@@ -1960,7 +2042,37 @@ function updateWealthAndEncumbrance() {
     });
   }
   const carriedLbs = itemsLbs + coinLbs;
-  isCharacterOverencumbered = carriedLbs > maxCarry;
+  let encStatusLabel = `Unencumbered (Max = ${maxCarry} lbs)`;
+  let encState = "normal";
+  if (encMode === "variant") {
+    if (carriedLbs > maxCarry) {
+      encumbranceSpeedPenalty = 20;
+      isCharacterOverencumbered = true;
+      encState = "over";
+      encStatusLabel = `Over Push/Carry (${maxCarry} lbs max): Speed -20 ft!`;
+    } else if (carriedLbs > heavyMax) {
+      encumbranceSpeedPenalty = 20;
+      isCharacterOverencumbered = true;
+      encState = "heavy";
+      encStatusLabel = `Heavily Encumbered (>${heavyMax} lbs): Speed -20 ft & Disadvantage`;
+    } else if (carriedLbs > lightMax) {
+      encumbranceSpeedPenalty = 10;
+      isCharacterOverencumbered = true;
+      encState = "light";
+      encStatusLabel = `Encumbered (>${lightMax} lbs): Speed -10 ft`;
+    } else {
+      encumbranceSpeedPenalty = 0;
+      isCharacterOverencumbered = false;
+      encStatusLabel = `Unencumbered (Light <= ${lightMax}, Heavy <= ${heavyMax}, Max ${maxCarry} lbs)`;
+    }
+  } else {
+    isCharacterOverencumbered = carriedLbs > maxCarry;
+    encumbranceSpeedPenalty = isCharacterOverencumbered ? 10 : 0;
+    encState = isCharacterOverencumbered ? "over" : "normal";
+    encStatusLabel = isCharacterOverencumbered
+      ? `Overencumbered! Speed -10 ft (Max = ${maxCarry} lbs)`
+      : `Unencumbered (Max = STR × ${15 * sizeMult} = ${maxCarry} lbs)`;
+  }
 
   const weightDisplay = document.getElementById("carryWeightDisplay");
   const barFill = document.getElementById("encumbranceBarFill");
@@ -1976,6 +2088,7 @@ function updateWealthAndEncumbrance() {
   }
   if (warnBadge) {
     warnBadge.hidden = !isCharacterOverencumbered;
+    warnBadge.textContent = encState === "heavy" ? `Heavily Encumbered (-20 ft)` : `Encumbered (-${encumbranceSpeedPenalty || 10} ft)`;
   }
 
   const pct = Math.min(100, Math.max(0, (carriedLbs / Math.max(1, maxCarry)) * 100));
@@ -1984,11 +2097,7 @@ function updateWealthAndEncumbrance() {
     barFill.style.background = isCharacterOverencumbered ? "#ef4444" : (pct > 66 ? "#f59e0b" : "#10b981");
   }
   if (statusText) {
-    if (isCharacterOverencumbered) {
-      statusText.textContent = `Overencumbered! Speed -10 ft (Max = ${maxCarry} lbs)`;
-    } else {
-      statusText.textContent = `Unencumbered (Max = STR × 15 = ${maxCarry} lbs)`;
-    }
+    statusText.textContent = encStatusLabel;
   }
 
   if (typeof applyDerivedConditionDisplays === "function" && typeof getActiveConditionEffects === "function") {
@@ -2053,6 +2162,38 @@ function syncSpellStatsFromAbility(quiet = true) {
   }
 }
 
+function extractRollableDiceExpression(rawStr) {
+  let clean = stripRichHtmlToPlainText(rawStr || "").toLowerCase();
+  // Take primary formula before parenthetical notes or semicolon segments
+  clean = clean.split(";")[0].replace(/\([^)]*\)/g, " ");
+  // Strip common D&D 5e damage type words and descriptive filler
+  clean = clean.replace(/\b(slashing|piercing|bludgeoning|fire|cold|lightning|thunder|acid|poison|necrotic|radiant|psychic|force|damage|dmg|plus)\b/gi, " ");
+  // Normalize spaces around + and -
+  clean = clean.replace(/\s+/g, " ").trim().replace(/\s*([+-])\s*/g, "$1");
+  // Keep only dice/numeric arithmetic terms
+  const tokens = clean.match(/[+-]?(?:\d*d\d+(?:k[hl]\d+)?|\d+)/gi);
+  if (!tokens || tokens.length === 0) return "";
+  return tokens.map((t, i) => (i > 0 && !/^[+-]/.test(t) ? `+${t}` : t)).join("");
+}
+
+function getActiveCombatRidersState() {
+  const lvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+  const tracks = typeof getNormalizedClassLevels === "function" ? getNormalizedClassLevels() : [];
+  const rogueTrack = tracks.find((t) => (t.className || "").toLowerCase().includes("rogue"));
+  const barbTrack = tracks.find((t) => (t.className || "").toLowerCase().includes("barbarian"));
+  const rogueLvl = rogueTrack ? rogueTrack.level : ((getPlainTextFieldValue(document.getElementById("charClass")).toLowerCase().includes("rogue")) ? lvl : 1);
+  const barbLvl = barbTrack ? barbTrack.level : ((getPlainTextFieldValue(document.getElementById("charClass")).toLowerCase().includes("barbarian")) ? lvl : 1);
+  const sneakDiceCount = Math.max(1, Math.ceil(rogueLvl / 2));
+  const rageBonus = barbLvl >= 16 ? 4 : (barbLvl >= 9 ? 3 : 2);
+  return {
+    sneakActive: !!document.getElementById("riderSneakAttackCb")?.checked,
+    sneakDice: `${sneakDiceCount}d6`,
+    rageActive: !!document.getElementById("riderRageCb")?.checked,
+    rageBonus,
+    powerActive: !!document.getElementById("riderPowerAtkCb")?.checked
+  };
+}
+
 function computeSmartWeaponStats(wpn, mods, prof, spellMod) {
   const abil = wpn?.ability || "manual";
   if (abil === "manual") return null;
@@ -2066,10 +2207,16 @@ function computeSmartWeaponStats(wpn, mods, prof, spellMod) {
   const atkTotal = abilMod + (isProf ? prof : 0) + magic;
   const dmgMod = abilMod + magic;
 
-  let nextDmg = stripRichHtmlToPlainText(wpn.dmg || "");
-  const diceHeadMatch = nextDmg.match(/^\s*(\d*d\d+(?:\s*\+\s*\d*d\d+)*)/i);
-  if (diceHeadMatch) {
-    const dicePart = diceHeadMatch[1].replace(/\s+/g, "");
+  let rawDmg = stripRichHtmlToPlainText(wpn.dmg || "");
+  if (rawDmg.includes("/")) {
+    const parts = rawDmg.split("/");
+    rawDmg = (wpn.versatile2h ? parts[1] : parts[0]) || parts[0];
+  }
+  const cleanExpr = extractRollableDiceExpression(rawDmg);
+  const diceTerms = cleanExpr ? cleanExpr.match(/[+-]?\d*d\d+/gi) : null;
+  let nextDmg = rawDmg;
+  if (diceTerms && diceTerms.length > 0) {
+    const dicePart = diceTerms.map((t, idx) => (idx === 0 ? t.replace(/^\+/, "") : (/^[+-]/.test(t) ? t : `+${t}`))).join("");
     nextDmg = `${dicePart}${dmgMod !== 0 ? (dmgMod > 0 ? `+${dmgMod}` : `${dmgMod}`) : ""}`;
   }
   return {
@@ -2166,12 +2313,23 @@ function recalculateAll() {
 
   const passInvEl = document.getElementById("passiveInvestigation");
   if (passInvEl) passInvEl.textContent = 10 + invBonus;
+  // Ensure Observant passive bonus applies when saving/displaying
+  const isObservant = Array.isArray(myCharacterTraits) && myCharacterTraits.some((t) => /observant/i.test(stripRichHtmlToPlainText(t?.name || "")));
+  if (isObservant) {
+    if (passPercEl) passPercEl.textContent = (parseInt(passPercEl.textContent, 10) || 10) + 5;
+    if (passInvEl) passInvEl.textContent = (parseInt(passInvEl.textContent, 10) || 10) + 5;
+  }
 
   if (document.getElementById("autoCalcSpellStatsCb")?.checked) {
     syncSpellStatsFromAbility(true);
   }
   const { mod: spellCastMod } = getSpellcastingAbilityInfo();
   syncSmartWeaponsInPlace(mods, prof, spellCastMod);
+  const riders = getActiveCombatRidersState();
+  const sneakBadgeEl = document.getElementById("riderSneakBadge");
+  const rageBadgeEl = document.getElementById("riderRageBadge");
+  if (sneakBadgeEl) sneakBadgeEl.textContent = riders.sneakDice;
+  if (rageBadgeEl) rageBadgeEl.textContent = `+${riders.rageBonus}`;
   if (typeof updatePactSlotPips === "function") updatePactSlotPips();
   updateAttunementCounter();
   updateWealthAndEncumbrance();
@@ -2217,6 +2375,10 @@ function renderWeapons() {
     const abil = wpn.ability || (wpn.atk ? "manual" : "str");
     const isProf = wpn.prof !== false;
     const magic = parseInt(wpn.magic, 10) || 0;
+    const critRange = parseInt(wpn.critRange, 10) || 20;
+    const isVersatile2h = Boolean(wpn.versatile2h);
+    const isThrown = Boolean(wpn.thrown);
+    const hasVersatileSplit = stripRichHtmlToPlainText(wpn.dmg || "").includes("/");
     const ammoName = wpn.ammoResName || "";
     return `
       <div class="attack-entry weapon-row-card" data-index="${idx}">
@@ -2249,6 +2411,21 @@ function renderWeapons() {
             <option value="2" ${magic === 2 ? "selected" : ""}>+2</option>
             <option value="3" ${magic === 3 ? "selected" : ""}>+3</option>
           </select>
+          <select class="wpn-mini-select wpn-smart-select" data-prop="critRange" title="Critical Hit Threshold">
+            <option value="20" ${critRange === 20 ? "selected" : ""}>Crit 20</option>
+            <option value="19" ${critRange === 19 ? "selected" : ""}>Crit 19+</option>
+            <option value="18" ${critRange === 18 ? "selected" : ""}>Crit 18+</option>
+          </select>
+          ${hasVersatileSplit ? `
+            <label class="wpn-prof-toggle" title="Use 2-Handed Versatile die (second half of 1d8/1d10)">
+              <input type="checkbox" class="wpn-smart-cb" data-prop="versatile2h" ${isVersatile2h ? "checked" : ""} />
+              <span>2H</span>
+            </label>
+          ` : ""}
+          <label class="wpn-prof-toggle" title="Thrown weapon property">
+            <input type="checkbox" class="wpn-smart-cb" data-prop="thrown" ${isThrown ? "checked" : ""} />
+            <span>Thrown</span>
+          </label>
           <select class="wpn-ammo-select wpn-smart-select" data-prop="ammoResName" title="Link Ammo Counter from Custom Trackers">
             ${getWeaponAmmoOptionsHtml(ammoName)}
           </select>
@@ -2431,7 +2608,7 @@ function renderMyTraits() {
         <div class="trait-uses-group" data-index="${idx}">
           <button type="button" class="trait-use-btn trait-use-step" data-index="${idx}" data-delta="-1" title="Spend 1 use">-</button>
           <input type="number" class="trait-uses-input trait-uses-cur" data-index="${idx}" value="${curUses}" min="0" max="${maxUses}" title="Current uses" />
-          <span style="font-size:0.68rem;color:var(--text-dim);">/</span>
+          <span style="font-size:0.72rem;color:var(--text-dim);">/</span>
           <input type="number" class="trait-uses-input trait-uses-max" data-index="${idx}" value="${maxUses}" min="0" title="Max uses" />
           <button type="button" class="trait-use-btn trait-use-step" data-index="${idx}" data-delta="1" title="Recover 1 use">+</button>
           <select class="trait-rest-select" data-index="${idx}" title="Recovery schedule">
@@ -2499,7 +2676,7 @@ function syncPreparedSpellsCount() {
   const prepEl = document.getElementById("preparedCur");
   if (!prepEl || document.activeElement === prepEl) return;
   const count = (myCharacterSpells || []).reduce((sum, sp) => {
-    if (!sp || !sp.prepared) return sum;
+    if (!sp || !sp.prepared || sp.alwaysPrepared) return sum;
     return parseSpellBaseLevel(sp) > 0 ? sum + 1 : sum;
   }, 0);
   prepEl.value = count;
@@ -2511,13 +2688,13 @@ function updatePactSlotPips() {
   const cur = Math.max(0, parseInt(document.getElementById("pactSlotsCur")?.value, 10) || 0);
   const max = Math.max(0, parseInt(document.getElementById("pactSlotsMax")?.value, 10) || 0);
   if (max === 0) {
-    pipsBox.innerHTML = '<span style="font-size:0.62rem;color:var(--text-dim);">No Pact</span>';
+    pipsBox.innerHTML = '<span style="font-size:0.72rem;color:var(--text-dim);">No Pact</span>';
     return;
   }
   let html = "";
   for (let i = 0; i < Math.min(8, max); i++) {
     const avail = i < cur;
-    html += `<span class="slot-pip pact-slot-pip ${avail ? "active" : ""}" data-pact-pip-idx="${i}" title="${avail ? "Expend Pact Slot" : "Recover Pact Slot"}"></span>`;
+    html += `<button type="button" class="slot-pip pact-slot-pip ${avail ? "active" : ""}" data-pact-pip-idx="${i}" aria-label="Pact slot ${i + 1}: ${avail ? "Available, click to expend" : "Expended, click to recover"}" title="${avail ? "Expend Pact Slot" : "Recover Pact Slot"}"></button>`;
   }
   pipsBox.innerHTML = html;
 }
@@ -2546,7 +2723,8 @@ function renderMySpells() {
     const typePlain = stripRichHtmlToPlainText(typeVal);
     const descPlain = stripRichHtmlToPlainText(descVal);
     const isConcentrating = activeConc && sPlainName.toLowerCase() === activeConc;
-    const isPrepared = !!spell.prepared;
+    const isAlwaysPrep = !!spell.alwaysPrepared;
+    const isPrepared = isAlwaysPrep || !!spell.prepared;
     const isConcSpell = spellIsConcentration(spell);
     const isRitualSpell = spellIsRitual(spell);
     const baseLvl = parseSpellBaseLevel(spell);
@@ -2604,10 +2782,11 @@ function renderMySpells() {
         <div class="spell-custom-desc-textarea custom-spell-field rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="true" data-prop="desc" data-placeholder="Spell description and effects...">${formatRichTextForDisplay(descVal)}</div>
         <div class="trait-card-footer">
           <div class="card-footer-left">
+            ${isAlwaysPrep ? `<span class="spell-always-badge" title="Always prepared (does not count against prepared limit)">Always</span>` : `
             <label class="spell-prep-toggle ${isPrepared ? "is-prepared" : ""}" title="${baseLvl === 0 ? "Cantrip (always ready)" : "Toggle Prepared"}">
               <input type="checkbox" class="spell-prep-cb" data-index="${idx}" ${isPrepared ? "checked" : ""} />
               <span>Prep</span>
-            </label>
+            </label>`}
             <button type="button" class="spell-tag-chip ${isConcSpell ? "active" : ""}" data-spell-tag="concentration" data-index="${idx}" title="Concentration tag">C</button>
             <button type="button" class="spell-tag-chip ${isRitualSpell ? "active" : ""}" data-spell-tag="ritual" data-index="${idx}" title="Ritual tag">R</button>
           </div>
@@ -2633,20 +2812,73 @@ function closeCastSpellPopover() {
 }
 
 function buildScaledSpellDice(spell, baseLvl, castLvl) {
+  const sNameLower = stripRichHtmlToPlainText(spell?.name || "").toLowerCase();
   const descPlain = stripRichHtmlToPlainText(Array.isArray(spell?.desc) ? spell.desc.join(" ") : (spell?.desc || ""));
-  const diceMatch = descPlain.match(/\b(\d+)d(\d+)\b/i);
   const { mod: spellMod } = getSpellcastingAbilityInfo();
   const isHeal = /\b(regains|heal|healing|hit points)\b/i.test(descPlain);
   const addMod = /\bspellcasting ability modifier\b/i.test(descPlain) ? spellMod : 0;
+  const needsAtkRoll = /\b(melee|ranged)?\s*spell attack\b/i.test(descPlain);
+  const saveMatch = descPlain.match(/\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)\s+saving throw\b/i);
+  const saveAbil = saveMatch ? saveMatch[1].slice(0, 3).toUpperCase() : "";
+  const spellDc = parseInt(document.getElementById("spellDc")?.value, 10) || 0;
+  const charLvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+  const cantripTier = charLvl >= 17 ? 4 : (charLvl >= 11 ? 3 : (charLvl >= 5 ? 2 : 1));
 
+  // Explicit multi-beam / multi-dart / multi-component 5e spell handlers
+  if (sNameLower.includes("magic missile")) {
+    const darts = 3 + Math.max(0, (castLvl || 1) - 1);
+    return {
+      baseFormula: `${darts}d4+${darts}`,
+      needsAtkRoll: false,
+      isHeal: false,
+      saveAbil: "",
+      spellDc,
+      note: `${darts} auto-hit darts (1d4+1 each)`
+    };
+  }
+  if (sNameLower.includes("eldritch blast")) {
+    return {
+      baseFormula: "1d10",
+      beamCount: cantripTier,
+      needsAtkRoll: true,
+      isHeal: false,
+      saveAbil: "",
+      spellDc,
+      note: `${cantripTier} beam${cantripTier > 1 ? "s" : ""}`
+    };
+  }
+  if (sNameLower.includes("scorching ray")) {
+    const rays = 3 + Math.max(0, (castLvl || 2) - 2);
+    return {
+      baseFormula: "2d6",
+      beamCount: rays,
+      needsAtkRoll: true,
+      isHeal: false,
+      saveAbil: "",
+      spellDc,
+      note: `${rays} rays`
+    };
+  }
+  if (sNameLower.includes("ice knife")) {
+    const coldDice = 2 + Math.max(0, (castLvl || 1) - 1);
+    return {
+      baseFormula: "1d10",
+      secondaryFormula: `${coldDice}d6`,
+      secondaryLabel: "Cold AoE",
+      needsAtkRoll: true,
+      isHeal: false,
+      saveAbil: "DEX",
+      spellDc
+    };
+  }
+
+  const diceMatch = descPlain.match(/\b(\d+)d(\d+)\b/i);
   let baseFormula = "";
   if (diceMatch) {
     let diceCount = parseInt(diceMatch[1], 10);
     const dieSides = parseInt(diceMatch[2], 10);
     if (baseLvl === 0) {
-      const charLvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
-      const tier = charLvl >= 17 ? 4 : (charLvl >= 11 ? 3 : (charLvl >= 5 ? 2 : 1));
-      if (diceCount === 1) diceCount = tier;
+      if (diceCount === 1) diceCount = cantripTier;
     } else if (castLvl > baseLvl) {
       const upScaleMatch = descPlain.match(/increases by (\d+)d(\d+) for each slot level/i);
       if (upScaleMatch && parseInt(upScaleMatch[2], 10) === dieSides) {
@@ -2655,8 +2887,7 @@ function buildScaledSpellDice(spell, baseLvl, castLvl) {
     }
     baseFormula = `${diceCount}d${dieSides}${addMod > 0 ? `+${addMod}` : (addMod < 0 ? addMod : "")}`;
   }
-  const needsAtkRoll = /\b(melee|ranged)?\s*spell attack\b/i.test(descPlain);
-  return { baseFormula, needsAtkRoll, isHeal };
+  return { baseFormula, needsAtkRoll, isHeal, saveAbil, spellDc };
 }
 
 function openCastSpellPopover(spellIdx, anchorEl) {
@@ -2710,8 +2941,10 @@ function openCastSpellPopover(spellIdx, anchorEl) {
 
   if (anchorEl && anchorEl.getBoundingClientRect) {
     const rect = anchorEl.getBoundingClientRect();
-    const top = Math.min(window.innerHeight - 210, Math.max(12, rect.bottom + 6));
-    const left = Math.min(window.innerWidth - 332, Math.max(12, rect.left - 80));
+    const popW = pop.offsetWidth || 320;
+    const popH = pop.offsetHeight || 220;
+    const top = Math.min(window.innerHeight - popH - 12, Math.max(12, rect.bottom + 6));
+    const left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left - Math.round(popW / 4)));
     pop.style.top = `${top}px`;
     pop.style.left = `${left}px`;
   }
@@ -2773,26 +3006,70 @@ function executeSpellCast(spellIdx, mode, castLvl, confirmedOverwrite = false) {
   }
 
   const baseLvl = parseSpellBaseLevel(spell);
-  const { baseFormula, needsAtkRoll, isHeal } = buildScaledSpellDice(spell, baseLvl, castLvl);
+  const scaled = buildScaledSpellDice(spell, baseLvl, castLvl);
+  const { baseFormula, needsAtkRoll, isHeal, saveAbil, spellDc, beamCount, secondaryFormula, secondaryLabel, note } = scaled;
   const rollParts = [];
-  if (needsAtkRoll) {
-    const atkBonus = parseInt(document.getElementById("spellAtkBonus")?.value, 10) || 0;
-    applyConditionRollMode("attack");
-    const atkRes = performD20Roll(atkBonus, `${sName} Atk`);
-    rollParts.push(`Atk: ${atkRes.total}`);
+  if (saveAbil && spellDc > 0) {
+    rollParts.push(`DC ${spellDc} ${saveAbil} Save`);
   }
-  if (baseFormula && typeof rollCustomFormula === "function") {
-    const dmgRes = rollCustomFormula(baseFormula, `${sName} ${isHeal ? "Heal" : "Effect"}`);
-    if (dmgRes && typeof dmgRes.total !== "undefined") {
-      rollParts.push(`${isHeal ? "Heal" : "Roll"} (${baseFormula}): ${dmgRes.total}`);
+  if (note) rollParts.push(note);
+
+  let unifiedTotal = null;
+  let critAtk = false;
+  let fumbleAtk = false;
+  const beamTotal = Math.max(1, parseInt(beamCount, 10) || 1);
+
+  if (beamTotal > 1 && needsAtkRoll && baseFormula) {
+    const atkBonus = parseInt(document.getElementById("spellAtkBonus")?.value, 10) || 0;
+    const beamSummaries = [];
+    let sumDmg = 0;
+    for (let b = 1; b <= beamTotal; b++) {
+      applyConditionRollMode("attack");
+      const atkRes = performD20Roll(atkBonus, `${sName} #${b} Atk`, { skipAutoShare: true });
+      const dmgFormula = atkRes.chosen === 20 ? doubleDamageDiceFormula(baseFormula) : baseFormula;
+      const dmgRes = rollCustomFormula(dmgFormula, `${sName} #${b} Dmg`, { skipAutoShare: true });
+      const dmgVal = dmgRes?.total || 0;
+      sumDmg += dmgVal;
+      if (atkRes.chosen === 20) critAtk = true;
+      beamSummaries.push(`#${b}: Atk ${atkRes.total}${atkRes.chosen === 20 ? " CRIT" : ""} / ${dmgVal} dmg`);
+    }
+    rollParts.push(...beamSummaries, `Total: ${sumDmg}`);
+    unifiedTotal = sumDmg;
+  } else {
+    let atkRes = null;
+    if (needsAtkRoll) {
+      const atkBonus = parseInt(document.getElementById("spellAtkBonus")?.value, 10) || 0;
+      applyConditionRollMode("attack");
+      atkRes = performD20Roll(atkBonus, `${sName} Atk`, { skipAutoShare: true });
+      critAtk = atkRes.chosen === 20;
+      fumbleAtk = atkRes.chosen === 1;
+      rollParts.push(`Atk: ${atkRes.total}${critAtk ? " (CRIT!)" : ""}`);
+      unifiedTotal = atkRes.total;
+    }
+    if (baseFormula && typeof rollCustomFormula === "function") {
+      const effectiveFormula = critAtk ? doubleDamageDiceFormula(baseFormula) : baseFormula;
+      const dmgRes = rollCustomFormula(effectiveFormula, `${sName} ${isHeal ? "Heal" : (critAtk ? "CRIT Dmg" : "Effect")}`, { skipAutoShare: true });
+      if (dmgRes && typeof dmgRes.total !== "undefined") {
+        rollParts.push(`${isHeal ? "Heal" : "Roll"} (${effectiveFormula}): ${dmgRes.total}`);
+        unifiedTotal = atkRes ? `${atkRes.total} / ${dmgRes.total}` : dmgRes.total;
+      }
+    }
+    if (secondaryFormula && typeof rollCustomFormula === "function") {
+      const secRes = rollCustomFormula(secondaryFormula, `${sName} ${secondaryLabel || "AoE"}`, { skipAutoShare: true });
+      if (secRes && typeof secRes.total !== "undefined") {
+        rollParts.push(`${secondaryLabel || "AoE"} (${secondaryFormula}): ${secRes.total}`);
+      }
     }
   }
 
-  const summary = `Cast ${sName} [${slotTag}]${rollParts.length ? " — " + rollParts.join(", ") : ""}`;
-  if (!rollParts.length) addDiceHistory(sName, slotTag);
+  const summary = `Cast ${sName} [${slotTag}]${rollParts.length ? " — " + rollParts.join(" | ") : ""}`;
+  if (unifiedTotal !== null) {
+    updateDiceBadgeDisplay(String(unifiedTotal), `${sName} [${slotTag}]`, critAtk, fumbleAtk);
+  }
+  if (!rollParts.length) addDiceHistory(sName, slotTag, { skipAutoShare: true });
   const activeRoom = typeof getActiveChatRoomCode === "function" ? getActiveChatRoomCode() : "";
   if (activeRoom && typeof sendPartyChatMessage === "function") {
-    sendPartyChatMessage(`✨ ${summary}`, "chat").catch(() => {});
+    sendPartyChatMessage(`Cast ${sName} [${slotTag}]${rollParts.length ? " — " + rollParts.join(" | ") : ""}`, "roll").catch(() => {});
   }
 
   closeCastSpellPopover();
@@ -2924,14 +3201,14 @@ function renderSpellSlotGrid(savedFields = null) {
     let pipsHtml = "";
     for (let i = 0; i < maxVal; i++) {
       const isAvailable = i < curVal;
-      pipsHtml += `<span class="slot-pip ${isAvailable ? "active" : ""}" data-slot-lvl="${lvl}" data-pip-idx="${i}" title="${isAvailable ? "Click to Expend Slot" : "Click to Recover Slot"}"></span>`;
+      pipsHtml += `<button type="button" class="slot-pip ${isAvailable ? "active" : ""}" data-slot-lvl="${lvl}" data-pip-idx="${i}" aria-label="Level ${lvl} spell slot ${i + 1}: ${isAvailable ? "Available, click to expend" : "Expended, click to recover"}" title="${isAvailable ? "Click to Expend Slot" : "Click to Recover Slot"}"></button>`;
     }
 
     html += `
       <div class="slot-tile" data-slot-lvl="${lvl}">
         <span class="slot-level">${suffixes[lvl - 1]}</span>
         <div class="slot-pips-container">
-          ${pipsHtml || '<span style="font-size:0.65rem; color: var(--text-dim);">No Slots</span>'}
+          ${pipsHtml || '<span style="font-size:0.72rem; color: var(--text-dim);">No Slots</span>'}
         </div>
         <div class="slot-counter">
           <input type="number" id="slot${lvl}_cur" class="save-field slot-input center" value="${curVal}" min="0" />
@@ -2955,9 +3232,9 @@ function updateSlotPips(lvl) {
   let pipsHtml = "";
   for (let i = 0; i < max; i++) {
     const isAvailable = i < cur;
-    pipsHtml += `<span class="slot-pip ${isAvailable ? "active" : ""}" data-slot-lvl="${lvl}" data-pip-idx="${i}" title="${isAvailable ? "Click to Expend Slot" : "Click to Recover Slot"}"></span>`;
+    pipsHtml += `<button type="button" class="slot-pip ${isAvailable ? "active" : ""}" data-slot-lvl="${lvl}" data-pip-idx="${i}" aria-label="Level ${lvl} spell slot ${i + 1}: ${isAvailable ? "Available, click to expend" : "Expended, click to recover"}" title="${isAvailable ? "Click to Expend Slot" : "Click to Recover Slot"}"></button>`;
   }
-  pipsBox.innerHTML = pipsHtml || '<span style="font-size:0.65rem; color: var(--text-dim);">No Slots</span>';
+  pipsBox.innerHTML = pipsHtml || '<span style="font-size:0.72rem; color: var(--text-dim);">No Slots</span>';
 }
 
 function renderAvatar() {
@@ -2965,12 +3242,13 @@ function renderAvatar() {
   const placeholderEl = document.getElementById("avatarPlaceholder");
   if (!imgEl || !placeholderEl) return;
 
-  if (myCharacterAvatar) {
-    imgEl.src = myCharacterAvatar;
+  const safeUrl = sanitizeAvatarUrl(myCharacterAvatar);
+  if (safeUrl) {
+    imgEl.src = safeUrl;
     imgEl.style.display = "block";
     placeholderEl.style.display = "none";
   } else {
-    imgEl.src = "";
+    imgEl.removeAttribute("src");
     imgEl.style.display = "none";
     placeholderEl.style.display = "flex";
   }
@@ -3057,13 +3335,14 @@ function playRestSound(mode = "short") {
 }
 
 function doubleDamageDiceFormula(formulaStr) {
-  return String(formulaStr || "").replace(/(\d*)d(\d+)/gi, (_, cnt, sides) => {
+  const cleaned = extractRollableDiceExpression(formulaStr) || stripRichHtmlToPlainText(formulaStr);
+  return String(cleaned || "").replace(/(\d*)d(\d+)/gi, (_, cnt, sides) => {
     const n = Math.max(1, parseInt(cnt || "1", 10) || 1);
     return `${n * 2}d${sides}`;
   });
 }
 
-function performD20Roll(bonus = 0, label = "Roll") {
+function performD20Roll(bonus = 0, label = "Roll", options = {}) {
   const r1 = Math.floor(Math.random() * 20) + 1;
   const r2 = Math.floor(Math.random() * 20) + 1;
 
@@ -3084,7 +3363,7 @@ function performD20Roll(bonus = 0, label = "Roll") {
 
   playDiceSound(chosen === 20 ? "crit" : (chosen === 1 ? "fumble" : "roll"));
   updateDiceBadgeDisplay(total, `${label} (${rollDetail}${bonusStr})`, chosen === 20, chosen === 1);
-  addDiceHistory(`${label} (${rollDetail}${bonusStr})`, total, { formula: formulaRepr, label });
+  addDiceHistory(`${label} (${rollDetail}${bonusStr})`, total, { formula: formulaRepr, label, skipAutoShare: Boolean(options?.skipAutoShare) });
   return { chosen, total };
 }
 
@@ -3140,7 +3419,7 @@ function toggleDiceRoller(forceState) {
   }
 }
 
-function rollCustomFormula(formulaStr, customLabel = "") {
+function rollCustomFormula(formulaStr, customLabel = "", options = {}) {
   let raw = (formulaStr || "").trim().toLowerCase();
   if (!raw) return null;
 
@@ -3159,14 +3438,17 @@ function rollCustomFormula(formulaStr, customLabel = "") {
   // Handle pure single d20 +/- N cleanly through performD20Roll
   const singleD20 = expr.match(/^1?d20([+-]\d+)?$/);
   if (singleD20 && !modeOverride) {
+    conditionImposedDiceMode = null;
+    currentDiceMode = manualDiceMode;
+    updateDiceModeUI();
     const bonus = singleD20[1] ? parseInt(singleD20[1], 10) : 0;
-    return performD20Roll(bonus, customLabel || expr);
+    return performD20Roll(bonus, customLabel || expr, options);
   }
   if (singleD20 && modeOverride) {
     const prevMode = currentDiceMode;
     currentDiceMode = modeOverride;
     const bonus = singleD20[1] ? parseInt(singleD20[1], 10) : 0;
-    const res = performD20Roll(bonus, customLabel || `${expr} (${modeOverride.toUpperCase()})`);
+    const res = performD20Roll(bonus, customLabel || `${expr} (${modeOverride.toUpperCase()})`, options);
     currentDiceMode = prevMode;
     updateDiceModeUI();
     return res;
@@ -3221,7 +3503,7 @@ function rollCustomFormula(formulaStr, customLabel = "") {
   const detail = `${labelPrefix}${detailParts.join(" ")}`;
   playDiceSound("roll");
   updateDiceBadgeDisplay(total, customLabel || expr);
-  addDiceHistory(detail, total, { formula: formulaStr, label: customLabel });
+  addDiceHistory(detail, total, { formula: formulaStr, label: customLabel, skipAutoShare: Boolean(options?.skipAutoShare) });
   return { total, detail };
 }
 
@@ -3336,14 +3618,16 @@ function getRoster() {
 }
 
 function extractFullCharacterPayload(charData) {
-  const f = charData.fields || {};
+  const f = charData?.fields || {};
 
   const stats = ["str", "dex", "con", "int", "wis", "cha"];
+  const charLevelVal = parseInt(f.charLevel, 10) || 1;
+  const profVal = getProfBonus(charLevelVal);
   const attributes = {};
   stats.forEach((s) => {
     const score = parseInt(f[`attr_${s}`], 10) || 10;
     const mod = getModifier(score);
-    const save = f[`save_${s}`] ? mod + getProfBonus(parseInt(f.charLevel, 10) || 1) : mod;
+    const save = f[`save_${s}`] ? mod + profVal : mod;
     attributes[s] = { score, mod, save, isSaveProf: !!f[`save_${s}`] };
   });
 
@@ -3359,27 +3643,58 @@ function extractFullCharacterPayload(charData) {
   const maxHp = parseInt(f.maxHp, 10) || 10;
   const tempHp = parseInt(f.tempHp, 10) || 0;
 
-  const charLevelVal = parseInt(f.charLevel, 10) || 1;
-  const profVal = getProfBonus(charLevelVal);
   const dexModVal = attributes.dex ? attributes.dex.mod : 0;
   const initMiscVal = parseInt(f.initBonusMod, 10) || 0;
   const isJack = !!f.jackOfAllTradesCb;
-  const initTotalVal = dexModVal + initMiscVal + (isJack ? Math.floor(profVal / 2) : 0);
+  const halfProf = Math.floor(profVal / 2);
+  const initTotalVal = dexModVal + initMiscVal + (isJack ? halfProf : 0);
+
+  const calcSkillTotal = (key, statMod) => {
+    const isP = !!f[`cb_${key}_p`];
+    const isE = !!f[`cb_${key}_e`];
+    let t = statMod;
+    if (isP) t += profVal;
+    if (isE) t += profVal;
+    if (!isP && !isE && isJack) t += halfProf;
+    return t;
+  };
+  const payloadTraits = Array.isArray(charData?.traits) ? charData.traits : (myCharacterTraits || []);
+  const hasObservant = payloadTraits.some((t) => /observant/i.test(stripRichHtmlToPlainText(t?.name || "")));
+  const obsBonus = hasObservant ? 5 : 0;
+  const passivePerc = 10 + calcSkillTotal("perc", attributes.wis.mod) + obsBonus;
+  const passiveIns = 10 + calcSkillTotal("ins", attributes.wis.mod);
+  const passiveInv = 10 + calcSkillTotal("inv", attributes.int.mod) + obsBonus;
+
+  const rawClassLevels = Array.isArray(charData?.classLevels) && charData.classLevels.length > 0
+    ? charData.classLevels.filter((c) => (parseInt(c?.level, 10) || 0) > 0).map((c) => ({
+        className: c.className || "Fighter",
+        subclass: c.subclass || "",
+        hitDie: parseInt(c.hitDie, 10) || parseInt(DND_CLASS_DEFAULTS[c.className]?.hitDie, 10) || 8,
+        level: Math.min(20, Math.max(1, parseInt(c.level, 10) || 1)),
+        hdCur: c.hdCur !== undefined ? Math.max(0, parseInt(c.hdCur, 10) || 0) : undefined,
+        hdMax: c.hdMax !== undefined ? Math.max(1, parseInt(c.hdMax, 10) || 1) : undefined
+      }))
+    : [{
+        className: stripRichHtmlToPlainText(f.charClass) || "Adventurer",
+        subclass: stripRichHtmlToPlainText(f.charSubclass) || "",
+        hitDie: parseInt(f.hitDieSize, 10) || 8,
+        level: charLevelVal
+      }];
 
   const payload = {
-    id: activeCharId,
+    id: charData?.id || activeCharId,
     ownerUid: auth?.currentUser?.uid || "anon",
-    name: stripRichHtmlToPlainText(charData.name) || "Unnamed Adventurer",
+    name: stripRichHtmlToPlainText(charData?.name || f.charName) || "Unnamed Adventurer",
     charClass: stripRichHtmlToPlainText(f.charClass),
     charSubclass: stripRichHtmlToPlainText(f.charSubclass),
-    classLevels: getNormalizedClassLevels(),
+    classLevels: rawClassLevels,
     charRace: stripRichHtmlToPlainText(f.charRace),
     charBackground: stripRichHtmlToPlainText(f.charBackground),
     charAlignment: stripRichHtmlToPlainText(f.charAlignment),
     level: charLevelVal,
     proficiency: profVal,
     initiative: initTotalVal,
-    avatar: myCharacterAvatar || "",
+    avatar: sanitizeAvatarUrl(charData?.avatar !== undefined ? charData.avatar : (myCharacterAvatar || "")),
     hp: { cur: curHp, max: maxHp, temp: tempHp },
     ac: parseInt(f.ac, 10) || 10,
     speed: parseInt(f.charSpeed, 10) || 30,
@@ -3397,18 +3712,18 @@ function extractFullCharacterPayload(charData) {
     },
     attributes,
     spellSlots,
-    spells: myCharacterSpells || [],
-    traits: myCharacterTraits || [],
-    weapons: myCharacterWeapons || [],
-    customResources: myCustomResources || [],
-    structuredInventory: myStructuredInventory || [],
-    companions: myCompanions || [],
-    conditions: myActiveConditions || [],
+    spells: Array.isArray(charData?.spells) ? charData.spells : (myCharacterSpells || []),
+    traits: payloadTraits,
+    weapons: Array.isArray(charData?.weapons) ? charData.weapons : (myCharacterWeapons || []),
+    customResources: Array.isArray(charData?.customResources) ? charData.customResources : (myCustomResources || []),
+    structuredInventory: Array.isArray(charData?.structuredInventory) ? charData.structuredInventory : (myStructuredInventory || []),
+    companions: Array.isArray(charData?.companions) ? charData.companions : (myCompanions || []),
+    conditions: Array.isArray(charData?.conditions) ? charData.conditions : (myActiveConditions || []),
     concentration: stripRichHtmlToPlainText(f.spellConcentration),
     otherProfs: f.otherProfs || "",
-    passivePerception: parseInt(document.getElementById("passivePerception")?.textContent, 10) || 10,
-    passiveInsight: parseInt(document.getElementById("passiveInsight")?.textContent, 10) || 10,
-    passiveInvestigation: parseInt(document.getElementById("passiveInvestigation")?.textContent, 10) || 10,
+    passivePerception: passivePerc,
+    passiveInsight: passiveIns,
+    passiveInvestigation: passiveInv,
     inspiration: stripRichHtmlToPlainText(f.charInspiration),
     heroicInspiration: !!f.heroicInspirationToggle,
     attunedItems: [1, 2, 3]
@@ -3425,13 +3740,24 @@ function extractFullCharacterPayload(charData) {
   return payload;
 }
 
+let isMasterAdminClaim = false;
+let authInitialStateResolved = false;
+let resolveAuthReadyPromise = null;
+const authReadyPromise = new Promise((resolve) => {
+  resolveAuthReadyPromise = resolve;
+});
+
 async function ensureAuthenticated() {
   if (!auth) return;
+  await Promise.race([
+    authReadyPromise,
+    new Promise((resolve) => setTimeout(resolve, 2500))
+  ]);
   if (!auth.currentUser) {
     try {
       await auth.signInAnonymously();
     } catch (e) {
-      // Unauthenticated access to campaign rooms and party features is fully supported
+      // Unauthenticated fallback if anonymous auth is unavailable
     }
   }
 }
@@ -3485,23 +3811,28 @@ function updateNetworkBadgeSyncState() {
 }
 
 async function flushOfflineSyncQueue() {
-  if (!db || !navigator.onLine) return;
+  if (!db || !navigator.onLine || isFlushingOfflineQueue) return;
   const queue = getOfflineSyncQueue();
   if (queue.length === 0) return;
 
-  await ensureAuthenticated();
-  const remaining = [];
-  for (const item of queue) {
-    try {
-      const payload = extractFullCharacterPayload(item.charData);
-      await db.collection("campaigns").doc(item.room).collection("members").doc(item.charId).set(payload, { merge: true });
-    } catch (e) {
-      remaining.push(item);
+  isFlushingOfflineQueue = true;
+  try {
+    await ensureAuthenticated();
+    const remaining = [];
+    for (const item of queue) {
+      try {
+        const payload = extractFullCharacterPayload(item.charData);
+        await db.collection("campaigns").doc(item.room).collection("members").doc(item.charId).set(payload, { merge: true });
+      } catch (e) {
+        remaining.push(item);
+      }
     }
-  }
-  saveOfflineSyncQueue(remaining);
-  if (remaining.length < queue.length) {
-    showStatus("Synced queued offline changes to party room!");
+    saveOfflineSyncQueue(remaining);
+    if (remaining.length < queue.length) {
+      showStatus("Synced queued offline changes to party room!");
+    }
+  } finally {
+    isFlushingOfflineQueue = false;
   }
 }
 
@@ -3529,14 +3860,82 @@ async function syncToLiveCampaign(charData) {
 async function syncRosterToCloud(roster) {
   if (!currentUser || !db) return;
   try {
+    // Write full canonical roster snapshot without merge so deleted characters are removed cleanly
     await db.collection("users").doc(currentUser.uid).set({
-      roster: roster,
+      roster: roster || {},
       updatedAt: Date.now()
-    }, { merge: true });
+    });
   } catch (err) {
     console.error("Cloud sync failed:", err);
   }
 }
+
+let rosterSyncTimer = null;
+let pendingRosterSnapshot = null;
+let liveCampaignSyncTimer = null;
+let pendingLiveCampaignSnapshot = null;
+let heartbeatSyncTimer = null;
+
+function flushPendingCloudSyncs() {
+  if (rosterSyncTimer) {
+    clearTimeout(rosterSyncTimer);
+    rosterSyncTimer = null;
+  }
+  if (pendingRosterSnapshot) {
+    const snap = pendingRosterSnapshot;
+    pendingRosterSnapshot = null;
+    syncRosterToCloud(snap);
+  }
+  if (liveCampaignSyncTimer) {
+    clearTimeout(liveCampaignSyncTimer);
+    liveCampaignSyncTimer = null;
+  }
+  if (pendingLiveCampaignSnapshot) {
+    const charSnap = pendingLiveCampaignSnapshot;
+    pendingLiveCampaignSnapshot = null;
+    syncToLiveCampaign(charSnap);
+  }
+  if (heartbeatSyncTimer) {
+    clearTimeout(heartbeatSyncTimer);
+    heartbeatSyncTimer = null;
+    if (typeof sendSessionHeartbeat === "function") sendSessionHeartbeat();
+  }
+}
+
+function scheduleRosterCloudSync(roster) {
+  pendingRosterSnapshot = roster;
+  if (rosterSyncTimer) clearTimeout(rosterSyncTimer);
+  rosterSyncTimer = setTimeout(() => {
+    rosterSyncTimer = null;
+    const snap = pendingRosterSnapshot;
+    pendingRosterSnapshot = null;
+    if (snap) syncRosterToCloud(snap);
+  }, 350);
+}
+
+function scheduleLiveCampaignSync(charData) {
+  pendingLiveCampaignSnapshot = charData;
+  if (liveCampaignSyncTimer) clearTimeout(liveCampaignSyncTimer);
+  liveCampaignSyncTimer = setTimeout(() => {
+    liveCampaignSyncTimer = null;
+    const snap = pendingLiveCampaignSnapshot;
+    pendingLiveCampaignSnapshot = null;
+    if (snap) syncToLiveCampaign(snap);
+  }, 350);
+}
+
+function scheduleSessionHeartbeat() {
+  if (heartbeatSyncTimer) clearTimeout(heartbeatSyncTimer);
+  heartbeatSyncTimer = setTimeout(() => {
+    heartbeatSyncTimer = null;
+    if (typeof sendSessionHeartbeat === "function") sendSessionHeartbeat();
+  }, 350);
+}
+
+window.addEventListener("beforeunload", flushPendingCloudSyncs);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") flushPendingCloudSyncs();
+});
 
 function saveRoster(roster) {
   try {
@@ -3545,7 +3944,7 @@ function saveRoster(roster) {
     console.error("Local storage save error:", err);
     showStatus("Storage Full: Could not save locally!");
   }
-  syncRosterToCloud(roster);
+  scheduleRosterCloudSync(roster);
 }
 
 function getCurrentSheetData() {
@@ -3591,8 +3990,8 @@ function saveSheet(quiet = false) {
   roster[activeCharId] = charRecord;
   saveRoster(roster);
   localStorage.setItem(ACTIVE_CHAR_ID_KEY, activeCharId);
-  syncToLiveCampaign(charRecord);
-  if (typeof sendSessionHeartbeat === "function") sendSessionHeartbeat();
+  scheduleLiveCampaignSync(charRecord);
+  scheduleSessionHeartbeat();
   if (!quiet) showStatus("Saved!");
 }
 
@@ -3605,6 +4004,9 @@ function resetSaveFieldsToDefaults() {
     else if (field.id === "charSpeed") field.value = 30;
     else if (field.id === "hitDiceCur" || field.id === "hitDiceMax") field.value = 1;
     else if (field.id === "hitDieSize") field.value = 8;
+    else if (field.id === "classPtsRestType") field.value = "long";
+    else if (field.id === "pactSlotLevel") field.value = "1";
+    else if (field.id === "encumbranceMode") field.value = "standard";
     else if (
       field.classList.contains("hitdice-input") ||
       field.classList.contains("coin-input") ||
@@ -3612,6 +4014,7 @@ function resetSaveFieldsToDefaults() {
       field.classList.contains("death-input") ||
       field.classList.contains("res-input") ||
       field.classList.contains("exhaustion-input") ||
+      field.id === "deathSaveBonus" ||
       field.id === "tempHp" ||
       field.id === "initBonusMod"
     ) field.value = 0;
@@ -3623,6 +4026,18 @@ function resetTransientCombatUI() {
   if (typeof setManualDiceMode === "function") setManualDiceMode("norm");
   lastRollCategory = null;
   lastRollAttr = null;
+  lastBroadcastRoll = null;
+  window._latestInitiativeRoll = null;
+  window._lastAppliedDmAdjust = null;
+  lastWeaponCritIndex = null;
+  levelUpDraft = null;
+  restModalState = { mode: "short", arcaneSelected: {}, hdRollsLog: [] };
+  ["filterTraitsInput", "filterSpellbookInput", "filterInventoryInput"].forEach((id) => {
+    const inp = document.getElementById(id);
+    if (inp) inp.value = "";
+  });
+  activeTraitCategoryFilter = "all";
+  activeSpellLevelFilter = "all";
   if (typeof closeConcentrationCheckPrompt === "function") closeConcentrationCheckPrompt();
   if (typeof closeConditionExplainer === "function") closeConditionExplainer();
   if (typeof hideRichTextToolbar === "function") hideRichTextToolbar();
@@ -3639,7 +4054,7 @@ function applyCharacterData(charData) {
 
   Object.keys(fields).forEach((id) => {
     const el = document.getElementById(id);
-    if (el) {
+    if (el && el.classList.contains("save-field")) {
       if (el.type === "checkbox") el.checked = !!fields[id];
       else setFieldInputValue(el, fields[id] ?? "");
     }
@@ -3660,7 +4075,7 @@ function applyCharacterData(charData) {
     }
   }
 
-  myCharacterAvatar = charData.avatar || "";
+  myCharacterAvatar = sanitizeAvatarUrl(charData.avatar || "");
   myCharacterSpells = charData.spells || [];
   myCharacterTraits = charData.traits || [];
   myCustomResources = charData.customResources || [];
@@ -3721,7 +4136,8 @@ function loadSheet() {
   }
 }
 
-function resetSheet() {
+function resetSheet(options = {}) {
+  const skipSave = Boolean(options && options.skipSave);
   activeCharId = "char_" + Date.now();
   localStorage.setItem(ACTIVE_CHAR_ID_KEY, activeCharId);
 
@@ -3761,8 +4177,10 @@ function resetSheet() {
   renderHandoutsGrid();
   lastSyncedHitDiceLevel = 1;
   recalculateAll();
-  saveSheet(false);
-  showStatus("New Sheet Created!");
+  if (!skipSave) {
+    saveSheet(false);
+    showStatus("New Sheet Created!");
+  }
 }
 
 function switchMainTab(targetId) {
@@ -3778,7 +4196,7 @@ function switchMainTab(targetId) {
   if (targetId === "tab-journal") {
     localStorage.setItem(HANDOUTS_SEEN_KEY, String(Date.now()));
     const jBadge = document.getElementById("journalUnreadBadge");
-    if (jBadge) jBadge.style.display = "none";
+    setElVisible(jBadge, false);
   }
   if (targetId === "tab-owlbear") {
     if (typeof updatePartyMapSyncUI === "function") updatePartyMapSyncUI();
@@ -3798,7 +4216,115 @@ function closeModal(modalId) {
   document.getElementById(modalId)?.classList.remove("open");
 }
 
+const modalFocusReturnStack = [];
+
+function getModalFocusableElements(modalEl) {
+  if (!modalEl) return [];
+  const selector = [
+    'button:not([disabled]):not([hidden])',
+    'a[href]:not([hidden])',
+    'input:not([disabled]):not([type="hidden"]):not([hidden])',
+    'select:not([disabled]):not([hidden])',
+    'textarea:not([disabled]):not([hidden])',
+    '[contenteditable="true"]:not([hidden])',
+    '[tabindex]:not([tabindex="-1"]):not([disabled]):not([hidden])'
+  ].join(",");
+  return Array.from(modalEl.querySelectorAll(selector)).filter((el) => {
+    if (el.closest(".is-hidden, [hidden]")) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
+}
+
+function initModalFocusTrapAndRestore() {
+  if (window._codexModalFocusTrapBound) return;
+  window._codexModalFocusTrapBound = true;
+
+  const modals = document.querySelectorAll(".modal-backdrop");
+  const trackState = new WeakMap();
+  modals.forEach((m) => trackState.set(m, m.classList.contains("open") && !m.classList.contains("is-hidden")));
+
+  const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mut) => {
+      const m = mut.target;
+      if (!(m instanceof HTMLElement)) return;
+      const wasOpen = Boolean(trackState.get(m));
+      const isOpen = m.classList.contains("open") && !m.classList.contains("is-hidden");
+      if (isOpen === wasOpen) return;
+      trackState.set(m, isOpen);
+
+      if (isOpen) {
+        const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        modalFocusReturnStack.push({ modal: m, trigger });
+        requestAnimationFrame(() => {
+          if (!m.classList.contains("open") || m.classList.contains("is-hidden")) return;
+          if (!m.contains(document.activeElement)) {
+            const focusables = getModalFocusableElements(m);
+            const preferred = focusables.find((el) => !el.classList.contains("modal-close-btn")) || focusables[0];
+            preferred?.focus({ preventScroll: true });
+          }
+        });
+      } else {
+        const idx = modalFocusReturnStack.findLastIndex((entry) => entry.modal === m);
+        const removed = idx >= 0 ? modalFocusReturnStack.splice(idx, 1)[0] : null;
+        const stillOpen = document.querySelector(".modal-backdrop.open:not(.is-hidden)");
+        if (!stillOpen && removed?.trigger && document.contains(removed.trigger)) {
+          requestAnimationFrame(() => {
+            if (!document.querySelector(".modal-backdrop.open:not(.is-hidden)")) {
+              try {
+                removed.trigger.focus({ preventScroll: true });
+              } catch (_) {}
+            }
+          });
+        }
+      }
+    });
+  });
+
+  modals.forEach((m) => observer.observe(m, { attributes: true, attributeFilter: ["class"] }));
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const openModals = Array.from(document.querySelectorAll(".modal-backdrop.open:not(.is-hidden)"));
+    if (openModals.length === 0) return;
+    const activeModal = openModals[openModals.length - 1];
+    const focusables = getModalFocusableElements(activeModal);
+    if (focusables.length === 0) {
+      e.preventDefault();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const current = document.activeElement;
+    if (!activeModal.contains(current)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+      return;
+    }
+    if (e.shiftKey && current === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && current === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initModalFocusTrapAndRestore, { once: true });
+} else {
+  initModalFocusTrapAndRestore();
+}
+
 function closeAllModals() {
+  if (document.getElementById("adminModal")?.classList.contains("open")) {
+    closeAdminModal();
+  }
+  const createChat = document.getElementById("createChatModal");
+  if (createChat?.classList.contains("open")) {
+    closeCreateChannelModal();
+  }
   document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
   if (typeof activeConfirmCancelCallback === "function") {
     const cb = activeConfirmCancelCallback;
@@ -3968,22 +4494,10 @@ function setAuthError(message) {
   if (el) el.textContent = message || "";
 }
 
-const PRIMARY_ADMIN_EMAIL = "ludvigpoulsen08@gmail.com";
-let additionalAdminEmails = [];
-try {
-  additionalAdminEmails = JSON.parse(localStorage.getItem("codex_admin_emails") || "[]");
-  if (!Array.isArray(additionalAdminEmails)) additionalAdminEmails = [];
-} catch (e) {
-  additionalAdminEmails = [];
-}
-
 function isAdminSession(user = (auth?.currentUser || currentUser)) {
   if (!user || user.isAnonymous) return false;
-  const email = (user.email || "").trim().toLowerCase();
-  if (!email) return false;
-  if (email === PRIMARY_ADMIN_EMAIL.toLowerCase()) return true;
-  if (additionalAdminEmails.map((e) => (e || "").toLowerCase()).includes(email)) return true;
-  return false;
+  if (!user.emailVerified) return false;
+  return Boolean(isMasterAdminClaim);
 }
 
 function updateAuthUI(user) {
@@ -3997,11 +4511,11 @@ function updateAuthUI(user) {
 
   const isAdmin = isAdminSession(user);
 
-  if (topNavAdminBtn) topNavAdminBtn.style.display = isAdmin ? "inline-flex" : "none";
-  if (adminBadgeInAccount) adminBadgeInAccount.style.display = isAdmin ? "block" : "none";
-  if (openAdminFromAuthModalBtn) openAdminFromAuthModalBtn.style.display = isAdmin ? "block" : "none";
+  setElVisible(topNavAdminBtn, isAdmin, "inline-flex");
+  setElVisible(adminBadgeInAccount, isAdmin, "block");
+  setElVisible(openAdminFromAuthModalBtn, isAdmin, "block");
   const partyQuickRow = document.getElementById("adminPartyModalQuickChatRow");
-  if (partyQuickRow) partyQuickRow.style.display = isAdmin ? "flex" : "none";
+  setElVisible(partyQuickRow, isAdmin, "flex");
 
   if (!isAdmin) {
     closeAdminModal();
@@ -4019,13 +4533,13 @@ function updateAuthUI(user) {
 
   if (user && !user.isAnonymous) {
     if (authBtn) authBtn.textContent = user.displayName || user.email.split("@")[0];
-    if (loggedOutView) loggedOutView.style.display = "none";
-    if (loggedInView) loggedInView.style.display = "block";
+    setElVisible(loggedOutView, false);
+    setElVisible(loggedInView, true, "block");
     if (userText) userText.textContent = user.email;
   } else {
     if (authBtn) authBtn.textContent = "Account";
-    if (loggedOutView) loggedOutView.style.display = "block";
-    if (loggedInView) loggedInView.style.display = "none";
+    setElVisible(loggedOutView, true, "block");
+    setElVisible(loggedInView, false);
     if (userText) userText.textContent = "";
   }
 }
@@ -4033,6 +4547,19 @@ function updateAuthUI(user) {
 if (auth) {
   auth.onAuthStateChanged(async (user) => {
     currentUser = user;
+    isMasterAdminClaim = false;
+    if (user && !user.isAnonymous && typeof user.getIdTokenResult === "function") {
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        isMasterAdminClaim = Boolean(tokenResult?.claims?.admin === true && user.emailVerified);
+      } catch (e) {
+        isMasterAdminClaim = false;
+      }
+    }
+    if (!authInitialStateResolved) {
+      authInitialStateResolved = true;
+      if (typeof resolveAuthReadyPromise === "function") resolveAuthReadyPromise(user);
+    }
     updateAuthUI(user);
     if (typeof sendSessionHeartbeat === "function") {
       sendSessionHeartbeat(true);
@@ -4335,7 +4862,7 @@ function navigateToSearchedThing(item) {
       sInput.value = item.spellName;
       filterAndRenderSpells(item.spellName);
       setTimeout(() => {
-        const firstOpt = document.querySelector("#spellSearchResults .spell-browser-card, #spellSearchResults .spell-option-item");
+        const firstOpt = document.querySelector("#spellApiList .spell-pick-row, #spellApiList .spell-option-item");
         if (firstOpt) {
           firstOpt.scrollIntoView({ behavior: "smooth", block: "center" });
           pulseHighlightElement(firstOpt);
@@ -4414,10 +4941,10 @@ function navigateToSearchedThing(item) {
       // Apply 1-second pulsing highlight
       pulseHighlightElement(targetEl);
 
-      // Focus if it's an input or textarea
-      const focusTarget = targetEl.matches("input, textarea, select")
+      // Focus if it's an input, textarea, select, or contenteditable rich editor
+      const focusTarget = targetEl.matches('input, textarea, select, [contenteditable="true"]')
         ? targetEl
-        : targetEl.querySelector("input:not([type=hidden]), textarea");
+        : targetEl.querySelector('input:not([type=hidden]), textarea, select, [contenteditable="true"]');
       if (focusTarget) {
         try { focusTarget.focus({ preventScroll: true }); } catch (err) {}
       }
@@ -4484,6 +5011,7 @@ function buildQuickSearchIndex(query = "") {
     { title: "Inventory & Vault Tab", sub: "Currency, Attunement, Items & Encumbrance", tag: "Navigation", tab: "tab-inventory", selector: "#tab-inventory", keywords: "inventory vault coins gold bag gear equipment weight" },
     { title: "Companions & Creatures Tab", sub: "Familiars, Mounts, Summons & Pets", tag: "Navigation", tab: "tab-companions", selector: "#tab-companions", keywords: "companions creatures familiars pets mounts summons" },
     { title: "Notes & Quests Tab", sub: "Campaign Log, Quests, NPCs & Handouts", tag: "Navigation", tab: "tab-journal", selector: "#tab-journal", keywords: "notes quests journal campaign handouts npcs" },
+    { title: "Battlemap & VTT Tab", sub: "Tactical grid, tokens, fog of war, drawing & ruler", tag: "Navigation", tab: "tab-owlbear", selector: "#tab-owlbear", keywords: "map battlemap vtt owlbear tokens fog grid tabletop" },
     { title: "Campaign Log (Session Chronicle)", sub: "Session notes and campaign narrative", tag: "Journal", tab: "tab-journal", subtab: "sub-notes", selector: "#campaignNotes", keywords: "campaign log session notes chronicle journal story recap" },
     { title: "Active & Completed Quests", sub: "Quest tracker, goals and rewards", tag: "Quests", tab: "tab-journal", subtab: "sub-quests", selector: "#activeQuestsNotes", keywords: "quests active completed tracker missions goals bounties" },
     { title: "Personality, Ideals, Bonds & Flaws", sub: "Roleplay traits and character backstory", tag: "Roleplay", tab: "tab-journal", subtab: "sub-personality", selector: "#traits", keywords: "personality ideals bonds flaws backstory roleplay character" },
@@ -4817,22 +5345,26 @@ function buildQuickSearchIndex(query = "") {
         const hTitle = h.title || "Untitled Handout";
         const hType = (h.type || "letter").toUpperCase();
         let extra = "";
+        const cleanDesc = stripRichHtmlToPlainText(h.content);
         if (h.type === "item" && h.item) {
-          extra = `Item: ${h.item.name}`;
+          extra = `Item: ${stripRichHtmlToPlainText(h.item.name)}`;
         } else if (h.type === "coin" && h.coins) {
           extra = `Coins: ${h.coins.gp || 0} GP`;
-        } else if (h.content) {
-          extra = h.content.slice(0, 50) + "...";
+        } else if (cleanDesc) {
+          extra = cleanDesc.slice(0, 50) + (cleanDesc.length > 50 ? "..." : "");
         }
+        const safeHandoutId = (typeof CSS !== "undefined" && typeof CSS.escape === "function")
+          ? CSS.escape(String(h.id || ""))
+          : String(h.id || "").replace(/["\\]/g, "\\$&");
         items.push({
-          title: `Handout: ${hTitle}`,
-          sub: `${hType} • ${h.author ? `By ${h.author} • ` : ""}${extra}`,
+          title: `Handout: ${stripRichHtmlToPlainText(hTitle)}`,
+          sub: `${hType} • ${h.author ? `By ${stripRichHtmlToPlainText(h.author)} • ` : ""}${extra}`,
           tag: "Handout",
           tab: "tab-journal",
           subtab: "sub-handouts",
-          selector: `.handout-card[data-id="${h.id}"]`,
+          selector: `.handout-card[data-id="${safeHandoutId}"]`,
           handoutId: h.id,
-          keywords: `handout loot letter clue map coins item ${hTitle} ${h.type || ""} ${h.content || ""}`
+          keywords: `handout loot letter clue map coins item ${stripRichHtmlToPlainText(hTitle)} ${h.type || ""} ${cleanDesc}`
         });
       }
     });
@@ -4853,21 +5385,20 @@ function buildQuickSearchIndex(query = "") {
   );
 
   // 14. VISUAL THEMES
-  items.push(
-    { title: "Theme: Ancient Parchment (Fantasy Grimoire)", sub: "Ornate fantasy parchment with rich aged tones", tag: "Theme", action: "set-theme", targetTheme: "theme-parchment", keywords: "theme parchment ancient fantasy grimoire style visual" },
-    { title: "Theme: Linear Indigo (Studio)", sub: "Modern dark studio theme with indigo glow", tag: "Theme", action: "set-theme", targetTheme: "theme-nexus", keywords: "theme linear indigo studio nexus dark" },
-    { title: "Theme: Linear Cyber Sapphire", sub: "Deep navy and sapphire blue neon glow", tag: "Theme", action: "set-theme", targetTheme: "theme-midnight", keywords: "theme cyber sapphire blue midnight neon" },
-    { title: "Theme: Linear Mint Matrix", sub: "Cyberpunk emerald and matrix mint green", tag: "Theme", action: "set-theme", targetTheme: "theme-emerald", keywords: "theme mint matrix emerald green" },
-    { title: "Theme: Linear Crimson Syndicate", sub: "Vampiric blood crimson and dark slate", tag: "Theme", action: "set-theme", targetTheme: "theme-crimson", keywords: "theme crimson syndicate red blood vampiric" },
-    { title: "Theme: Linear Solar Forge", sub: "Molten gold and amber forge glow", tag: "Theme", action: "set-theme", targetTheme: "theme-amber", keywords: "theme solar forge amber gold molten" },
-    { title: "Theme: Linear Nebula Ultraviolet", sub: "Deep purple and cosmic ultraviolet glow", tag: "Theme", action: "set-theme", targetTheme: "theme-violet", keywords: "theme nebula ultraviolet purple violet cosmic" },
-    { title: "Theme: Linear Monolith (OLED Minimal)", sub: "True black OLED high-contrast dark theme", tag: "Theme", action: "set-theme", targetTheme: "theme-monolith", keywords: "theme monolith oled minimal true black" },
-    { title: "Theme: Linear Sunset (Neon Dusk)", sub: "Synthwave sunset pink, magenta and neon orange", tag: "Theme", action: "set-theme", targetTheme: "theme-cyberpunk", keywords: "theme sunset neon dusk synthwave magenta pink cyberpunk" }
-  );
+  Object.entries(THEME_DEFINITIONS).forEach(([themeKey, def]) => {
+    items.push({
+      title: `Theme: ${def.name} (${def.palette})`,
+      sub: `Switch visual sheet theme to ${def.name}`,
+      tag: "Theme",
+      action: "set-theme",
+      targetTheme: themeKey,
+      keywords: `theme style visual palette ${def.name} ${def.palette} ${themeKey}`
+    });
+  });
 
   // 15. COMPENDIUM SPELLS (Matches for spells not already on character sheet)
   if (q.length >= 2 && Array.isArray(allSpellsCache) && allSpellsCache.length > 0) {
-    const existingSpellNames = new Set(myCharacterSpells.map((s) => (s?.name || "").toLowerCase()));
+    const existingSpellNames = new Set(myCharacterSpells.map((s) => stripRichHtmlToPlainText(s?.name || "").toLowerCase()));
     allSpellsCache.forEach((sp) => {
       if (sp && sp.name && !existingSpellNames.has(sp.name.toLowerCase())) {
         const sLower = sp.name.toLowerCase();
@@ -4887,7 +5418,7 @@ function buildQuickSearchIndex(query = "") {
 
   // 16. COMPENDIUM FEATURES & TRAITS
   if (q.length >= 2 && Array.isArray(allTraitsCache) && allTraitsCache.length > 0) {
-    const existingTraitNames = new Set(myCharacterTraits.map((t) => (t?.name || "").toLowerCase()));
+    const existingTraitNames = new Set(myCharacterTraits.map((t) => stripRichHtmlToPlainText(t?.name || "").toLowerCase()));
     allTraitsCache.forEach((tr) => {
       if (tr && tr.name && !existingTraitNames.has(tr.name.toLowerCase())) {
         const tLower = tr.name.toLowerCase();
@@ -5087,22 +5618,20 @@ function renderLivePartyDock(members) {
   if (!dock) return;
 
   if (!activeRoom) {
-    dock.style.display = "none";
+    setElVisible(dock, false);
     return;
   }
 
   const isCreatorDM = Boolean(activeDMRoomCode && activeDMRoomCode === activeRoom);
 
-  dock.style.display = "flex";
+  setElVisible(dock, true, "flex");
   if (dockCode) dockCode.textContent = activeRoom;
   if (roleBadge) {
     roleBadge.textContent = isCreatorDM ? "DM / Creator" : "Player";
     roleBadge.classList.toggle("is-dm", isCreatorDM);
   }
   const dmHandoutBtn = document.getElementById("dockDmHandoutBtn");
-  if (dmHandoutBtn) {
-    dmHandoutBtn.style.display = isCreatorDM ? "inline-flex" : "none";
-  }
+  setElVisible(dmHandoutBtn, isCreatorDM, "inline-flex");
   if (dockBody) dockBody.style.display = isPartyDockCollapsed ? "none" : "flex";
 
   // Filter out any DM entries so the Dungeon Master is NEVER rendered as a player member
@@ -5198,11 +5727,13 @@ function updatePartyStatusUI() {
     if (statusText) statusText.textContent = `Connected to room: ${connectedCampaignRoom}`;
     if (roomInput) roomInput.value = connectedCampaignRoom;
     if (joinBtn) joinBtn.style.display = "none";
-    if (copyPlayerCodeBtn) copyPlayerCodeBtn.style.display = "inline-flex";
-    if (copyInviteBtn) copyInviteBtn.style.display = "inline-flex";
-    if (leaveBtn) leaveBtn.style.display = "inline-flex";
+    setElVisible(copyPlayerCodeBtn, true, "inline-flex");
+    setElVisible(copyInviteBtn, true, "inline-flex");
+    setElVisible(leaveBtn, true, "inline-flex");
     if (playerSection) playerSection.style.display = "block";
-    startPlayerPartyListener();
+    if (!playerPartyListUnsubscribe || !playerRoomDocUnsubscribe || lastPartyActiveCharId !== activeCharId) {
+      startPlayerPartyListener();
+    }
     if (typeof updatePartyMapSyncUI === "function") updatePartyMapSyncUI();
   } else {
     if (dot) {
@@ -5213,9 +5744,9 @@ function updatePartyStatusUI() {
     if (headerBtnText) headerBtnText.textContent = activeDMRoomCode ? `DM: ${activeDMRoomCode}` : "Party";
     if (statusText) statusText.textContent = activeDMRoomCode ? `Hosting as DM: ${activeDMRoomCode}` : "Not connected to any campaign room.";
     if (joinBtn) joinBtn.style.display = "inline-flex";
-    if (copyPlayerCodeBtn) copyPlayerCodeBtn.style.display = "none";
-    if (copyInviteBtn) copyInviteBtn.style.display = "none";
-    if (leaveBtn) leaveBtn.style.display = "none";
+    setElVisible(copyPlayerCodeBtn, false);
+    setElVisible(copyInviteBtn, false);
+    setElVisible(leaveBtn, false);
     if (playerSection) playerSection.style.display = "none";
     if (playerPartyListUnsubscribe) {
       playerPartyListUnsubscribe();
@@ -5238,21 +5769,21 @@ function updatePartyStatusUI() {
   const dmCreateCard = document.getElementById("dmCreateRoomCard");
 
   if (activeDMRoomCode) {
-    if (dmActiveCard) dmActiveCard.style.display = "block";
+    setElVisible(dmActiveCard, true, "block");
     if (dmCreateCard) dmCreateCard.style.display = "none";
     if (dmCodeText) dmCodeText.textContent = activeDMRoomCode;
-    if (copyBtn) copyBtn.style.display = "inline-flex";
-    if (copyDMInviteBtn) copyDMInviteBtn.style.display = "inline-flex";
-    if (closeBtn) closeBtn.style.display = "inline-flex";
-    if (dmHandoutBtn) dmHandoutBtn.style.display = "inline-flex";
+    setElVisible(copyBtn, true, "inline-flex");
+    setElVisible(copyDMInviteBtn, true, "inline-flex");
+    setElVisible(closeBtn, true, "inline-flex");
+    setElVisible(dmHandoutBtn, true, "inline-flex");
   } else {
-    if (dmActiveCard) dmActiveCard.style.display = "none";
+    setElVisible(dmActiveCard, false);
     if (dmCreateCard) dmCreateCard.style.display = "block";
     if (dmCodeText) dmCodeText.textContent = "NONE";
-    if (copyBtn) copyBtn.style.display = "none";
-    if (copyDMInviteBtn) copyDMInviteBtn.style.display = "none";
-    if (closeBtn) closeBtn.style.display = "none";
-    if (dmHandoutBtn) dmHandoutBtn.style.display = "none";
+    setElVisible(copyBtn, false);
+    setElVisible(copyDMInviteBtn, false);
+    setElVisible(closeBtn, false);
+    setElVisible(dmHandoutBtn, false);
   }
 
   // Update Bottom-Left Party Chat Trigger Button Visibility
@@ -5262,14 +5793,16 @@ function updatePartyStatusUI() {
   const bottomChatBtn = document.getElementById("bottomLeftPartyChatBtn");
   const bottomRoomBadge = document.getElementById("bottomChatRoomBadge");
   if (bottomChatBtn) {
-    bottomChatBtn.style.display = (activeRoom || isMasterAdmin) ? "inline-flex" : "none";
-    if (bottomRoomBadge && (activeRoom || isMasterAdmin)) {
-      bottomRoomBadge.textContent = effectiveChatRoom || "ADMIN";
+    const showChatBtn = Boolean(activeRoom || isMasterAdmin);
+    setElVisible(bottomChatBtn, showChatBtn, "inline-flex");
+    if (bottomRoomBadge) {
+      setElVisible(bottomRoomBadge, showChatBtn, "inline-flex");
+      if (showChatBtn) bottomRoomBadge.textContent = effectiveChatRoom || "ADMIN";
     }
   }
   if (!activeRoom && !isMasterAdmin && !activeChatRoomOverride) {
     const chatPanel = document.getElementById("floatingPartyChat");
-    if (chatPanel) chatPanel.style.display = "none";
+    setElVisible(chatPanel, false);
     isFloatingChatOpen = false;
   }
 }
@@ -5431,10 +5964,7 @@ function updatePartyMapSyncUI() {
   const openMapDockBtn = document.getElementById("dockOpenPartyMapBtn");
   const syncBanner = document.getElementById("mapPartySyncBanner");
   const room = activeDMRoomCode || connectedCampaignRoom;
-  if (openMapDockBtn) {
-    const showDockMap = Boolean(room && (activeDMRoomCode || linkedPartyMapRoomId));
-    openMapDockBtn.style.display = showDockMap ? "inline-flex" : "none";
-  }
+  setElVisible(openMapDockBtn, Boolean(room && (activeDMRoomCode || linkedPartyMapRoomId)), "inline-flex");
   if (!syncBanner) return;
   if (!room) {
     syncBanner.hidden = true;
@@ -5735,10 +6265,12 @@ function startPlayerPartyListener() {
         const conc = (m.concentration || "").trim() || "None";
         const isDead = hp.cur <= 0;
 
+        const safeMemberAvatar = sanitizeAvatarUrl(m.avatar);
+
         return `
           <div class="player-party-card ${isDead ? "unconscious" : ""}">
             <div class="dm-card-header">
-              ${m.avatar ? `<img src="${m.avatar}" class="dm-player-avatar" alt="Avatar" />` : `<div class="dm-avatar-placeholder">&dagger;</div>`}
+              ${safeMemberAvatar ? `<img src="${escapeHtml(safeMemberAvatar)}" class="dm-player-avatar" alt="Avatar" />` : `<div class="dm-avatar-placeholder">&dagger;</div>`}
               <div class="dm-player-info">
                 <span class="dm-player-name">${escapeHtml(m.name || "Unnamed")}</span>
               </div>
@@ -5823,25 +6355,16 @@ async function createNewCampaignRoom() {
 
     addCreatedRoom(code);
 
-    // Save campaign room document with creator UID and optional creator email
+    // Save campaign room document with creator UID (no PII email exposed publicly)
+    await ensureAuthenticated();
+    if (!auth?.currentUser?.uid) {
+      throw new Error("Authentication required to create a campaign room.");
+    }
     const basePayload = {
-      creatorUid: auth?.currentUser?.uid || "local",
+      creatorUid: auth.currentUser.uid,
       createdAt: Date.now()
     };
-    const creatorEmail = (auth?.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email) ? auth.currentUser.email.trim() : "";
-    if (creatorEmail) {
-      try {
-        await db.collection("campaigns").doc(code).set({
-          ...basePayload,
-          creatorEmail: creatorEmail
-        });
-      } catch (e) {
-        console.warn("Could not write creatorEmail directly to room doc, falling back to base payload:", e);
-        await db.collection("campaigns").doc(code).set(basePayload);
-      }
-    } else {
-      await db.collection("campaigns").doc(code).set(basePayload);
-    }
+    await db.collection("campaigns").doc(code).set(basePayload);
 
     if (dmInput) dmInput.value = "";
     await startDMLiveListener(code, true);
@@ -5969,10 +6492,12 @@ async function startDMLiveListener(roomCode, isNewlyCreated = false) {
         const pct = Math.min(100, Math.max(0, Math.round((hp.cur / (hp.max || 1)) * 100)));
         const isDead = hp.cur <= 0;
 
+        const safeMemberAvatar = sanitizeAvatarUrl(m.avatar);
+
         return `
           <div class="dm-player-card ${isDead ? "unconscious" : ""}" data-member-id="${escapeHtml(m.id)}">
             <div class="dm-card-header">
-              ${m.avatar ? `<img src="${m.avatar}" class="dm-player-avatar" alt="Avatar" />` : `<div class="dm-avatar-placeholder">&dagger;</div>`}
+              ${safeMemberAvatar ? `<img src="${escapeHtml(safeMemberAvatar)}" class="dm-player-avatar" alt="Avatar" />` : `<div class="dm-avatar-placeholder">&dagger;</div>`}
               <div class="dm-player-info">
                 <span class="dm-player-name">${escapeHtml(m.name || "Unnamed")} ${m.heroicInspiration ? `<svg class="dm-inspiration-mark" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.1-5.9 3.1 1.2-6.6L2.5 9.4l6.6-.9Z"></path></svg>` : ""}</span>
                 <span class="dm-player-sub">${escapeHtml(m.charRace || "")} ${escapeHtml(m.charClass || "")} (Lvl ${m.level || 1})</span>
@@ -6014,44 +6539,90 @@ async function startDMLiveListener(roomCode, isNewlyCreated = false) {
   showStatus(`DM Session Active: ${activeDMRoomCode}`);
 }
 
+async function deleteCollectionInBatches(colRef) {
+  if (!colRef || !db) return;
+  while (true) {
+    const snap = await colRef.limit(450).get().catch(() => null);
+    if (!snap || snap.empty) break;
+    const batch = db.batch();
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit().catch(() => {});
+    if (snap.size < 450) break;
+  }
+}
+
+async function cleanupCampaignAndMapData(roomCode) {
+  if (!db || !roomCode) return;
+  const roomRef = db.collection("campaigns").doc(roomCode);
+  let linkedMapId = "";
+  try {
+    const roomSnap = await roomRef.get();
+    if (roomSnap.exists) linkedMapId = roomSnap.data()?.linkedMapRoomId || "";
+  } catch (e) {}
+
+  await Promise.all([
+    deleteCollectionInBatches(roomRef.collection("members")),
+    deleteCollectionInBatches(roomRef.collection("chat")),
+    deleteCollectionInBatches(roomRef.collection("handouts"))
+  ]);
+  await roomRef.delete().catch((e) => console.warn("Campaign doc delete err:", e));
+
+  if (linkedMapId) {
+    const mapRef = db.collection("codex_maps").doc(linkedMapId);
+    await deleteCollectionInBatches(mapRef.collection("secrets"));
+    await mapRef.delete().catch(() => {});
+  }
+}
+
 async function dmQuickAdjustPlayer(memberId, actionType, delta = 0) {
   if (!activeDMRoomCode || !db || !memberId) return;
-  const member = cachedRoomMembers.find((m) => m.id === memberId);
-  if (!member) return;
+  const memberRef = db.collection("campaigns").doc(activeDMRoomCode).collection("members").doc(memberId);
 
   try {
     await ensureAuthenticated();
-    if (actionType === "hp") {
-      const cur = member.hp?.cur ?? 10;
-      const max = member.hp?.max ?? 10;
-      let temp = member.hp?.temp ?? 0;
-      let nextCur = cur;
-      let hpLoss = 0;
+    const res = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(memberRef);
+      if (!snap.exists) return null;
+      const m = snap.data() || {};
+      if (actionType === "hp") {
+        const cur = m.hp?.cur ?? 10;
+        const max = m.hp?.max ?? 10;
+        let temp = m.hp?.temp ?? 0;
+        let nextCur = cur;
+        let hpLoss = 0;
 
-      if (delta < 0) {
-        const dmg = Math.abs(delta);
-        const absorbed = Math.min(temp, dmg);
-        temp -= absorbed;
-        const overflow = dmg - absorbed;
-        hpLoss = Math.min(cur, overflow);
-        nextCur = Math.max(0, cur - overflow);
-      } else {
-        nextCur = Math.min(max, cur + delta);
+        if (delta < 0) {
+          const dmg = Math.abs(delta);
+          const absorbed = Math.min(temp, dmg);
+          temp -= absorbed;
+          const overflow = dmg - absorbed;
+          hpLoss = Math.min(cur, overflow);
+          nextCur = Math.max(0, cur - overflow);
+        } else {
+          nextCur = Math.min(max, cur + delta);
+        }
+        tx.set(memberRef, {
+          hp: { cur: nextCur, max, temp },
+          dmLastDamageTaken: hpLoss,
+          dmAdjustedAt: Date.now()
+        }, { merge: true });
+        return { name: m.name || "Player", nextCur, max, temp };
+      } else if (actionType === "inspire") {
+        const nextInsp = !m.heroicInspiration;
+        tx.set(memberRef, {
+          heroicInspiration: nextInsp,
+          dmLastDamageTaken: 0,
+          dmAdjustedAt: Date.now()
+        }, { merge: true });
+        return { name: m.name || "Player", nextInsp };
       }
-
-      await db.collection("campaigns").doc(activeDMRoomCode).collection("members").doc(memberId).set({
-        hp: { cur: nextCur, max, temp },
-        dmLastDamageTaken: hpLoss,
-        dmAdjustedAt: Date.now()
-      }, { merge: true });
-      showStatus(`${member.name}: HP ${nextCur}/${max}${temp > 0 ? ` (+${temp} temp)` : ""}`);
+      return null;
+    });
+    if (!res) return;
+    if (actionType === "hp") {
+      showStatus(`${res.name}: HP ${res.nextCur}/${res.max}${res.temp > 0 ? ` (+${res.temp} temp)` : ""}`);
     } else if (actionType === "inspire") {
-      const nextInsp = !member.heroicInspiration;
-      await db.collection("campaigns").doc(activeDMRoomCode).collection("members").doc(memberId).set({
-        heroicInspiration: nextInsp,
-        dmAdjustedAt: Date.now()
-      }, { merge: true });
-      showStatus(`${member.name}: ${nextInsp ? "Granted Inspiration!" : "Inspiration Removed"}`);
+      showStatus(`${res.name}: ${res.nextInsp ? "Granted Inspiration!" : "Inspiration Removed"}`);
     }
   } catch (err) {
     console.error("DM quick adjust failed:", err);
@@ -6073,29 +6644,15 @@ async function closeDMCampaignRoom() {
 
   try {
     await ensureAuthenticated();
-
-    // 1. Delete all member documents so real-time listeners for all connected players fire immediately
-    const membersSnap = await db.collection("campaigns").doc(roomToClose).collection("members").get();
-    if (!membersSnap.empty) {
-      const deletePromises = membersSnap.docs.map((doc) => doc.ref.delete().catch((e) => console.warn("Member delete err:", e)));
-      await Promise.all(deletePromises);
-    }
-
-    // 2. Delete the campaign room document itself
-    await db.collection("campaigns").doc(roomToClose).delete().catch((e) => console.warn("Campaign doc delete err:", e));
+    await cleanupCampaignAndMapData(roomToClose);
   } catch (err) {
     console.error("Error closing campaign room in Firestore:", err);
   }
 
-  // 3. Clear DM heartbeat timer and detach DM listener
+  // Clear DM heartbeat timer and detach DM listener
   if (dmHeartbeatTimer) {
     clearInterval(dmHeartbeatTimer);
     dmHeartbeatTimer = null;
-  }
-  if (db && roomToClose) {
-    try {
-      db.collection("campaigns").doc(roomToClose).collection("members").doc("dm_presence").delete().catch(() => {});
-    } catch (e) {}
   }
   if (dmListenerUnsubscribe) {
     dmListenerUnsubscribe();
@@ -6163,10 +6720,11 @@ function openInspectModal(memberId) {
   const attrs = member.attributes || {};
   const hp = member.hp || { cur: 10, max: 10, temp: 0 };
 
+  const safeMemberAvatar = sanitizeAvatarUrl(member.avatar);
   if (content) {
     content.innerHTML = `
       <div class="inspect-char-banner">
-        ${member.avatar ? `<div class="inspect-avatar-wrap"><img src="${member.avatar}" class="inspect-avatar-img" alt="Avatar" /></div>` : ""}
+        ${safeMemberAvatar ? `<div class="inspect-avatar-wrap"><img src="${escapeHtml(safeMemberAvatar)}" class="inspect-avatar-img" alt="Avatar" /></div>` : ""}
         <div class="inspect-char-info">
           <span class="inspect-char-name">${escapeHtml(member.name || "Unnamed")}</span>
           <span class="inspect-char-meta-line">${escapeHtml(member.charRace || "")} ${escapeHtml(member.charSubclass || "")} ${escapeHtml(member.charClass || "")} &bull; Level ${member.level || 1} &bull; ${escapeHtml(member.charAlignment || "")}</span>
@@ -6522,7 +7080,9 @@ function applyHpChange(type, rawAmt, quiet = false) {
   let curHp = prevHp;
   const maxHp = parseInt(maxHpEl?.value, 10) || 10;
   const effectiveMaxHp = getEffectiveMaxHp(getActiveConditionEffects(), maxHp);
-  let tempHp = parseInt(tempHpEl?.value, 10) || 0;
+  const tempBefore = parseInt(tempHpEl?.value, 10) || 0;
+  let tempHp = tempBefore;
+  let showedToast = false;
 
   if (type === "damage") {
     if (tempHp > 0) {
@@ -6538,10 +7098,16 @@ function applyHpChange(type, rawAmt, quiet = false) {
     }
   } else if (type === "heal") {
     curHp = Math.min(effectiveMaxHp, curHp + amt);
-    if (!quiet) showStatus(`Healed for ${amt} HP!`);
+    if (!quiet) {
+      showStatus(`Healed for ${amt} HP!`);
+      showedToast = true;
+    }
   } else if (type === "temp") {
     tempHp = Math.max(tempHp, amt);
-    if (!quiet) showStatus(`Set Temp HP to ${tempHp}!`);
+    if (!quiet) {
+      showStatus(`Set Temp HP to ${tempHp}!`);
+      showedToast = true;
+    }
   }
 
   if (curHpEl) curHpEl.value = curHp;
@@ -6549,16 +7115,28 @@ function applyHpChange(type, rawAmt, quiet = false) {
 
   if (type === "damage") {
     const concSpell = getPlainTextFieldValue(document.getElementById("spellConcentration"));
-    handleHpTransitionEffects(prevHp, curHp, amt);
-    if (prevHp > 0 && curHp > 0 && !concSpell && !quiet) {
-      showStatus(`Took ${amt} damage!`);
+    if (prevHp <= 0 && tempBefore >= amt) {
+      if (concSpell) dropConcentration(`Concentration on ${concSpell} broken at 0 HP!`);
+      else showStatus(`Temp HP absorbed ${amt} damage!`, 2800);
+      showedToast = true;
+    } else {
+      handleHpTransitionEffects(prevHp, curHp, amt);
+      if (concSpell || nextHpWasZeroOrLess(prevHp, curHp)) showedToast = true;
+      else if (!quiet) {
+        showStatus(`Took ${amt} damage!`);
+        showedToast = true;
+      }
     }
   } else if (type === "heal") {
     handleHpTransitionEffects(prevHp, curHp, 0);
   }
 
   recalculateAll();
-  saveSheet(quiet);
+  saveSheet(quiet || showedToast);
+}
+
+function nextHpWasZeroOrLess(prevHp, curHp) {
+  return prevHp <= 0 || curHp <= 0;
 }
 
 function applyQuickHpStep(delta) {
@@ -6608,6 +7186,15 @@ const WARLOCK_PACT_TABLE = [
   { slots: 4, level: 5 }, { slots: 4, level: 5 }, { slots: 4, level: 5 }, { slots: 4, level: 5 }
 ];
 
+const PROFANE_SOUL_PACT_TABLE = [
+  { slots: 0, level: 1 }, { slots: 0, level: 1 },
+  { slots: 1, level: 1 }, { slots: 1, level: 1 }, { slots: 1, level: 1 },
+  { slots: 2, level: 1 },
+  { slots: 2, level: 2 }, { slots: 2, level: 2 }, { slots: 2, level: 2 }, { slots: 2, level: 2 }, { slots: 2, level: 2 }, { slots: 2, level: 2 },
+  { slots: 2, level: 3 }, { slots: 2, level: 3 }, { slots: 2, level: 3 }, { slots: 2, level: 3 }, { slots: 2, level: 3 }, { slots: 2, level: 3 },
+  { slots: 2, level: 4 }, { slots: 2, level: 4 }
+];
+
 function getClassCasterRole(className, subclassName = "") {
   const c = (className || "").toLowerCase();
   const s = (subclassName || "").toLowerCase();
@@ -6615,34 +7202,59 @@ function getClassCasterRole(className, subclassName = "") {
   if (c.includes("artificer")) return "half_ceil";
   if (c.includes("paladin") || c.includes("ranger")) return "half";
   if (c.includes("warlock")) return "pact";
-  if (s.includes("eldritch knight") || s.includes("arcane trickster") || s.includes("profane soul")) return "third";
+  if (s.includes("profane soul")) return "pact-third";
+  if (s.includes("eldritch knight") || s.includes("arcane trickster")) return "third";
   return "none";
 }
 
 function getNormalizedClassLevels() {
   if (Array.isArray(myClassLevels) && myClassLevels.length > 0) {
-    return myClassLevels.map((c) => ({
-      className: c.className || "Fighter",
-      subclass: c.subclass || "",
-      hitDie: parseInt(c.hitDie, 10) || parseInt(DND_CLASS_DEFAULTS[c.className]?.hitDie, 10) || 8,
-      level: Math.min(20, Math.max(1, parseInt(c.level, 10) || 1))
-    }));
+    const valid = myClassLevels.filter((c) => c && (parseInt(c.level, 10) || 0) > 0);
+    if (valid.length > 0) {
+      return valid.map((c) => {
+        const lvl = Math.min(20, Math.max(1, parseInt(c.level, 10) || 1));
+        const hdMax = Math.max(1, parseInt(c.hdMax, 10) || lvl);
+        const hdCur = c.hdCur !== undefined ? Math.min(hdMax, Math.max(0, parseInt(c.hdCur, 10) || 0)) : hdMax;
+        return {
+          className: c.className || "Fighter",
+          subclass: c.subclass || "",
+          hitDie: parseInt(c.hitDie, 10) || parseInt(DND_CLASS_DEFAULTS[c.className]?.hitDie, 10) || 8,
+          level: lvl,
+          hdMax,
+          hdCur
+        };
+      });
+    }
   }
   const primaryName = getPlainTextFieldValue(document.getElementById("charClass")) || "Adventurer";
   const primarySub = getPlainTextFieldValue(document.getElementById("charSubclass")) || "";
   const hitDie = parseInt(document.getElementById("hitDieSize")?.value, 10) || 8;
   const level = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
-  return [{ className: primaryName, subclass: primarySub, hitDie, level }];
+  const hdMax = parseInt(document.getElementById("hitDiceMax")?.value, 10) || level;
+  const hdCur = parseInt(document.getElementById("hitDiceCur")?.value, 10);
+  return [{
+    className: primaryName,
+    subclass: primarySub,
+    hitDie,
+    level,
+    hdMax,
+    hdCur: Number.isNaN(hdCur) ? hdMax : Math.min(hdMax, Math.max(0, hdCur))
+  }];
 }
 
 function calculateMulticlassSpellProfile(classTracks) {
   let effectiveCasterLevel = 0;
   let singleCasterLevel = 0;
   let warlockLevel = 0;
+  let profaneSoulLevel = 0;
   const nonWarlockTracks = (classTracks || []).filter((t) => {
     const role = getClassCasterRole(t.className, t.subclass);
     if (role === "pact") {
       warlockLevel += t.level || 0;
+      return false;
+    }
+    if (role === "pact-third") {
+      profaneSoulLevel += t.level || 0;
       return false;
     }
     return role !== "none";
@@ -6668,26 +7280,36 @@ function calculateMulticlassSpellProfile(classTracks) {
 
   const clampedCaster = Math.min(20, Math.max(0, effectiveCasterLevel));
   const slots = clampedCaster > 0 ? [...DND_FULL_CASTER_SLOTS[clampedCaster - 1]] : [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  const pact = warlockLevel > 0 ? { ...WARLOCK_PACT_TABLE[Math.min(20, warlockLevel) - 1] } : { slots: 0, level: 1 };
-  return { casterLevel: clampedCaster, slots, pact, warlockLevel };
+  let pact = { slots: 0, level: 1 };
+  if (warlockLevel > 0) {
+    pact = { ...WARLOCK_PACT_TABLE[Math.min(20, warlockLevel) - 1] };
+  } else if (profaneSoulLevel >= 3) {
+    pact = { ...PROFANE_SOUL_PACT_TABLE[Math.min(20, profaneSoulLevel) - 1] };
+  }
+  return { casterLevel: clampedCaster, slots, pact, warlockLevel: warlockLevel || (profaneSoulLevel >= 3 ? profaneSoulLevel : 0) };
 }
 
 function getArcaneRecoveryBudget() {
   const tracks = getNormalizedClassLevels();
-  let recoveryClassLvl = 0;
+  let bestBudget = 0;
   tracks.forEach((t) => {
     const n = (t.className || "").toLowerCase();
-    if (n.includes("wizard") || n.includes("druid")) {
-      recoveryClassLvl += t.level || 0;
+    const s = (t.subclass || "").toLowerCase();
+    const isWizard = n.includes("wizard");
+    const isLandDruid = n.includes("druid") && s.includes("land");
+    if (isWizard || isLandDruid) {
+      bestBudget = Math.max(bestBudget, Math.max(1, Math.ceil((t.level || 1) / 2)));
     }
   });
-  if (recoveryClassLvl <= 0) {
-    const fallbackName = getPlainTextFieldValue(document.getElementById("charClass")).toLowerCase();
-    if (fallbackName.includes("wizard") || fallbackName.includes("druid")) {
-      recoveryClassLvl = parseInt(document.getElementById("charLevel")?.value, 10) || 1;
+  if (bestBudget <= 0) {
+    const fallbackCls = getPlainTextFieldValue(document.getElementById("charClass")).toLowerCase();
+    const fallbackSub = getPlainTextFieldValue(document.getElementById("charSubclass")).toLowerCase();
+    if (fallbackCls.includes("wizard") || (fallbackCls.includes("druid") && fallbackSub.includes("land"))) {
+      const lvl = parseInt(document.getElementById("charLevel")?.value, 10) || 1;
+      bestBudget = Math.max(1, Math.ceil(lvl / 2));
     }
   }
-  return recoveryClassLvl > 0 ? Math.max(1, Math.ceil(recoveryClassLvl / 2)) : 0;
+  return bestBudget;
 }
 
 function resetResourcesForRest(scope) {
@@ -6733,8 +7355,8 @@ function switchRestModalMode(mode) {
   document.getElementById("restTabLongBtn")?.classList.toggle("active", restModalState.mode === "long");
   const shortPane = document.getElementById("restPaneShort");
   const longPane = document.getElementById("restPaneLong");
-  if (shortPane) shortPane.style.display = restModalState.mode === "short" ? "flex" : "none";
-  if (longPane) longPane.style.display = restModalState.mode === "long" ? "flex" : "none";
+  setElVisible(shortPane, restModalState.mode === "short", "flex");
+  setElVisible(longPane, restModalState.mode === "long", "flex");
   renderRestModalContent();
 }
 
@@ -6782,20 +7404,45 @@ function renderRestModalContent() {
   const pactMax = parseInt(document.getElementById("pactSlotsMax")?.value, 10) || 0;
   const pactCard = document.getElementById("shortRestPactCard");
   if (pactCard) {
-    pactCard.style.display = pactMax > 0 ? "flex" : "none";
+    setElVisible(pactCard, pactMax > 0, "flex");
     const pactPrev = document.getElementById("shortRestPactPreview");
     if (pactPrev) pactPrev.textContent = `${pactCur} / ${pactMax} → ${pactMax}`;
   }
 
-  // Arcane / Natural Recovery
-  const budget = getArcaneRecoveryBudget() || Math.max(1, Math.ceil((parseInt(document.getElementById("charLevel")?.value, 10) || 1) / 2));
+  const tracks = getNormalizedClassLevels();
+  const isMultiHd = tracks.length > 1;
+  const multiPoolsEl = document.getElementById("shortRestMulticlassPools");
+  if (multiPoolsEl) {
+    setElVisible(multiPoolsEl, isMultiHd, "flex");
+    if (isMultiHd) {
+      multiPoolsEl.innerHTML = tracks.map((t, ti) => `
+        <button type="button" class="btn btn-outline btn-xs rest-multi-hd-btn" data-hd-track-idx="${ti}" ${t.hdCur <= 0 ? "disabled" : ""}>
+          Roll ${escapeHtml(t.className)} d${t.hitDie} (${t.hdCur}/${t.hdMax})
+        </button>
+      `).join("");
+    } else {
+      multiPoolsEl.innerHTML = "";
+    }
+  }
+
+  // Arcane / Natural Recovery (strictly Wizard + Circle of the Land Druid, 1/Long Rest)
+  const budget = getArcaneRecoveryBudget();
+  const alreadyRecovered = !!document.getElementById("arcaneRecoveryUsed")?.checked;
+  const arcaneCard = document.getElementById("shortRestArcaneCard");
+  setElVisible(arcaneCard, budget > 0, "block");
   const usedBudget = getArcaneSelectedCost();
   const budgetPill = document.getElementById("shortRestArcaneBudget");
-  if (budgetPill) budgetPill.textContent = `Used ${usedBudget} / ${budget} lvl`;
+  if (budgetPill) {
+    budgetPill.textContent = alreadyRecovered ? "Used (Resets Long Rest)" : `Used ${usedBudget} / ${budget} lvl`;
+  }
 
   const arcaneCb = document.getElementById("shortRestArcaneCb");
+  if (arcaneCb) {
+    arcaneCb.disabled = alreadyRecovered || budget <= 0;
+    if (alreadyRecovered) arcaneCb.checked = false;
+  }
   const arcaneBody = document.getElementById("shortRestArcaneBody");
-  if (arcaneBody) arcaneBody.style.display = arcaneCb?.checked ? "block" : "none";
+  setElVisible(arcaneBody, !alreadyRecovered && budget > 0 && Boolean(arcaneCb?.checked), "block");
 
   const arcaneGrid = document.getElementById("shortRestArcaneSlotsGrid");
   if (arcaneGrid) {
@@ -6806,7 +7453,7 @@ function renderRestModalContent() {
       const picked = restModalState.arcaneSelected[lvl] || 0;
       const missing = Math.max(0, sMax - sCur - picked);
       if (sMax > 0) {
-        const disabled = missing <= 0 || (usedBudget + lvl > budget);
+        const disabled = alreadyRecovered || missing <= 0 || (usedBudget + lvl > budget);
         btns.push(`
           <button type="button" class="rest-arcane-slot-btn ${picked > 0 ? "selected" : ""}" data-arcane-lvl="${lvl}" ${disabled && picked === 0 ? "disabled" : ""}>
             Lvl ${lvl} (${sCur + picked}/${sMax}) ${picked > 0 ? `+${picked}` : "+1"}
@@ -6875,14 +7522,16 @@ function renderRestModalContent() {
   }
 }
 
-function rollHitDieInRestModal(untilFull = false) {
+function rollHitDieInRestModal(untilFull = false, trackIndex = null) {
   const curHDEl = document.getElementById("hitDiceCur");
   const curHpEl = document.getElementById("curHp");
   const maxHpEl = document.getElementById("maxHp");
-  const dieSides = parseInt(document.getElementById("hitDieSize")?.value, 10) || 8;
+  const tracks = getNormalizedClassLevels();
+  const useTracks = tracks.length > 0 && Array.isArray(myClassLevels) && myClassLevels.length > 0;
+  let curHD = useTracks
+    ? tracks.reduce((s, t) => s + (t.hdCur || 0), 0)
+    : (parseInt(curHDEl?.value, 10) || 0);
   const conMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
-
-  let curHD = parseInt(curHDEl?.value, 10) || 0;
   let curHp = parseInt(curHpEl?.value, 10) || 0;
   const maxHp = parseInt(maxHpEl?.value, 10) || 10;
   const effectiveMaxHp = getEffectiveMaxHp(getActiveConditionEffects(), maxHp);
@@ -6893,22 +7542,33 @@ function rollHitDieInRestModal(untilFull = false) {
   }
 
   let spent = 0;
-  let totalGain = 0;
+  let lastSides = parseInt(document.getElementById("hitDieSize")?.value, 10) || 8;
   const prevHp = curHp;
   do {
-    const roll = Math.floor(Math.random() * dieSides) + 1;
+    let pickTrack = null;
+    if (useTracks) {
+      if (trackIndex !== null && tracks[trackIndex] && tracks[trackIndex].hdCur > 0) {
+        pickTrack = tracks[trackIndex];
+      } else {
+        pickTrack = [...tracks].sort((a, b) => b.hitDie - a.hitDie).find((t) => t.hdCur > 0) || null;
+      }
+      if (!pickTrack) break;
+      lastSides = pickTrack.hitDie || lastSides;
+      pickTrack.hdCur = Math.max(0, pickTrack.hdCur - 1);
+    }
+    const roll = Math.floor(Math.random() * lastSides) + 1;
     const healed = Math.max(1, roll + conMod);
     curHD -= 1;
     curHp = Math.min(effectiveMaxHp, curHp + healed);
     spent += 1;
-    totalGain += healed;
-    restModalState.hdRollsLog.push(`d${dieSides}(${roll})${formatSigned(conMod)}=+${healed}`);
+    restModalState.hdRollsLog.push(`d${lastSides}(${roll})${formatSigned(conMod)}=+${healed}`);
   } while (untilFull && curHD > 0 && curHp < effectiveMaxHp);
 
+  if (useTracks) myClassLevels = tracks;
   if (curHDEl) curHDEl.value = curHD;
   if (curHpEl) curHpEl.value = curHp;
   handleHpTransitionEffects(prevHp, curHp, 0);
-  addDiceHistory(`Short Rest (${spent}d${dieSides})`, `+${curHp - prevHp} HP`);
+  addDiceHistory(`Short Rest (${spent}d${lastSides})`, `+${curHp - prevHp} HP`);
   recalculateAll();
   saveSheet(true);
   renderRestModalContent();
@@ -6920,7 +7580,9 @@ function executeShortRest() {
   if (pactCurEl && pactMax > 0) pactCurEl.value = pactMax;
   updatePactSlotPips();
 
-  if (document.getElementById("shortRestArcaneCb")?.checked) {
+  const arcUsedEl = document.getElementById("arcaneRecoveryUsed");
+  if (document.getElementById("shortRestArcaneCb")?.checked && getArcaneRecoveryBudget() > 0 && !arcUsedEl?.checked) {
+    let restoredAny = false;
     Object.entries(restModalState.arcaneSelected || {}).forEach(([lvlStr, count]) => {
       const lvl = parseInt(lvlStr, 10);
       const add = parseInt(count, 10) || 0;
@@ -6930,9 +7592,11 @@ function executeShortRest() {
         if (curEl) {
           curEl.value = Math.min(maxVal, (parseInt(curEl.value, 10) || 0) + add);
           updateSlotPips(lvl);
+          restoredAny = true;
         }
       }
     });
+    if (restoredAny && arcUsedEl) arcUsedEl.checked = true;
   }
 
   resetResourcesForRest("short");
@@ -6961,12 +7625,36 @@ function executeLongRest() {
   const tempHpEl = document.getElementById("tempHp");
   if (tempHpEl) tempHpEl.value = 0;
 
-  const maxHD = parseInt(document.getElementById("hitDiceMax")?.value, 10) || 1;
-  const curHDEl = document.getElementById("hitDiceCur");
-  if (curHDEl) {
-    let curHD = parseInt(curHDEl.value, 10) || 0;
-    curHD = Math.min(maxHD, curHD + Math.max(1, Math.floor(maxHD / 2)));
-    curHDEl.value = curHD;
+  const arcUsedEl = document.getElementById("arcaneRecoveryUsed");
+  if (arcUsedEl) arcUsedEl.checked = false;
+
+  const tracks = getNormalizedClassLevels();
+  if (Array.isArray(myClassLevels) && myClassLevels.length > 0 && tracks.length > 0) {
+    const totalMax = tracks.reduce((s, t) => s + (t.hdMax || t.level || 1), 0);
+    let toRecover = Math.max(1, Math.floor(totalMax / 2));
+    const sortedIndices = tracks.map((t, i) => ({ i, hd: t.hitDie })).sort((a, b) => b.hd - a.hd);
+    sortedIndices.forEach(({ i }) => {
+      if (toRecover <= 0) return;
+      const t = tracks[i];
+      const missing = Math.max(0, (t.hdMax || t.level) - (t.hdCur || 0));
+      const add = Math.min(missing, toRecover);
+      t.hdCur = (t.hdCur || 0) + add;
+      toRecover -= add;
+    });
+    myClassLevels = tracks;
+    const newCurTotal = tracks.reduce((s, t) => s + (t.hdCur || 0), 0);
+    const maxHDEl = document.getElementById("hitDiceMax");
+    const curHDEl = document.getElementById("hitDiceCur");
+    if (maxHDEl) maxHDEl.value = totalMax;
+    if (curHDEl) curHDEl.value = newCurTotal;
+  } else {
+    const maxHD = parseInt(document.getElementById("hitDiceMax")?.value, 10) || 1;
+    const curHDEl = document.getElementById("hitDiceCur");
+    if (curHDEl) {
+      let curHD = parseInt(curHDEl.value, 10) || 0;
+      curHD = Math.min(maxHD, curHD + Math.max(1, Math.floor(maxHD / 2)));
+      curHDEl.value = curHD;
+    }
   }
 
   for (let lvl = 1; lvl <= 9; lvl++) {
@@ -7043,13 +7731,14 @@ function openLevelUpModal() {
 
   const tracks = getNormalizedClassLevels();
   const conMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
-  const firstTrack = tracks[0] || { className: "Fighter", subclass: "", hitDie: 10, level: currentTotal };
+  const firstTrack = tracks[0] || { className: "Fighter", subclass: "", hitDie: 10, level: currentTotal, hdCur: currentTotal, hdMax: currentTotal };
 
   levelUpDraft = {
     tracks: tracks.map((t) => ({ ...t })),
     advancingIndex: 0,
     hpGain: getFixedAvgHpGain(firstTrack.hitDie, conMod),
     asiAdds: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 },
+    featChoice: "asi",
     unlockedApiFeatures: []
   };
 
@@ -7160,7 +7849,13 @@ function renderLevelUpModal() {
   const oldProf = getProfBonus(oldTotal);
   const newProf = getProfBonus(newTotal);
   const advancingTrack = updatedTracks[levelUpDraft.advancingIndex];
-  const conMod = getModifier((parseInt(document.getElementById("attr_con")?.value, 10) || 10) + (levelUpDraft.asiAdds.con || 0));
+  const oldConScore = parseInt(document.getElementById("attr_con")?.value, 10) || 10;
+  const oldConMod = getModifier(oldConScore);
+  const featConAdd = levelUpDraft.featChoice === "resilient_con" ? 1 : 0;
+  const totalConAdd = (levelUpDraft.featChoice === "asi" ? (levelUpDraft.asiAdds.con || 0) : 0) + featConAdd;
+  const conMod = getModifier(Math.min(20, oldConScore + totalConAdd));
+  const retroConHp = Math.max(0, conMod - oldConMod) * oldTotal;
+  const toughBonusHp = levelUpDraft.featChoice === "tough" ? (newTotal * 2) : 0;
 
   const sumBadge = document.getElementById("lvlUpSummaryBadge");
   if (sumBadge) {
@@ -7195,23 +7890,34 @@ function renderLevelUpModal() {
   const hpGainInput = document.getElementById("lvlUpHpGainInput");
   if (hpGainInput) hpGainInput.value = levelUpDraft.hpGain;
   const hpPreview = document.getElementById("lvlUpHpPreview");
-  if (hpPreview) hpPreview.textContent = `Max HP: ${oldMaxHp} → ${oldMaxHp + (parseInt(levelUpDraft.hpGain, 10) || 0)}`;
+  const totalAddedHp = (parseInt(levelUpDraft.hpGain, 10) || 0) + retroConHp + toughBonusHp;
+  if (hpPreview) hpPreview.textContent = `Max HP: ${oldMaxHp} → ${oldMaxHp + totalAddedHp}`;
   const hpDetail = document.getElementById("lvlUpHpDetail");
   if (hpDetail && advancingTrack) {
-    hpDetail.textContent = `Advancing ${advancingTrack.className} uses d${advancingTrack.hitDie} + CON (${formatSigned(conMod)})`;
+    const extraNotes = [];
+    if (retroConHp > 0) extraNotes.push(`+${retroConHp} retro CON`);
+    if (toughBonusHp > 0) extraNotes.push(`+${toughBonusHp} Tough`);
+    hpDetail.textContent = `Advancing ${advancingTrack.className} uses d${advancingTrack.hitDie} + CON (${formatSigned(conMod)})${extraNotes.length ? ` (${extraNotes.join(", ")})` : ""}`;
   }
 
   // ASI Milestone Check
   const isAsi = advancingTrack && isClassAsiLevel(advancingTrack.className, advancingTrack.level);
   const asiCard = document.getElementById("lvlUpAsiCard");
   if (asiCard) {
-    asiCard.style.display = isAsi ? "flex" : "none";
+    setElVisible(asiCard, isAsi, "flex");
     if (isAsi) {
+      const featSelect = document.getElementById("lvlUpFeatSelect");
+      if (featSelect) featSelect.value = levelUpDraft.featChoice || "asi";
       const usedPts = Object.values(levelUpDraft.asiAdds).reduce((s, n) => s + n, 0);
       const budgetPill = document.getElementById("lvlUpAsiBudgetPill");
-      if (budgetPill) budgetPill.textContent = `${Math.max(0, 2 - usedPts)} Points Left`;
+      if (budgetPill) {
+        budgetPill.textContent = levelUpDraft.featChoice === "asi"
+          ? `${Math.max(0, 2 - usedPts)} Points Left`
+          : "Feat Selected";
+      }
       const asiGrid = document.getElementById("lvlUpAsiGrid");
       if (asiGrid) {
+        setElVisible(asiGrid, levelUpDraft.featChoice === "asi", "grid");
         asiGrid.innerHTML = ["str", "dex", "con", "int", "wis", "cha"].map((s) => {
           const base = parseInt(document.getElementById(`attr_${s}`)?.value, 10) || 10;
           const add = levelUpDraft.asiAdds[s] || 0;
@@ -7258,20 +7964,68 @@ function renderLevelUpModal() {
 
 function confirmLevelUp() {
   if (!levelUpDraft) return;
-  const updatedTracks = getDraftUpdatedTracks();
+  const oldTotal = levelUpDraft.tracks.reduce((sum, t) => sum + (t.level || 0), 0);
+  const rawUpdated = getDraftUpdatedTracks().filter((t) => (t.level || 0) > 0);
+  if (rawUpdated.length === 0) return;
+
+  const updatedTracks = rawUpdated.map((t, i) => ({
+    ...t,
+    hdMax: t.level,
+    hdCur: i === levelUpDraft.advancingIndex
+      ? Math.min(t.level, (parseInt(t.hdCur, 10) ?? Math.max(0, t.level - 1)) + 1)
+      : Math.min(t.level, parseInt(t.hdCur, 10) ?? t.level)
+  }));
   const newTotal = updatedTracks.reduce((sum, t) => sum + t.level, 0);
   myClassLevels = updatedTracks;
 
-  // Apply ASI adds first so CON mod affects HP if adjusted, plus manual hpGain
-  ["str", "dex", "con", "int", "wis", "cha"].forEach((s) => {
-    const add = levelUpDraft.asiAdds[s] || 0;
-    if (add > 0) {
-      const el = document.getElementById(`attr_${s}`);
-      if (el) el.value = Math.min(20, (parseInt(el.value, 10) || 10) + add);
-    }
-  });
+  const oldConMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
+  const feat = levelUpDraft.featChoice || "asi";
+  const advTrack = updatedTracks[Math.min(levelUpDraft.advancingIndex, updatedTracks.length - 1)];
+  const isAsi = advTrack && isClassAsiLevel(advTrack.className, advTrack.level);
 
-  const hpGain = Math.max(1, parseInt(levelUpDraft.hpGain, 10) || 1);
+  if (isAsi && feat === "asi") {
+    ["str", "dex", "con", "int", "wis", "cha"].forEach((s) => {
+      const add = levelUpDraft.asiAdds[s] || 0;
+      if (add > 0) {
+        const el = document.getElementById(`attr_${s}`);
+        if (el) el.value = Math.min(20, (parseInt(el.value, 10) || 10) + add);
+      }
+    });
+  } else if (isAsi && feat !== "asi") {
+    const featMeta = {
+      tough: { name: "Tough", desc: "Your hit point maximum increases by an amount equal to twice your level (+2 HP per level)." },
+      resilient_con: { name: "Resilient (CON)", stat: "con", save: "con", desc: "Increase Constitution by 1 and gain proficiency in Constitution saving throws." },
+      resilient_wis: { name: "Resilient (WIS)", stat: "wis", save: "wis", desc: "Increase Wisdom by 1 and gain proficiency in Wisdom saving throws." },
+      resilient_dex: { name: "Resilient (DEX)", stat: "dex", save: "dex", desc: "Increase Dexterity by 1 and gain proficiency in Dexterity saving throws." },
+      war_caster: { name: "War Caster", desc: "Advantage on Constitution saving throws to maintain concentration; cast spells with hands full or as opportunity attacks." },
+      alert: { name: "Alert", initBonus: 5, desc: "+5 bonus to initiative, can't be surprised while conscious, and hidden foes don't gain advantage." },
+      observant_wis: { name: "Observant (WIS)", stat: "wis", desc: "Increase Wisdom by 1, read lips, and gain a +5 bonus to passive Perception and Investigation." },
+      observant_int: { name: "Observant (INT)", stat: "int", desc: "Increase Intelligence by 1, read lips, and gain a +5 bonus to passive Perception and Investigation." }
+    }[feat];
+    if (featMeta) {
+      if (featMeta.stat) {
+        const el = document.getElementById(`attr_${featMeta.stat}`);
+        if (el) el.value = Math.min(20, (parseInt(el.value, 10) || 10) + 1);
+      }
+      if (featMeta.save) {
+        const cb = document.getElementById(`save_${featMeta.save}`);
+        if (cb) cb.checked = true;
+      }
+      if (featMeta.initBonus) {
+        const initEl = document.getElementById("initBonusMod");
+        if (initEl) initEl.value = (parseInt(initEl.value, 10) || 0) + featMeta.initBonus;
+      }
+      if (!myCharacterTraits.some((t) => stripRichHtmlToPlainText(t.name).toLowerCase() === featMeta.name.toLowerCase())) {
+        myCharacterTraits.push({ name: featMeta.name, type: "Feat", desc: featMeta.desc, maxUses: 0, curUses: 0, restType: "long", isExpanded: false });
+        renderMyTraits();
+      }
+    }
+  }
+
+  const newConMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
+  const retroConHp = Math.max(0, newConMod - oldConMod) * oldTotal;
+  const toughHp = (isAsi && feat === "tough") ? (newTotal * 2) : 0;
+  const hpGain = Math.max(1, parseInt(levelUpDraft.hpGain, 10) || 1) + retroConHp + toughHp;
   const maxHpEl = document.getElementById("maxHp");
   const curHpEl = document.getElementById("curHp");
   if (maxHpEl) maxHpEl.value = (parseInt(maxHpEl.value, 10) || 10) + hpGain;
@@ -7292,8 +8046,9 @@ function confirmLevelUp() {
   if (hdSizeEl && updatedTracks[0]) hdSizeEl.value = String(updatedTracks[0].hitDie);
   const hdMaxEl = document.getElementById("hitDiceMax");
   const hdCurEl = document.getElementById("hitDiceCur");
+  const totalHdCur = updatedTracks.reduce((s, t) => s + (t.hdCur || 0), 0);
   if (hdMaxEl) hdMaxEl.value = newTotal;
-  if (hdCurEl) hdCurEl.value = Math.min(newTotal, (parseInt(hdCurEl.value, 10) || 0) + 1);
+  if (hdCurEl) hdCurEl.value = totalHdCur;
   lastSyncedHitDiceLevel = newTotal;
 
   if (document.getElementById("lvlUpApplySlotsCb")?.checked) {
@@ -7382,18 +8137,26 @@ function importFromDnDBeyond(parsed) {
   setFieldVal("charName", d.name || "D&D Beyond Character");
   if (d.race?.fullName || d.race?.baseName) setFieldVal("charRace", d.race.fullName || d.race.baseName);
   if (d.background?.definition?.name) setFieldVal("charBackground", d.background.definition.name);
-  if (d.alignmentId || d.alignment) setFieldVal("charAlignment", d.alignment || "");
+  const ddbAlignmentNames = {
+    1: "Lawful Good", 2: "Neutral Good", 3: "Chaotic Good",
+    4: "Lawful Neutral", 5: "True Neutral", 6: "Chaotic Neutral",
+    7: "Lawful Evil", 8: "Neutral Evil", 9: "Chaotic Evil"
+  };
+  if (d.alignmentId || d.alignment) {
+    setFieldVal("charAlignment", d.alignment || ddbAlignmentNames[d.alignmentId] || "");
+  }
   if (typeof d.currentXp === "number") setFieldVal("charExp", d.currentXp);
 
+  let ddbTotalLvl = 1;
   if (Array.isArray(d.classes) && d.classes.length > 0) {
     const primary = d.classes[0];
-    const totalLvl = d.classes.reduce((s, c) => s + (c.level || 1), 0);
+    ddbTotalLvl = d.classes.reduce((s, c) => s + (c.level || 1), 0) || 1;
     const classStr = d.classes.length > 1
       ? d.classes.map((c) => `${c.definition?.name || "Class"} ${c.level || 1}`).join(" / ")
       : (primary.definition?.name || "");
     setFieldVal("charClass", classStr);
     setFieldVal("charSubclass", primary.subclassDefinition?.name || "");
-    setFieldVal("charLevel", totalLvl || 1);
+    setFieldVal("charLevel", ddbTotalLvl);
     if (primary.definition?.hitDice) setFieldVal("hitDieSize", String(primary.definition.hitDice));
     myClassLevels = d.classes.map((c) => ({
       className: c.definition?.name || "Fighter",
@@ -7403,13 +8166,37 @@ function importFromDnDBeyond(parsed) {
     }));
   }
 
+  const allMods = Object.values(d.modifiers || {}).flat().filter(Boolean);
   const statMap = ["str", "dex", "con", "int", "wis", "cha"];
+  const statFullNames = {
+    str: "strength", dex: "dexterity", con: "constitution",
+    int: "intelligence", wis: "wisdom", cha: "charisma"
+  };
+  const ddbModStatBonuses = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  const ddbSetStatOverrides = {};
+  allMods.forEach((m) => {
+    const sub = (m.subType || "").toLowerCase();
+    const val = Number(m.fixedValue ?? m.value) || 0;
+    statMap.forEach((code) => {
+      const full = statFullNames[code];
+      if (m.type === "bonus" && (sub === `${full}-score` || sub === `ability-${code}`)) {
+        ddbModStatBonuses[code] += val;
+      } else if (m.type === "set" && sub === `${full}-score` && val > (ddbSetStatOverrides[code] || 0)) {
+        ddbSetStatOverrides[code] = val;
+      }
+    });
+  });
+
   if (Array.isArray(d.stats)) {
     d.stats.forEach((s, idx) => {
       const statCode = statMap[idx];
       const bonus = (Array.isArray(d.bonusStats) && d.bonusStats[idx]?.value) || 0;
       const ovr = Array.isArray(d.overrideStats) && d.overrideStats[idx]?.value;
-      if (statCode) setFieldVal(`attr_${statCode}`, ovr || ((s.value || 10) + bonus));
+      if (statCode) {
+        const computed = (s.value || 10) + bonus + (ddbModStatBonuses[statCode] || 0);
+        const setOvr = ddbSetStatOverrides[statCode] || 0;
+        setFieldVal(`attr_${statCode}`, ovr || Math.max(computed, setOvr));
+      }
     });
   }
 
@@ -7421,13 +8208,12 @@ function importFromDnDBeyond(parsed) {
   // Import saving throw & skill proficiencies from D&D Beyond modifiers
   const skillSubTypeToRowId = {
     acrobatics: "row_acro", "animal-handling": "row_anim", arcana: "row_arca",
-    athletics: "row_athl", deception: "row_dece", history: "row_hist",
-    insight: "row_ins", intimidation: "row_inti", investigation: "row_inv",
-    medicine: "row_medi", nature: "row_natu", perception: "row_perc",
-    performance: "row_perf", persuasion: "row_pers", religion: "row_reli",
-    "sleight-of-hand": "row_slei", stealth: "row_stea", survival: "row_surv"
+    athletics: "row_athl", deception: "row_dec", history: "row_hist",
+    insight: "row_ins", intimidation: "row_intm", investigation: "row_inv",
+    medicine: "row_med", nature: "row_nat", perception: "row_perc",
+    performance: "row_perf", persuasion: "row_pers", religion: "row_rel",
+    "sleight-of-hand": "row_slt", stealth: "row_ste", survival: "row_surv"
   };
-  const allMods = Object.values(d.modifiers || {}).flat().filter(Boolean);
   allMods.forEach((m) => {
     const sub = (m.subType || "").toLowerCase();
     if (m.type === "proficiency") {
@@ -7445,9 +8231,11 @@ function importFromDnDBeyond(parsed) {
     }
   });
 
+  const conScoreImp = parseInt(document.getElementById("attr_con")?.value, 10) || 10;
+  const conModImp = getModifier(conScoreImp);
   const baseHp = d.baseHitPoints || 10;
   const bonusHp = d.bonusHitPoints || 0;
-  const totalMax = baseHp + bonusHp;
+  const totalMax = Math.max(1, d.overrideHitPoints || (baseHp + bonusHp + (conModImp * ddbTotalLvl)));
   setFieldVal("maxHp", totalMax);
   setFieldVal("curHp", Math.max(0, totalMax - (d.removedHitPoints || 0)));
   if (d.temporaryHitPoints) setFieldVal("tempHp", d.temporaryHitPoints);
@@ -7481,7 +8269,7 @@ function importFromDnDBeyond(parsed) {
           concentration: !!def.concentration,
           ritual: !!def.ritual,
           prepared: !!sEntry.prepared || !!sEntry.alwaysPrepared,
-          desc: (def.description || "").replace(/<[^>]*>/g, "")
+          desc: stripRichHtmlToPlainText(def.description || "")
         });
       });
     });
@@ -7496,7 +8284,7 @@ function importFromDnDBeyond(parsed) {
         myCharacterTraits.push({
           name: def.name,
           type: `${cls.definition?.name || "Class"} Feature`,
-          desc: (def.snippet || def.description || "").replace(/<[^>]*>/g, ""),
+          desc: stripRichHtmlToPlainText(def.snippet || def.description || ""),
           isExpanded: false
         });
       }
@@ -7508,7 +8296,7 @@ function importFromDnDBeyond(parsed) {
       myCharacterTraits.push({
         name: def.name,
         type: "Feat",
-        desc: (def.snippet || def.description || "").replace(/<[^>]*>/g, ""),
+        desc: stripRichHtmlToPlainText(def.snippet || def.description || ""),
         isExpanded: false
       });
     }
@@ -7718,7 +8506,66 @@ function openTraitModal() {
    MASTER CLICK EVENT DELEGATION
    ========================================================================== */
 
+function exportCharacterJson() {
+  const roster = getRoster();
+  const currentChar = roster[activeCharId] || {
+    id: activeCharId,
+    name: "Character",
+    avatar: myCharacterAvatar,
+    fields: getCurrentSheetData(),
+    spells: myCharacterSpells,
+    traits: myCharacterTraits,
+    weapons: myCharacterWeapons,
+    customResources: myCustomResources,
+    structuredInventory: myStructuredInventory,
+    companions: myCompanions,
+    conditions: myActiveConditions,
+    classLevels: myClassLevels,
+    blurredPills: myBlurredPills
+  };
+  const blob = new Blob([JSON.stringify({ character: currentChar, allRoster: roster }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${(currentChar.name || "character").toLowerCase().replace(/\s+/g, "_")}-backup.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showStatus("Character JSON Exported");
+}
+
 document.addEventListener("click", async (e) => {
+  // Close transient menus/popovers on outside click before early route returns
+  if (!e.target.closest(".command-right-utilities")) {
+    const tools = document.getElementById("commandSecondaryTools");
+    if (tools && tools.classList.contains("open")) {
+      tools.classList.remove("open");
+      document.getElementById("mobileToolsMenuBtn")?.setAttribute("aria-expanded", "false");
+    }
+  }
+  if (!e.target.closest("#themeDropdownWrapper")) {
+    const themeMenu = document.getElementById("themeDropdownMenu");
+    if (themeMenu && themeMenu.classList.contains("open")) {
+      themeMenu.classList.remove("open");
+      document.getElementById("themeDropdownBtn")?.setAttribute("aria-expanded", "false");
+    }
+  }
+  if (!e.target.closest(".export-dropdown-wrapper")) {
+    const exportMenu = document.getElementById("exportDropdownMenu");
+    if (exportMenu && exportMenu.classList.contains("open")) {
+      exportMenu.classList.remove("open");
+      document.getElementById("exportBtn")?.setAttribute("aria-expanded", "false");
+    }
+  }
+  if (!e.target.closest(".dropdown-pill-wrapper")) {
+    document.querySelectorAll(".dropdown-menu").forEach((d) => d.classList.remove("open"));
+    document.getElementById("charClass")?.setAttribute("aria-expanded", "false");
+    document.getElementById("charSubclass")?.setAttribute("aria-expanded", "false");
+    document.getElementById("charRace")?.setAttribute("aria-expanded", "false");
+  }
+  if (!e.target.closest("#castSpellPopover") && !e.target.closest(".spell-cast-btn") && !document.getElementById("castSpellPopover")?.hidden) {
+    closeCastSpellPopover();
+  }
+
   // 1. MAIN WORKSPACE TABS ROUTING
   const mainTab = e.target.closest(".main-tab");
   if (mainTab && mainTab.dataset.target) {
@@ -7789,7 +8636,9 @@ document.addEventListener("click", async (e) => {
   if (e.target.classList.contains("modal-close-btn") || e.target.closest(".modal-close-btn")) {
     e.preventDefault();
     const modalEl = e.target.closest(".modal-backdrop");
-    modalEl?.classList.remove("open");
+    if (modalEl?.id === "adminModal") closeAdminModal();
+    else if (modalEl?.id === "createChatModal") closeCreateChannelModal();
+    else modalEl?.classList.remove("open");
     if (e.target.closest("#dmInspectModal")) currentInspectedMemberId = null;
     if (modalEl?.id === "confirmActionModal" && typeof activeConfirmCancelCallback === "function") {
       const cb = activeConfirmCancelCallback;
@@ -7801,7 +8650,9 @@ document.addEventListener("click", async (e) => {
   }
   if (e.target.classList.contains("modal-backdrop")) {
     e.preventDefault();
-    e.target.classList.remove("open");
+    if (e.target.id === "adminModal") closeAdminModal();
+    else if (e.target.id === "createChatModal") closeCreateChannelModal();
+    else e.target.classList.remove("open");
     if (e.target.id === "dmInspectModal") currentInspectedMemberId = null;
     if (e.target.id === "confirmActionModal" && typeof activeConfirmCancelCallback === "function") {
       const cb = activeConfirmCancelCallback;
@@ -7888,22 +8739,30 @@ document.addEventListener("click", async (e) => {
       if (ammoCounter) {
         const curAmmo = parseInt(ammoCounter.cur, 10) || 0;
         if (curAmmo <= 0) {
-          showStatus(`Out of ${stripRichHtmlToPlainText(ammoCounter.name)}! Reload or restock.`, 3500);
-        } else {
-          ammoCounter.cur = curAmmo - 1;
-          renderCustomResources();
-          saveSheet(true);
+          showStatus(`Out of ${stripRichHtmlToPlainText(ammoCounter.name)}! Reload or restock before attacking.`, 3500);
+          return;
         }
+        ammoCounter.cur = curAmmo - 1;
+        renderCustomResources();
+        saveSheet(true);
       }
     }
+    const riders = getActiveCombatRidersState();
     const numMatch = String(wpn.atk || "").match(/[+-]?\d+/);
-    const bonus = numMatch ? parseInt(numMatch[0], 10) : 0;
+    let bonus = numMatch ? parseInt(numMatch[0], 10) : 0;
+    if (riders.powerActive) bonus -= 5;
     applyConditionRollMode("attack");
-    const atkRes = performD20Roll(bonus, `${name} Atk`);
-    if (atkRes.chosen === 20) {
+    const atkRes = performD20Roll(bonus, `${name} Atk${riders.powerActive ? " (Power)" : ""}`);
+    const critThreshold = parseInt(wpn.critRange, 10) || 20;
+    if (atkRes.chosen >= critThreshold) {
       lastWeaponCritIndex = idx;
-      const rawDmg = stripRichHtmlToPlainText(wpn.dmg) || "1d6";
-      const critDmg = doubleDamageDiceFormula(rawDmg);
+      let rawDmg = stripRichHtmlToPlainText(wpn.dmg) || "1d6";
+      if (rawDmg.includes("/")) rawDmg = (wpn.versatile2h ? rawDmg.split("/")[1] : rawDmg.split("/")[0]) || rawDmg;
+      let rollable = extractRollableDiceExpression(rawDmg) || "1d6";
+      if (riders.sneakActive) rollable += `+${riders.sneakDice}`;
+      const critDmgBase = doubleDamageDiceFormula(rollable);
+      const flatBonus = (riders.rageActive ? riders.rageBonus : 0) + (riders.powerActive ? 10 : 0);
+      const critDmg = flatBonus > 0 ? `${critDmgBase}+${flatBonus}` : critDmgBase;
       showStatus(`CRITICAL HIT (${name})! Damage dice doubled!`, {
         actionLabel: `Roll Crit (${critDmg})`,
         duration: 6000,
@@ -7923,13 +8782,28 @@ document.addEventListener("click", async (e) => {
     const idx = parseInt(wpnDmgBtn.dataset.index, 10);
     const wpn = myCharacterWeapons[idx] || {};
     const name = stripRichHtmlToPlainText(wpn.name) || "Weapon";
-    const rawDmg = stripRichHtmlToPlainText(wpn.dmg) || "1d6";
-    if (lastWeaponCritIndex === idx) {
-      lastWeaponCritIndex = null;
-      rollCustomFormula(doubleDamageDiceFormula(rawDmg), `${name} CRIT Dmg`);
-    } else {
-      rollCustomFormula(rawDmg, `${name} Dmg`);
+    let rawDmg = stripRichHtmlToPlainText(wpn.dmg) || "1d6";
+    if (rawDmg.includes("/")) rawDmg = (wpn.versatile2h ? rawDmg.split("/")[1] : rawDmg.split("/")[0]) || rawDmg;
+    let rollable = extractRollableDiceExpression(rawDmg) || "1d6";
+    const riders = getActiveCombatRidersState();
+    const riderTags = [];
+    if (riders.sneakActive) {
+      rollable += `+${riders.sneakDice}`;
+      riderTags.push("Sneak");
     }
+    const isCrit = lastWeaponCritIndex === idx;
+    lastWeaponCritIndex = null;
+    if (isCrit) rollable = doubleDamageDiceFormula(rollable);
+    if (riders.rageActive && (wpn.ability === "str" || wpn.ability === "finesse" || !wpn.ability || wpn.ability === "manual")) {
+      rollable += `+${riders.rageBonus}`;
+      riderTags.push("Rage");
+    }
+    if (riders.powerActive) {
+      rollable += `+10`;
+      riderTags.push("+10");
+    }
+    const tagSuffix = riderTags.length ? ` (${riderTags.join("+")})` : "";
+    rollCustomFormula(rollable, `${name}${isCrit ? " CRIT" : ""} Dmg${tagSuffix}`);
     return;
   }
 
@@ -8101,33 +8975,6 @@ document.addEventListener("click", async (e) => {
     return;
   }
 
-function exportCharacterJson() {
-  const roster = getRoster();
-  const currentChar = roster[activeCharId] || {
-    id: activeCharId,
-    name: "Character",
-    avatar: myCharacterAvatar,
-    fields: getCurrentSheetData(),
-    spells: myCharacterSpells,
-    traits: myCharacterTraits,
-    weapons: myCharacterWeapons,
-    customResources: myCustomResources,
-    structuredInventory: myStructuredInventory,
-    companions: myCompanions,
-    conditions: myActiveConditions,
-    classLevels: myClassLevels,
-    blurredPills: myBlurredPills
-  };
-  const blob = new Blob([JSON.stringify({ character: currentChar, allRoster: roster }, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${(currentChar.name || "character").toLowerCase().replace(/\s+/g, "_")}-backup.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showStatus("Character JSON Exported");
-}
-
   // Export Character JSON (from menu, modal, or shortcut)
   if (e.target.id === "exportJsonMenuItem" || e.target.closest("#exportJsonMenuItem") ||
       e.target.id === "modalExportJsonBtn" || e.target.closest("#modalExportJsonBtn") ||
@@ -8147,15 +8994,6 @@ function exportCharacterJson() {
       if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
     }
     return;
-  }
-
-  // Close Mobile Tools Drawer if clicked outside
-  if (!e.target.closest(".command-right-utilities")) {
-    const tools = document.getElementById("commandSecondaryTools");
-    if (tools && tools.classList.contains("open")) {
-      tools.classList.remove("open");
-      document.getElementById("mobileToolsMenuBtn")?.setAttribute("aria-expanded", "false");
-    }
   }
 
   // Toggle Export Dropdown Menu
@@ -8192,15 +9030,6 @@ function exportCharacterJson() {
     return;
   }
 
-  // Close Theme Dropdown if clicked outside
-  if (!e.target.closest("#themeDropdownWrapper")) {
-    const menu = document.getElementById("themeDropdownMenu");
-    if (menu && menu.classList.contains("open")) {
-      menu.classList.remove("open");
-      document.getElementById("themeDropdownBtn")?.setAttribute("aria-expanded", "false");
-    }
-  }
-
   // Export Statblock Formats from Dropdown Menu
   const statblockItem = e.target.closest(".export-menu-item[data-format]");
   if (statblockItem) {
@@ -8216,15 +9045,6 @@ function exportCharacterJson() {
     document.getElementById("exportDropdownMenu")?.classList.remove("open");
     document.getElementById("exportBtn")?.setAttribute("aria-expanded", "false");
     return;
-  }
-
-  // Close Export Dropdown if clicked outside
-  if (!e.target.closest(".export-dropdown-wrapper")) {
-    const menu = document.getElementById("exportDropdownMenu");
-    if (menu && menu.classList.contains("open")) {
-      menu.classList.remove("open");
-      document.getElementById("exportBtn")?.setAttribute("aria-expanded", "false");
-    }
   }
 
   if (e.target.id === "importHubBtn" || e.target.closest("#importHubBtn")) {
@@ -8514,6 +9334,9 @@ function exportCharacterJson() {
     const idx = parseInt(e.target.dataset.index, 10);
     const comp = myCompanions[idx];
     if (comp) {
+      conditionImposedDiceMode = null;
+      currentDiceMode = manualDiceMode;
+      updateDiceModeUI();
       const cName = stripRichHtmlToPlainText(comp.name) || "Companion";
       const notesPlain = stripRichHtmlToPlainText(comp.notes || "");
       const atkMatch = notesPlain.match(/([+-]\d+)\s*to\s*hit/i);
@@ -8945,10 +9768,6 @@ function exportCharacterJson() {
     return;
   }
 
-  if (!e.target.closest("#castSpellPopover") && !document.getElementById("castSpellPopover")?.hidden) {
-    closeCastSpellPopover();
-  }
-
   // Feature / Trait Charge Counters
   if (e.target.classList.contains("trait-track-uses-btn")) {
     const idx = parseInt(e.target.dataset.index, 10);
@@ -9020,13 +9839,6 @@ function exportCharacterJson() {
     return;
   }
 
-  // Close dropdowns when clicking outside
-  if (!e.target.closest(".dropdown-pill-wrapper")) {
-    document.querySelectorAll(".dropdown-menu").forEach((d) => d.classList.remove("open"));
-    document.getElementById("charClass")?.setAttribute("aria-expanded", "false");
-    document.getElementById("charRace")?.setAttribute("aria-expanded", "false");
-  }
-
   if (e.target.id === "levelUpReadyBadge" || e.target.id === "openLevelUpModalBtn") {
     openLevelUpModal();
     return;
@@ -9053,10 +9865,17 @@ function exportCharacterJson() {
     rollHitDieInRestModal(true);
     return;
   }
+  const multiHdBtn = e.target.closest(".rest-multi-hd-btn");
+  if (multiHdBtn) {
+    const tIdx = parseInt(multiHdBtn.dataset.hdTrackIdx, 10);
+    rollHitDieInRestModal(false, Number.isNaN(tIdx) ? null : tIdx);
+    return;
+  }
   const arcaneSlotBtn = e.target.closest(".rest-arcane-slot-btn");
   if (arcaneSlotBtn) {
     const lvl = parseInt(arcaneSlotBtn.dataset.arcaneLvl, 10);
-    const budget = getArcaneRecoveryBudget() || Math.max(1, Math.ceil((parseInt(document.getElementById("charLevel")?.value, 10) || 1) / 2));
+    const budget = getArcaneRecoveryBudget();
+    if (budget <= 0 || document.getElementById("arcaneRecoveryUsed")?.checked) return;
     const used = getArcaneSelectedCost();
     const sMax = parseInt(document.getElementById(`slot${lvl}_max`)?.value, 10) || 0;
     const sCur = parseInt(document.getElementById(`slot${lvl}_cur`)?.value, 10) || 0;
@@ -9433,21 +10252,9 @@ function exportCharacterJson() {
     exportMasterJsonDump();
     return;
   }
+  // Handout & Admin email controls enforced via server-side Custom Claims
   if (e.target.id === "adminPingBtn") {
     benchmarkFirestoreLatency();
-    return;
-  }
-  const removeEmailBtn = e.target.closest(".admin-remove-email-btn");
-  if (removeEmailBtn && removeEmailBtn.dataset.email) {
-    removeAdditionalAdminEmail(removeEmailBtn.dataset.email);
-    return;
-  }
-  if (e.target.id === "adminAddEmailBtn") {
-    const input = document.getElementById("adminNewEmailInput");
-    if (input) {
-      addAdditionalAdminEmail(input.value);
-      input.value = "";
-    }
     return;
   }
 
@@ -9732,7 +10539,8 @@ function exportCharacterJson() {
   // Roll Death Save Button
   if (e.target.id === "rollDeathSaveBtn") {
     applyConditionRollMode("save");
-    const { chosen } = performD20Roll(0, "Death Save");
+    const deathBonus = parseInt(document.getElementById("deathSaveBonus")?.value, 10) || 0;
+    const { chosen, total } = performD20Roll(deathBonus, "Death Save");
     const succEl = document.getElementById("deathSucc");
     const failEl = document.getElementById("deathFail");
     if (chosen === 20) {
@@ -9740,14 +10548,19 @@ function exportCharacterJson() {
       if (curHpEl && parseInt(curHpEl.value, 10) <= 0) curHpEl.value = 1;
       if (succEl) succEl.value = 0;
       if (failEl) failEl.value = 0;
-      showStatus("NATURAL 20! You regain 1 HP!");
+      showStatus("NATURAL 20! You regain 1 HP!", 3800);
     } else if (chosen === 1) {
-      if (failEl) failEl.value = Math.min(3, (parseInt(failEl.value, 10) || 0) + 2);
-      showStatus("Natural 1! 2 Death Save Failures!");
-    } else if (chosen >= 10) {
-      if (succEl) succEl.value = Math.min(3, (parseInt(succEl.value, 10) || 0) + 1);
+      const nextFails = Math.min(3, (parseInt(failEl?.value, 10) || 0) + 2);
+      if (failEl) failEl.value = nextFails;
+      showStatus(nextFails >= 3 ? "Deceased! (3 Death Save Failures)" : "Natural 1! 2 Death Save Failures!", 3800);
+    } else if (total >= 10) {
+      const nextSucc = Math.min(3, (parseInt(succEl?.value, 10) || 0) + 1);
+      if (succEl) succEl.value = nextSucc;
+      if (nextSucc >= 3) showStatus("Stabilized! (3 Death Save Successes)", 3800);
     } else {
-      if (failEl) failEl.value = Math.min(3, (parseInt(failEl.value, 10) || 0) + 1);
+      const nextFails = Math.min(3, (parseInt(failEl?.value, 10) || 0) + 1);
+      if (failEl) failEl.value = nextFails;
+      if (nextFails >= 3) showStatus("Deceased! (3 Death Save Failures)", 3800);
     }
     recalculateAll();
     saveSheet(true);
@@ -10098,6 +10911,7 @@ function initDropdownKeyboardNavigation(inputId, dropdownId) {
       e.preventDefault();
       if (!dropdown.classList.contains("open")) {
         if (inputId === "charClass") renderClassDropdown(getPlainTextFieldValue(input));
+        else if (inputId === "charSubclass") renderSubclassDropdown(getPlainTextFieldValue(input));
         else renderRaceDropdown(getPlainTextFieldValue(input));
         dropdown.classList.add("open");
         input.setAttribute("aria-expanded", "true");
@@ -10277,7 +11091,25 @@ document.addEventListener("change", (e) => {
     recalculateAll();
     saveSheet(false);
   }
-  if (e.target.id === "hitDieSize" || e.target.id === "classPtsRestType" || e.target.id === "pactSlotLevel") {
+  if (e.target.id === "charLevel") {
+    const level = Math.min(20, Math.max(1, parseInt(e.target.value, 10) || 1));
+    setTimeout(() => {
+      syncHitDiceToLevel(level);
+      saveSheet(true);
+    }, 0);
+  }
+  if (e.target.id === "lvlUpFeatSelect" && levelUpDraft) {
+    levelUpDraft.featChoice = e.target.value || "asi";
+    const conMod = getModifier(
+      (parseInt(document.getElementById("attr_con")?.value, 10) || 10) +
+      (levelUpDraft.featChoice === "resilient_con" ? 1 : (levelUpDraft.featChoice === "asi" ? (levelUpDraft.asiAdds.con || 0) : 0))
+    );
+    const tr = levelUpDraft.tracks[levelUpDraft.advancingIndex];
+    if (tr) levelUpDraft.hpGain = getFixedAvgHpGain(tr.hitDie, conMod);
+    renderLevelUpModal();
+  }
+  if (e.target.id === "hitDieSize" || e.target.id === "classPtsRestType" || e.target.id === "pactSlotLevel" || e.target.id === "encumbranceMode") {
+    recalculateAll();
     saveSheet(true);
   }
   if (e.target.id === "autoShareRollsCb") {
@@ -10895,12 +11727,12 @@ function openConditionExplainer(condKey) {
     listEl.innerHTML = data.rules.map((r) => `<li>${escapeHtml(r)}</li>`).join("");
   }
 
-  card.style.display = "block";
+  setElVisible(card, true, "block");
 }
 
 function closeConditionExplainer() {
   const card = document.getElementById("conditionExplainerCard");
-  if (card) card.style.display = "none";
+  setElVisible(card, false);
   currentExplainingCondition = null;
 }
 
@@ -10960,7 +11792,18 @@ function renderDiscordExport() {
   const textEl = document.getElementById("discordStatblockText");
   if (!textEl) return;
   const data = getCurrentSheetData();
-  const full = extractFullCharacterPayload({ fields: data, spells: myCharacterSpells, traits: myCharacterTraits, weapons: myCharacterWeapons });
+  const full = extractFullCharacterPayload({
+    name: data.charName,
+    fields: data,
+    spells: myCharacterSpells,
+    traits: myCharacterTraits,
+    weapons: myCharacterWeapons,
+    customResources: myCustomResources,
+    structuredInventory: myStructuredInventory,
+    companions: myCompanions,
+    conditions: myActiveConditions,
+    classLevels: myClassLevels
+  });
 
   if (activeDiscordFormat === "markdown") {
     textEl.value = generateDiscordMarkdown(full);
@@ -10976,7 +11819,15 @@ function generateDiscordMarkdown(c) {
   const charClass = stripRichHtmlToPlainText(c.charClass || c.class) || "Hero";
   const race = stripRichHtmlToPlainText(c.charRace || c.race) || "";
   const lvl = c.level || 1;
-  const hp = c.hp || { cur: 10, max: 10, temp: 0 };
+  const rawHp = c.hp || { cur: 10, max: 10, temp: 0 };
+  const activeEffects = typeof getActiveConditionEffects === "function" ? getActiveConditionEffects() : null;
+  const effectiveMaxHp = activeEffects && typeof getEffectiveMaxHp === "function"
+    ? getEffectiveMaxHp(activeEffects, rawHp.max || 10)
+    : (rawHp.max || 10);
+  const effectiveSpeed = activeEffects && typeof getEffectiveSpeed === "function"
+    ? getEffectiveSpeed(activeEffects)
+    : (c.speed || 30);
+  const hp = { cur: rawHp.cur, max: effectiveMaxHp, temp: rawHp.temp || 0 };
   const pb = c.proficiency ?? getProfBonus(lvl);
   const initVal = Number.isFinite(Number(c.initiative)) ? Number(c.initiative) : 0;
   const attrs = c.attributes || {};
@@ -10997,11 +11848,12 @@ function generateDiscordMarkdown(c) {
     return `• **${wName}**: ${atkDisp} to hit | ${wDmg} dmg ${wNotes ? `(${wNotes})` : ""}`;
   }).filter(Boolean).join("\n") || "• None equipped";
 
-  const spellsList = (c.spells || []).slice(0, 8).map(s => stripRichHtmlToPlainText(s.name)).filter(Boolean).join(", ") || "None prepared";
-  const traitsList = (c.traits || []).slice(0, 5).map(t => stripRichHtmlToPlainText(t.name)).filter(Boolean).join(" • ") || "None";
+  const preparedOnly = (c.spells || []).filter((s) => s && (s.prepared || s.alwaysPrepared || parseSpellBaseLevel(s) === 0));
+  const spellsList = preparedOnly.slice(0, 14).map((s) => stripRichHtmlToPlainText(s.name)).filter(Boolean).join(", ") || "None prepared";
+  const traitsList = (c.traits || []).slice(0, 5).map((t) => stripRichHtmlToPlainText(t.name)).filter(Boolean).join(" • ") || "None";
 
   return `>>> **${name}** — Level ${lvl} ${race ? `${race} ` : ""}${charClass}
-**HP:** ${hp.cur}/${hp.max}${hp.temp > 0 ? ` (+${hp.temp} temp)` : ""} | **AC:** ${c.ac || 10} | **Speed:** ${c.speed || 30}ft | **Proficiency:** +${pb} | **Init:** ${initVal >= 0 ? `+${initVal}` : initVal}
+**HP:** ${hp.cur}/${hp.max}${hp.temp > 0 ? ` (+${hp.temp} temp)` : ""} | **AC:** ${c.ac || 10} | **Speed:** ${effectiveSpeed}ft | **Proficiency:** +${pb} | **Init:** ${initVal >= 0 ? `+${initVal}` : initVal}
 
 **ABILITY SCORES**
 ${statStr}
@@ -11017,9 +11869,10 @@ ${traitsList}`;
 }
 
 function generateAvraeMacros(c) {
+  const escAvrae = (s) => String(s || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   const name = stripRichHtmlToPlainText(c.name) || "Adventurer";
-  const weapons = (c.weapons || []).filter(w => w && stripRichHtmlToPlainText(w.name));
-  const spells = (c.spells || []).filter(s => s && stripRichHtmlToPlainText(s.name));
+  const weapons = (c.weapons || []).filter((w) => w && stripRichHtmlToPlainText(w.name));
+  const spells = (c.spells || []).filter((s) => s && stripRichHtmlToPlainText(s.name));
 
   let out = `# Avrae Discord Bot Commands for ${name}\n\n`;
   out += `# Core Checks & Saves\n`;
@@ -11033,15 +11886,15 @@ function generateAvraeMacros(c) {
   if (weapons.length > 0) {
     out += `# Weapon Attacks\n`;
     weapons.forEach((w) => {
-      out += `!a "${stripRichHtmlToPlainText(w.name)}"\n`;
+      out += `!a "${escAvrae(stripRichHtmlToPlainText(w.name))}"\n`;
     });
     out += `\n`;
   }
 
   if (spells.length > 0) {
     out += `# Spells\n`;
-    spells.slice(0, 10).forEach((s) => {
-      out += `!cast "${stripRichHtmlToPlainText(s.name)}"\n`;
+    spells.forEach((s) => {
+      out += `!cast "${escAvrae(stripRichHtmlToPlainText(s.name))}"\n`;
     });
   }
 
@@ -11049,8 +11902,14 @@ function generateAvraeMacros(c) {
 }
 
 function generateCompactDiscordCard(c) {
-  const hp = c.hp || { cur: 10, max: 10, temp: 0 };
-  const conds = (myActiveConditions || []).join(", ") || "None";
+  const activeEffects = typeof getActiveConditionEffects === "function" ? getActiveConditionEffects() : null;
+  const rawHp = c.hp || { cur: 10, max: 10, temp: 0 };
+  const maxHpEff = activeEffects && typeof getEffectiveMaxHp === "function" ? getEffectiveMaxHp(activeEffects, rawHp.max || 10) : (rawHp.max || 10);
+  const hp = { cur: rawHp.cur, max: maxHpEff, temp: rawHp.temp || 0 };
+  const exh = typeof getExhaustionLevel === "function" ? getExhaustionLevel() : 0;
+  const condArr = [...(myActiveConditions || [])];
+  if (exh > 0) condArr.push(`exhaustion ${exh}`);
+  const conds = condArr.join(", ") || "None";
   const conc = getPlainTextFieldValue(document.getElementById("spellConcentration")) || getPlainTextFieldValue(document.getElementById("concentrationSpellInput")) || "None";
   const name = stripRichHtmlToPlainText(c.name) || "Adventurer";
   const charClass = stripRichHtmlToPlainText(c.charClass || c.class) || "Hero";
@@ -11071,18 +11930,13 @@ function isUserAllowedInChannel(chan) {
   if (isAdminSession()) return true; // Admins have universal oversight across all channels
   const myCharId = activeCharId;
   const myUid = auth?.currentUser?.uid;
-  const myName = getPlainTextFieldValue(document.getElementById("charName")).toLowerCase();
   const isDM = Boolean(activeDMRoomCode && activeDMRoomCode === (connectedCampaignRoom || activeDMRoomCode));
 
-  if (chan.creatorId === myCharId || chan.creatorId === myUid) return true;
+  if (chan.creatorId === myCharId || (myUid && chan.creatorId === myUid)) return true;
   if (isDM && Array.isArray(chan.allowedMembers) && chan.allowedMembers.includes("DM")) return true;
 
   if (Array.isArray(chan.allowedMembers)) {
-    return chan.allowedMembers.some((m) => {
-      if (m === myCharId || m === myUid) return true;
-      if (myName && String(m).toLowerCase() === myName) return true;
-      return false;
-    });
+    return chan.allowedMembers.some((m) => m === myCharId || (myUid && m === myUid));
   }
   return false;
 }
@@ -11147,20 +12001,30 @@ function startPartyChatListener(roomCode) {
         activePartyChannelId = "general";
       }
 
-      // Check for incoming unread messages
-      if (messages.length > cachedChatMessages.length && cachedChatMessages.length > 0) {
-        const newest = messages[messages.length - 1];
-        const msgChan = newest.channelId || newest.payload?.channelId || "general";
-        const currentChannelObj = partyChannels.find((c) => c.id === msgChan);
-
-        // Only notify if message is in a channel this user has access to and didn't send themselves
-        if (currentChannelObj && newest.senderId !== activeCharId) {
-          if (!isFloatingChatOpen || activePartyChannelId !== msgChan) {
+      // Check for incoming unread messages via timestamp progression (immune to limitToLast truncation)
+      const prevMaxTs = cachedChatMessages.length > 0
+        ? Math.max(...cachedChatMessages.map((m) => m.timestamp || 0), lastSeenChatTimestamp || 0)
+        : 0;
+      if (prevMaxTs > 0) {
+        let newUnreadAdded = 0;
+        messages.forEach((msg) => {
+          const ts = msg.timestamp || 0;
+          if (ts <= prevMaxTs) return;
+          const msgChan = msg.channelId || msg.payload?.channelId || "general";
+          const currentChannelObj = partyChannels.find((c) => c.id === msgChan);
+          const myUid = auth?.currentUser?.uid;
+          if (!currentChannelObj || msg.senderId === activeCharId || (myUid && msg.senderUid === myUid)) return;
+          const chanSeenTs = lastSeenPerChannel[msgChan] || 0;
+          if (ts > chanSeenTs && (!isFloatingChatOpen || activePartyChannelId !== msgChan)) {
             unreadChatCount++;
             unreadPerChannel[msgChan] = (unreadPerChannel[msgChan] || 0) + 1;
-            playChatNotificationSound();
+            newUnreadAdded++;
           }
-        }
+        });
+        if (newUnreadAdded > 0) playChatNotificationSound();
+      } else if (messages.length > 0) {
+        const initLatest = messages[messages.length - 1].timestamp || 0;
+        lastSeenChatTimestamp = Math.max(lastSeenChatTimestamp, initLatest);
       }
 
       cachedChatMessages = messages;
@@ -11209,6 +12073,8 @@ function switchPartyChannel(chanId) {
   if (!partyChannels.some((c) => c.id === chanId)) return;
   activePartyChannelId = chanId;
   unreadPerChannel[chanId] = 0;
+  lastSeenPerChannel[chanId] = Date.now();
+  lastSeenChatTimestamp = Math.max(lastSeenChatTimestamp, Date.now());
 
   renderChatChannelsBar();
   renderPartyChatMessages();
@@ -11299,10 +12165,11 @@ function openCreateChannelModal() {
       return;
     }
     const isMe = m.id === myCharId;
+    const safeInviteeAvatar = sanitizeAvatarUrl(m.avatar);
     membersHtml += `
       <label class="invitee-checkbox-row">
         <div class="invitee-info">
-          ${m.avatar ? `<img src="${escapeHtml(m.avatar)}" class="invitee-avatar" />` : `<div class="invitee-avatar">${escapeHtml((m.name || "?").charAt(0).toUpperCase())}</div>`}
+          ${safeInviteeAvatar ? `<img src="${escapeHtml(safeInviteeAvatar)}" class="invitee-avatar" alt="" />` : `<div class="invitee-avatar">${escapeHtml((m.name || "?").charAt(0).toUpperCase())}</div>`}
           <div>
             <div class="invitee-name">${escapeHtml(m.name || "Adventurer")} ${isMe ? "(You)" : ""}</div>
             <div class="invitee-role">Lvl ${m.level || 1} ${escapeHtml(m.charClass || "Hero")}</div>
@@ -11314,7 +12181,7 @@ function openCreateChannelModal() {
   });
 
   list.innerHTML = membersHtml;
-  modal.style.display = "flex";
+  setElVisible(modal, true, "flex");
   modal.classList.add("open");
   if (nameInput) setTimeout(() => nameInput.focus(), 50);
 }
@@ -11322,7 +12189,7 @@ function openCreateChannelModal() {
 function closeCreateChannelModal() {
   const modal = document.getElementById("createChatModal");
   if (modal) {
-    modal.style.display = "none";
+    setElVisible(modal, false);
     modal.classList.remove("open");
   }
 }
@@ -11349,9 +12216,9 @@ async function confirmCreateChannel() {
     if (val && !selectedMembers.includes(val)) {
       selectedMembers.push(val);
     }
-    const charNameVal = cb.getAttribute("data-name");
-    if (charNameVal && !selectedMembers.includes(charNameVal)) {
-      selectedMembers.push(charNameVal);
+    const uidVal = cb.getAttribute("data-uid");
+    if (uidVal && !selectedMembers.includes(uidVal)) {
+      selectedMembers.push(uidVal);
     }
   });
 
@@ -11414,6 +12281,7 @@ async function sendPartyChatMessage(text, type = "chat", payload = null) {
 
   const messageDoc = {
     senderId: senderId,
+    senderUid: auth?.currentUser?.uid || "anon",
     senderName: senderName,
     senderRole: senderRole,
     isDev: isDev,
@@ -11592,9 +12460,9 @@ function updateChatUnreadBadges() {
     if (b) {
       if (unreadChatCount > 0) {
         b.textContent = unreadChatCount;
-        b.style.display = "inline-flex";
+        setElVisible(b, true, "inline-flex");
       } else {
-        b.style.display = "none";
+        setElVisible(b, false);
       }
     }
   });
@@ -11608,7 +12476,7 @@ function toggleFloatingPartyChat(forceOpen = null) {
   if (!panel) return;
 
   if (forceOpen === false || (forceOpen === null && isElVisible(panel))) {
-    panel.style.display = "none";
+    setElVisible(panel, false);
     isFloatingChatOpen = false;
     const bottomChatBtn = document.getElementById("bottomLeftPartyChatBtn");
     if (bottomChatBtn) bottomChatBtn.classList.remove("active");
@@ -11631,10 +12499,12 @@ function toggleFloatingPartyChat(forceOpen = null) {
   isFloatingChatOpen = true;
 
   if (isFloatingChatOpen) {
-    panel.style.display = "flex";
+    setElVisible(panel, true, "flex");
     clampFloatingChatToBounds();
     unreadChatCount = 0;
     unreadPerChannel[activePartyChannelId] = 0;
+    lastSeenPerChannel[activePartyChannelId] = Date.now();
+    lastSeenChatTimestamp = Math.max(lastSeenChatTimestamp, Date.now());
     updateChatUnreadBadges();
     updateAdminChatBarUI();
     updateChatInputPlaceholder();
@@ -11643,7 +12513,7 @@ function toggleFloatingPartyChat(forceOpen = null) {
     const msgs = document.getElementById("floatingChatMessages");
     if (msgs) setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 50);
   } else {
-    panel.style.display = "none";
+    setElVisible(panel, false);
   }
 
   const bottomChatBtn = document.getElementById("bottomLeftPartyChatBtn");
@@ -11750,10 +12620,10 @@ function addPurgedRoom(code) {
 }
 
 async function syncPurgedRoomsToCloud(code) {
-  if (!db || !code) return;
+  if (!db || !code || !isAdminSession()) return;
   const clean = code.trim().toUpperCase();
   try {
-    const ref = db.collection("campaigns").doc("CODEX_GLOBAL_SYSTEM").collection("handouts").doc("purged_campaigns");
+    const ref = db.collection("system_announcements").doc("purged_campaigns");
     const snap = await ref.get().catch(() => null);
     let list = [];
     if (snap && snap.exists) {
@@ -11770,7 +12640,6 @@ async function syncPurgedRoomsToCloud(code) {
       id: "purged_campaigns",
       title: "Purged Campaigns Registry",
       type: "system",
-      author: "Admin",
       content: JSON.stringify(list),
       isShared: true,
       updatedAt: Date.now()
@@ -11819,12 +12688,12 @@ async function getAdminActiveCampaignRoomsList() {
 
     if (!adminActivePresenceSessions || adminActivePresenceSessions.length === 0) {
       try {
-        const presSnap = await db.collection("campaigns").doc("CODEX_PRESENCE").collection("members").get();
+        const presSnap = await db.collection("active_sessions").get();
         const activeCutoff = Date.now() - (3.5 * 60 * 1000);
         presSnap.forEach((doc) => {
           const data = doc.data();
-          if (data && (data.updatedAt || 0) >= activeCutoff && data.charBackground) {
-            const room = String(data.charBackground).replace(/^Party:\s*/, "").trim().toUpperCase();
+          if (data && (data.lastSeen || 0) >= activeCutoff && data.activeRoom) {
+            const room = String(data.activeRoom).trim().toUpperCase();
             if (room && room !== "SOLO / OFFLINE") roomSet.add(room);
           }
         });
@@ -11853,19 +12722,8 @@ function switchAdminChatRoom(roomCode) {
     activeChatRoomOverride = targetCode;
   }
 
-  // Stealth Spectator Mode:
-  // When joining/monitoring a chat through the admin panel, the admin must NOT notify the room owner
-  // and must NOT be shown or registered as a player in the party.
-  // Silently remove any admin character document from the members subcollection so admin never appears in the party dock.
-  if (db && activeCharId && isAdminSession()) {
-    try {
-      db.collection("campaigns").doc(targetCode).collection("members").doc(activeCharId).delete().catch(() => {});
-    } catch (e) {}
-  }
-
   startPartyChatListener(targetCode);
   updateAdminChatBarUI();
-  updatePartyStatusUI();
   updateChatInputPlaceholder();
   showStatus(`Admin: Switched party chat to campaign "${targetCode}"`);
 }
@@ -11892,14 +12750,14 @@ async function openAdminChatWithoutRoom() {
 
   isJoinedViaAdminPanel = true;
   isFloatingChatOpen = true;
-  panel.style.display = "flex";
+  setElVisible(panel, true, "flex");
   clampFloatingChatToBounds();
 
   const bottomChatBtn = document.getElementById("bottomLeftPartyChatBtn");
   if (bottomChatBtn) bottomChatBtn.classList.add("active");
 
   const adminBar = document.getElementById("adminChatCampaignBar");
-  if (adminBar) adminBar.style.display = "flex";
+  setElVisible(adminBar, true, "flex");
 
   unreadChatCount = 0;
   unreadPerChannel[activePartyChannelId] = 0;
@@ -11926,12 +12784,12 @@ async function updateAdminChatBarUI() {
   if (!bar || !select) return;
 
   if (!isAdminSession()) {
-    bar.style.display = "none";
+    setElVisible(bar, false);
     if (badgeEl) badgeEl.classList.remove("admin-override");
     return;
   }
 
-  bar.style.display = "flex";
+  setElVisible(bar, true, "flex");
 
   const myRoom = (connectedCampaignRoom || activeDMRoomCode || "").trim().toUpperCase();
   const currentRoom = (activeChatRoomOverride || myRoom || "").trim().toUpperCase();
@@ -11964,7 +12822,7 @@ async function updateAdminChatBarUI() {
   // Toggle "My Room" button and titles
   if (myRoom && activeChatRoomOverride && activeChatRoomOverride !== myRoom) {
     if (myRoomBtn) {
-      myRoomBtn.style.display = "inline-flex";
+      setElVisible(myRoomBtn, true, "inline-flex");
       myRoomBtn.textContent = `My Room (${myRoom})`;
     }
     if (badgeEl) {
@@ -12038,19 +12896,21 @@ function canISeeHandout(h) {
   const isDM = Boolean(activeDMRoomCode && activeDMRoomCode === activeRoom);
   if (isDM) return true;
 
-  if (h.authorUid && auth?.currentUser?.uid && h.authorUid === auth.currentUser.uid) return true;
+  const myUid = auth?.currentUser?.uid || "";
+  if (h.authorUid && myUid && h.authorUid === myUid) return true;
 
   const rec = (h.recipient || "all").trim().toLowerCase();
   if (rec === "all" || rec === "") return true;
 
+  // Prefer immutable UID / character ID scoping over mutable character name
+  if (h.recipientUid && myUid && h.recipientUid === myUid) return true;
+  if (h.recipientId && activeCharId && h.recipientId === activeCharId) return true;
+  if (h.recipientUid || h.recipientId) return false;
+
   const curCharName = getPlainTextFieldValue(document.getElementById("charName")).toLowerCase();
   const roster = getRoster();
   const activeRosterName = (roster[activeCharId]?.name || "").trim().toLowerCase();
-
-  if (rec === curCharName || (activeRosterName && rec === activeRosterName)) return true;
-  if (h.recipientId && activeCharId && h.recipientId === activeCharId) return true;
-
-  return false;
+  return Boolean(rec === curCharName || (activeRosterName && rec === activeRosterName));
 }
 
 function isHandoutFullyClaimed(h) {
@@ -12238,7 +13098,7 @@ function renderHandoutsGrid() {
       if (canClaim && left > 0) {
         claimActionHtml = `
           <div style="display:inline-flex; align-items:center; gap:0.35rem;">
-            ${myCount > 0 ? `<span class="claimed-badge" style="font-size:0.65rem; padding:0.1rem 0.35rem;">Bag: ${myCount}</span>` : ''}
+            ${myCount > 0 ? `<span class="claimed-badge" style="font-size:0.72rem; padding:0.1rem 0.35rem;">Bag: ${myCount}</span>` : ''}
             <button type="button" class="btn btn-xs btn-primary ${btnClass}" data-id="${escapeHtml(h.id)}">Claim</button>
           </div>
         `;
@@ -12328,11 +13188,12 @@ function openHandoutViewer(handoutId) {
   const isClaimed = myClaimedHandoutIds.includes(h.id);
   const canClaim = canIClaimHandout(h);
   const fullyClaimed = isHandoutFullyClaimed(h);
+  const myCount = myClaimedHandoutIds.filter((id) => id === h.id).length;
 
   if (claimBox && claimInfo && claimBtn) {
     if (h.type === "weapon" && (h.item || h.weapon)) {
-      const w = h.weapon || h.item;
       claimBox.style.display = "flex";
+      const w = h.weapon || h.item;
       const statParts = [];
       if (w.dmg) statParts.push(`Damage: ${w.dmg}`);
       if (w.type || w.atk) statParts.push(`Type: ${w.type || w.atk}`);
@@ -12365,7 +13226,6 @@ function openHandoutViewer(handoutId) {
       const maxClaims = parseInt(h.maxClaims, 10) || 1;
       const claimedCount = parseInt(h.claimedCount, 10) || 0;
       const left = Math.max(0, maxClaims - claimedCount);
-      const myCount = myClaimedHandoutIds.filter((id) => id === h.id).length;
 
       let countNote = "";
       if (maxClaims > 1) {
@@ -12567,8 +13427,12 @@ function updateHandoutCoinSplit() {
 }
 
 function playLootClaimSound(type) {
+  if (isAudioMuted()) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = typeof getSharedAudioCtx === "function"
+      ? getSharedAudioCtx()
+      : (sharedAudioCtx || (sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)()));
+    if (!ctx) return;
     const now = ctx.currentTime;
     if (type === "coin") {
       [1046.5, 1318.5, 1567.98].forEach((freq, idx) => {
@@ -12615,16 +13479,16 @@ function playLootClaimSound(type) {
 async function openHandoutGiftPicker() {
   const options = [];
   if (Array.isArray(myCharacterWeapons)) {
-    myCharacterWeapons.forEach((w) => {
+    myCharacterWeapons.forEach((w, idx) => {
       if (w && w.name?.trim()) {
-        options.push({ category: "weapon", name: w.name, dmg: w.dmg || "", type: w.type || "", notes: w.notes || "" });
+        options.push({ category: "weapon", _idx: idx, name: w.name, dmg: w.dmg || "", type: w.type || "", notes: w.notes || "" });
       }
     });
   }
   if (Array.isArray(myStructuredInventory)) {
-    myStructuredInventory.forEach((item) => {
+    myStructuredInventory.forEach((item, idx) => {
       if (item && item.name?.trim()) {
-        options.push({ category: "item", name: item.name, qty: item.qty || 1, weight: item.weight || 0, notes: item.notes || "" });
+        options.push({ category: "item", _idx: idx, name: item.name, qty: item.qty || 1, weight: item.weight || 0, notes: item.notes || "" });
       }
     });
   }
@@ -12649,6 +13513,7 @@ async function openHandoutGiftPicker() {
   if (isNaN(idx) || !options[idx]) return;
 
   const chosen = options[idx];
+  pendingGiftedSheetItem = { category: chosen.category, index: chosen._idx, qty: chosen.qty || 1, name: chosen.name };
   const typeSelect = document.getElementById("handoutFormType");
   if (typeSelect) {
     typeSelect.value = chosen.category;
@@ -12710,7 +13575,7 @@ function updateHandoutFormVisibility() {
     coinBox.style.display = (val === "coin") ? "block" : "none";
     if (val === "coin") updateHandoutCoinSplit();
   }
-  if (stdBox) stdBox.style.display = (val === "weapon" || val === "item" || val === "coin") ? "none" : "block";
+  setElVisible(stdBox, !(val === "weapon" || val === "item" || val === "coin"), "block");
 
   if (label && content) {
     if (val === "weapon") {
@@ -12798,8 +13663,8 @@ function openHandoutEditor(handoutId = null) {
         }
         if (m.name) {
           const isSelected = existingHandout && (existingHandout.recipient === m.name || existingHandout.recipientId === m.id);
-          opts += `<option value="${escapeHtml(m.name)}" data-member-id="${escapeHtml(m.id || "")}" ${isSelected ? "selected" : ""}>${escapeHtml(m.name)}</option>`;
-          chipsHtml += `<button type="button" class="recipient-chip ${isSelected ? 'active' : ''}" data-recipient="${escapeHtml(m.name)}" data-member-id="${escapeHtml(m.id || '')}">${escapeHtml(m.name)}</button>`;
+          opts += `<option value="${escapeHtml(m.name)}" data-member-id="${escapeHtml(m.id || "")}" data-member-uid="${escapeHtml(m.ownerUid || "")}" ${isSelected ? "selected" : ""}>${escapeHtml(m.name)}</option>`;
+          chipsHtml += `<button type="button" class="recipient-chip ${isSelected ? 'active' : ''}" data-recipient="${escapeHtml(m.name)}" data-member-id="${escapeHtml(m.id || '')}" data-member-uid="${escapeHtml(m.ownerUid || '')}">${escapeHtml(m.name)}</button>`;
         }
       });
     }
@@ -12843,9 +13708,15 @@ function openHandoutEditor(handoutId = null) {
       if (coinGP) coinGP.value = h.coins.gp || 0;
       if (coinPP) coinPP.value = h.coins.pp || 0;
     }
+    const splitCb = document.getElementById("handoutCoinSplitCb");
+    if (splitCb) splitCb.checked = Boolean(h.splitPerPlayer);
+    pendingGiftedSheetItem = null;
     const handoutTitleEl = document.getElementById("handoutModalTitle");
     if (handoutTitleEl) handoutTitleEl.textContent = "Edit Handout";
   } else {
+    pendingGiftedSheetItem = null;
+    const splitCb = document.getElementById("handoutCoinSplitCb");
+    if (splitCb) splitCb.checked = false;
     if (hiddenId) hiddenId.value = "";
     if (typeSelect) typeSelect.value = preselectedType || "weapon";
     if (recipientSelect) recipientSelect.value = "all";
@@ -12883,11 +13754,14 @@ function openHandoutEditor(handoutId = null) {
 
 function saveHandoutFromForm(isDraft = false) {
   const id = document.getElementById("editingHandoutId")?.value || ("handout_" + Date.now());
+  const existingHandout = [...myHandouts, ...partyRoomHandouts].find((h) => h.id === id) || null;
   const type = document.getElementById("handoutFormType")?.value || "weapon";
   const recipientSelect = document.getElementById("handoutFormRecipient");
   const recipient = recipientSelect?.value || "all";
   const recipientId = recipientSelect?.selectedOptions?.[0]?.dataset?.memberId || "";
+  const recipientUid = recipientSelect?.selectedOptions?.[0]?.dataset?.memberUid || "";
   const content = document.getElementById("handoutFormContent")?.value || "";
+  const splitPerPlayer = Boolean(type === "coin" && document.getElementById("handoutCoinSplitCb")?.checked);
 
   let title = "";
   let author = "";
@@ -12939,7 +13813,14 @@ function saveHandoutFromForm(isDraft = false) {
     if (sp) parts.push(`${sp} SP`);
     if (cp) parts.push(`${cp} CP`);
     title = parts.length > 0 ? parts.join(", ") : "Treasure Coins";
-    maxClaims = 1;
+    if (splitPerPlayer && recipient === "all") {
+      const partyPlayers = Array.isArray(cachedRoomMembers)
+        ? cachedRoomMembers.filter((m) => m && !m.isDM && m.name !== "Dungeon Master" && m.id !== "dm_presence").length
+        : 0;
+      maxClaims = Math.max(1, partyPlayers || 1);
+    } else {
+      maxClaims = 1;
+    }
   } else {
     title = document.getElementById("handoutFormTitle")?.value.trim() || "Untitled Handout";
     author = document.getElementById("handoutFormAuthor")?.value.trim() || "";
@@ -12956,19 +13837,37 @@ function saveHandoutFromForm(isDraft = false) {
     type,
     recipient,
     recipientId,
-    claimedBy: [],
-    claimedCount: 0,
-    maxClaims,
-    author: author || (isDM ? "Dungeon Master" : (getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer")),
-    authorUid: auth?.currentUser?.uid || "anon",
-    date: date || new Date().toLocaleDateString(),
+    recipientUid,
+    splitPerPlayer,
+    claimedBy: Array.isArray(existingHandout?.claimedBy) ? existingHandout.claimedBy : [],
+    claimedCount: parseInt(existingHandout?.claimedCount, 10) || 0,
+    maxClaims: Math.max(maxClaims, parseInt(existingHandout?.claimedCount, 10) || 0),
+    author: author || existingHandout?.author || (isDM ? "Dungeon Master" : (getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer")),
+    authorUid: existingHandout?.authorUid || auth?.currentUser?.uid || "anon",
+    date: date || existingHandout?.date || new Date().toLocaleDateString(),
     imageUrl,
     content,
     item: itemData,
     coins: coinData,
-    isShared: false,
+    isShared: Boolean(existingHandout?.isShared),
+    createdAt: existingHandout?.createdAt || Date.now(),
     updatedAt: Date.now()
   };
+
+  if (pendingGiftedSheetItem && !existingHandout) {
+    if (pendingGiftedSheetItem.category === "weapon" && myCharacterWeapons[pendingGiftedSheetItem.index]) {
+      myCharacterWeapons[pendingGiftedSheetItem.index] = { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" };
+      renderWeapons();
+    } else if (pendingGiftedSheetItem.category === "item" && myStructuredInventory[pendingGiftedSheetItem.index]) {
+      const giftedQty = type === "item" ? Math.max(1, parseInt(itemData?.qty, 10) || 1) : 1;
+      const invItem = myStructuredInventory[pendingGiftedSheetItem.index];
+      const remQty = (parseInt(invItem.qty, 10) || 1) - giftedQty;
+      if (remQty > 0) invItem.qty = remQty;
+      else myStructuredInventory.splice(pendingGiftedSheetItem.index, 1);
+      renderStructuredInventory();
+    }
+    pendingGiftedSheetItem = null;
+  }
 
   const existingIdx = myHandouts.findIndex((h) => h.id === id);
   if (existingIdx >= 0) {
@@ -13007,6 +13906,42 @@ async function claimHandoutWeapon(handoutId) {
     return;
   }
 
+  const activeRoom = connectedCampaignRoom || activeDMRoomCode;
+  const myIdentifier = activeCharId || getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
+
+  if (db && activeRoom) {
+    try {
+      await ensureAuthenticated();
+      const handoutRef = db.collection("campaigns").doc(activeRoom).collection("handouts").doc(handoutId);
+      const txResult = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(handoutRef);
+        const live = snap.exists ? (snap.data() || {}) : h;
+        const maxC = parseInt(live.maxClaims, 10) || 1;
+        const curC = parseInt(live.claimedCount, 10) || 0;
+        const nextBy = Array.isArray(live.claimedBy) ? [...live.claimedBy] : [];
+        if (curC >= maxC || nextBy.includes(myIdentifier)) return { blocked: true };
+        nextBy.push(myIdentifier);
+        const nextCount = curC + 1;
+        tx.update(handoutRef, {
+          claimedBy: nextBy,
+          claimedCount: nextCount,
+          updatedAt: Date.now()
+        });
+        return { blocked: false, nextBy, nextCount };
+      });
+      if (txResult.blocked) {
+        showStatus("This weapon has already been claimed!");
+        return;
+      }
+      h.claimedBy = txResult.nextBy;
+      h.claimedCount = txResult.nextCount;
+    } catch (e) {
+      console.warn("Could not sync weapon claim transaction to Firestore:", e);
+      showStatus("Could not claim weapon right now. Try again.", 3000);
+      return;
+    }
+  }
+
   playLootClaimSound("weapon");
 
   const weaponName = w.name || h.title || "Weapon";
@@ -13014,67 +13949,16 @@ async function claimHandoutWeapon(handoutId) {
   const weaponType = w.type || w.atk || "";
   const weaponNotes = w.notes || h.content || "";
 
-  // 1. Add directly to Weapons Arsenal (myCharacterWeapons on Combat tab)
+  // Add directly to Weapons Arsenal (myCharacterWeapons on Combat tab)
   if (!Array.isArray(myCharacterWeapons)) myCharacterWeapons = [];
-
-  // Search for an empty row to fill first
   const emptyIndex = myCharacterWeapons.findIndex(
     (wpn) => !wpn.name && !wpn.dmg && !wpn.type && !wpn.atk && !wpn.notes
   );
+  const newWeapon = { name: weaponName, ability: "str", prof: true, magic: 0, atk: "", dmg: weaponDmg, type: weaponType, notes: weaponNotes, ammoResName: "" };
+  if (emptyIndex !== -1) myCharacterWeapons[emptyIndex] = newWeapon;
+  else myCharacterWeapons.push(newWeapon);
 
-  const newWeapon = {
-    name: weaponName,
-    dmg: weaponDmg,
-    type: weaponType,
-    notes: weaponNotes
-  };
-
-  if (emptyIndex !== -1) {
-    myCharacterWeapons[emptyIndex] = newWeapon;
-  } else {
-    myCharacterWeapons.push(newWeapon);
-  }
-
-  // Handed out weapons only go into Arsenal, not into inventory
-
-  // 2. Mark as claimed locally
   myClaimedHandoutIds.push(handoutId);
-
-  // 4. Update claim counts on shared handout in Firestore
-  const activeRoom = connectedCampaignRoom || activeDMRoomCode;
-  const myIdentifier = activeCharId || getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
-  const nextClaimedBy = Array.isArray(h.claimedBy) ? [...h.claimedBy] : [];
-  if (!nextClaimedBy.includes(myIdentifier)) nextClaimedBy.push(myIdentifier);
-  const nextClaimedCount = (parseInt(h.claimedCount, 10) || 0) + 1;
-  const isNowMax = nextClaimedCount >= (parseInt(h.maxClaims, 10) || 1);
-
-  h.claimedBy = nextClaimedBy;
-  h.claimedCount = nextClaimedCount;
-
-  if (db && activeRoom) {
-    try {
-      await db.collection("campaigns").doc(activeRoom).collection("handouts").doc(handoutId).set({
-        claimedBy: nextClaimedBy,
-        claimedCount: nextClaimedCount,
-        updatedAt: Date.now()
-      }, { merge: true });
-
-      // If max amount is claimed, remove chat announcement
-      if (isNowMax) {
-        const chatSnaps = await db.collection("campaigns").doc(activeRoom).collection("chat")
-          .where("type", "==", "handout")
-          .get();
-        chatSnaps.forEach((doc) => {
-          const d = doc.data();
-          if (d.payload && d.payload.id === handoutId) {
-            doc.ref.delete().catch((e) => console.warn("Could not delete claimed weapon chat message:", e));
-          }
-        });
-      }
-    } catch (e) {
-      console.warn("Could not sync weapon claim to Firestore:", e);
-    }
-  }
 
   renderWeapons();
   renderStructuredInventory();
@@ -13104,19 +13988,53 @@ async function claimHandoutItem(handoutId, qtyToClaim = 1) {
     return;
   }
 
+  const maxClaims = parseInt(h.maxClaims, 10) || 1;
+  let countClaimed = Math.min(Math.max(1, parseInt(qtyToClaim, 10) || 1), Math.max(1, maxClaims - (parseInt(h.claimedCount, 10) || 0)));
+  const activeRoom = connectedCampaignRoom || activeDMRoomCode;
+  const myIdentifier = activeCharId || getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
+
+  if (db && activeRoom) {
+    try {
+      await ensureAuthenticated();
+      const handoutRef = db.collection("campaigns").doc(activeRoom).collection("handouts").doc(handoutId);
+      const txRes = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(handoutRef);
+        const live = snap.exists ? (snap.data() || {}) : h;
+        const maxC = parseInt(live.maxClaims, 10) || 1;
+        const curC = parseInt(live.claimedCount, 10) || 0;
+        if (curC >= maxC) return { blocked: true };
+        const qtyGranted = Math.min(Math.max(1, parseInt(qtyToClaim, 10) || 1), maxC - curC);
+        const nextBy = Array.isArray(live.claimedBy) ? [...live.claimedBy] : [];
+        if (!nextBy.includes(myIdentifier)) nextBy.push(myIdentifier);
+        const nextCount = curC + qtyGranted;
+        tx.update(handoutRef, {
+          claimedBy: nextBy,
+          claimedCount: nextCount,
+          updatedAt: Date.now()
+        });
+        return { blocked: false, qtyGranted, nextBy, nextCount };
+      });
+      if (txRes.blocked) {
+        showStatus("This loot item has already been fully claimed!");
+        return;
+      }
+      countClaimed = txRes.qtyGranted;
+      h.claimedBy = txRes.nextBy;
+      h.claimedCount = txRes.nextCount;
+    } catch (e) {
+      console.warn("Could not sync handout item claim transaction:", e);
+      showStatus("Could not claim item right now. Try again.", 3000);
+      return;
+    }
+  }
+
   playLootClaimSound("item");
 
   if (!Array.isArray(myStructuredInventory)) myStructuredInventory = [];
 
-  const maxClaims = parseInt(h.maxClaims, 10) || 1;
-  const currentClaimed = parseInt(h.claimedCount, 10) || 0;
-  const remaining = Math.max(1, maxClaims - currentClaimed);
-  const countClaimed = Math.min(Math.max(1, parseInt(qtyToClaim, 10) || 1), remaining);
-
   const itemName = h.item.name || h.title || "Loot Item";
   const itemWeight = parseFloat(h.item.weight) || 0;
 
-  // Stacking: If an item with the same name already exists in inventory, increment quantity!
   const existingItem = myStructuredInventory.find(
     (it) => it.name && it.name.trim().toLowerCase() === itemName.trim().toLowerCase()
   );
@@ -13133,45 +14051,8 @@ async function claimHandoutItem(handoutId, qtyToClaim = 1) {
     });
   }
 
-  // Record claim
   for (let i = 0; i < countClaimed; i++) {
     myClaimedHandoutIds.push(handoutId);
-  }
-
-  // Update claim counts on shared handout
-  const activeRoom = connectedCampaignRoom || activeDMRoomCode;
-  const myIdentifier = activeCharId || getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
-  const nextClaimedBy = Array.isArray(h.claimedBy) ? [...h.claimedBy] : [];
-  if (!nextClaimedBy.includes(myIdentifier)) nextClaimedBy.push(myIdentifier);
-  const nextClaimedCount = currentClaimed + countClaimed;
-  const isNowMax = nextClaimedCount >= maxClaims;
-
-  h.claimedBy = nextClaimedBy;
-  h.claimedCount = nextClaimedCount;
-
-  if (db && activeRoom) {
-    try {
-      await db.collection("campaigns").doc(activeRoom).collection("handouts").doc(handoutId).set({
-        claimedBy: nextClaimedBy,
-        claimedCount: nextClaimedCount,
-        updatedAt: Date.now()
-      }, { merge: true });
-
-      // If max amount is claimed, delete chat message so it disappears from party chat
-      if (isNowMax) {
-        const chatSnaps = await db.collection("campaigns").doc(activeRoom).collection("chat")
-          .where("type", "==", "handout")
-          .get();
-        chatSnaps.forEach((doc) => {
-          const d = doc.data();
-          if (d.payload && d.payload.id === handoutId) {
-            doc.ref.delete().catch((e) => console.warn("Could not delete claimed handout chat message:", e));
-          }
-        });
-      }
-    } catch (e) {
-      console.warn("Could not sync handout claim to Firestore:", e);
-    }
   }
 
   renderStructuredInventory();
@@ -13204,6 +14085,50 @@ async function claimHandoutCoins(handoutId) {
     return;
   }
 
+  const activeRoom = connectedCampaignRoom || activeDMRoomCode;
+  const myIdentifier = activeCharId || getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
+  if (myClaimedHandoutIds.includes(handoutId) || (Array.isArray(h.claimedBy) && h.claimedBy.includes(myIdentifier))) {
+    showStatus("You have already claimed your share of these coins!");
+    return;
+  }
+
+  let divisor = 1;
+  if (db && activeRoom) {
+    try {
+      await ensureAuthenticated();
+      const handoutRef = db.collection("campaigns").doc(activeRoom).collection("handouts").doc(handoutId);
+      const txRes = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(handoutRef);
+        const live = snap.exists ? (snap.data() || {}) : h;
+        const maxC = Math.max(1, parseInt(live.maxClaims, 10) || 1);
+        const curC = parseInt(live.claimedCount, 10) || 0;
+        const nextBy = Array.isArray(live.claimedBy) ? [...live.claimedBy] : [];
+        if (curC >= maxC || nextBy.includes(myIdentifier)) return { blocked: true };
+        nextBy.push(myIdentifier);
+        const nextCount = curC + 1;
+        tx.update(handoutRef, {
+          claimedBy: nextBy,
+          claimedCount: nextCount,
+          updatedAt: Date.now()
+        });
+        return { blocked: false, nextBy, nextCount, maxC, splitPerPlayer: Boolean(live.splitPerPlayer) };
+      });
+      if (txRes.blocked) {
+        showStatus("These coins have already been claimed!");
+        return;
+      }
+      if (txRes.splitPerPlayer && txRes.maxC > 1) divisor = txRes.maxC;
+      h.claimedBy = txRes.nextBy;
+      h.claimedCount = txRes.nextCount;
+    } catch (e) {
+      console.warn("Could not sync coin claim transaction:", e);
+      showStatus("Could not claim coins right now. Try again.", 3000);
+      return;
+    }
+  } else if (h.splitPerPlayer && (parseInt(h.maxClaims, 10) || 1) > 1) {
+    divisor = parseInt(h.maxClaims, 10) || 1;
+  }
+
   playLootClaimSound("coin");
 
   const cpInput = document.getElementById("coin_cp");
@@ -13212,47 +14137,13 @@ async function claimHandoutCoins(handoutId) {
   const gpInput = document.getElementById("coin_gp");
   const ppInput = document.getElementById("coin_pp");
 
-  if (cpInput && h.coins.cp) cpInput.value = (parseInt(cpInput.value, 10) || 0) + (parseInt(h.coins.cp, 10) || 0);
-  if (spInput && h.coins.sp) spInput.value = (parseInt(spInput.value, 10) || 0) + (parseInt(h.coins.sp, 10) || 0);
-  if (epInput && h.coins.ep) epInput.value = (parseInt(epInput.value, 10) || 0) + (parseInt(h.coins.ep, 10) || 0);
-  if (gpInput && h.coins.gp) gpInput.value = (parseInt(gpInput.value, 10) || 0) + (parseInt(h.coins.gp, 10) || 0);
-  if (ppInput && h.coins.pp) ppInput.value = (parseInt(ppInput.value, 10) || 0) + (parseInt(h.coins.pp, 10) || 0);
+  if (cpInput && h.coins.cp) cpInput.value = (parseInt(cpInput.value, 10) || 0) + Math.floor((parseInt(h.coins.cp, 10) || 0) / divisor);
+  if (spInput && h.coins.sp) spInput.value = (parseInt(spInput.value, 10) || 0) + Math.floor((parseInt(h.coins.sp, 10) || 0) / divisor);
+  if (epInput && h.coins.ep) epInput.value = (parseInt(epInput.value, 10) || 0) + Math.floor((parseInt(h.coins.ep, 10) || 0) / divisor);
+  if (gpInput && h.coins.gp) gpInput.value = (parseInt(gpInput.value, 10) || 0) + Math.floor((parseInt(h.coins.gp, 10) || 0) / divisor);
+  if (ppInput && h.coins.pp) ppInput.value = (parseInt(ppInput.value, 10) || 0) + Math.floor((parseInt(h.coins.pp, 10) || 0) / divisor);
 
   myClaimedHandoutIds.push(handoutId);
-
-  const activeRoom = connectedCampaignRoom || activeDMRoomCode;
-  const myIdentifier = activeCharId || getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
-  const nextClaimedBy = Array.isArray(h.claimedBy) ? [...h.claimedBy] : [];
-  if (!nextClaimedBy.includes(myIdentifier)) nextClaimedBy.push(myIdentifier);
-  const nextClaimedCount = (parseInt(h.claimedCount, 10) || 0) + 1;
-  const isNowMax = nextClaimedCount >= (parseInt(h.maxClaims, 10) || 1);
-
-  h.claimedBy = nextClaimedBy;
-  h.claimedCount = nextClaimedCount;
-
-  if (db && activeRoom) {
-    try {
-      await db.collection("campaigns").doc(activeRoom).collection("handouts").doc(handoutId).set({
-        claimedBy: nextClaimedBy,
-        claimedCount: nextClaimedCount,
-        updatedAt: Date.now()
-      }, { merge: true });
-
-      if (isNowMax) {
-        const chatSnaps = await db.collection("campaigns").doc(activeRoom).collection("chat")
-          .where("type", "==", "handout")
-          .get();
-        chatSnaps.forEach((doc) => {
-          const d = doc.data();
-          if (d.payload && d.payload.id === handoutId) {
-            doc.ref.delete().catch((e) => console.warn("Could not delete claimed handout chat message:", e));
-          }
-        });
-      }
-    } catch (e) {
-      console.warn("Could not sync coin claim to Firestore:", e);
-    }
-  }
 
   updateWealthAndEncumbrance();
   renderHandoutsGrid();
@@ -13356,19 +14247,7 @@ function startPartyHandoutsListener(roomCode) {
       const roomList = [];
       snapshot.forEach((doc) => {
         const d = doc.data() || {};
-        if (doc.id === "owlbear_vtt" || d.id === "owlbear_vtt") {
-          try {
-            const parsed = JSON.parse(d.content || "{}");
-            if (!vttUserLeftMap && parsed.url && typeof setOwlbearRoomUrl === "function" && parsed.url !== getStoredOwlbearUrl()) {
-              setOwlbearRoomUrl(parsed.url, false);
-            }
-          } catch (e) {}
-          return;
-        }
-        if (doc.id === "owlbear_vtt_state" || d.id === "owlbear_vtt_state") {
-          if (typeof applyRemoteOwlbearVttState === "function") {
-            applyRemoteOwlbearVttState(d);
-          }
+        if (doc.id === "owlbear_vtt" || doc.id === "owlbear_vtt_state" || doc.id === "purged_campaigns" || doc.id === "global_notice") {
           return;
         }
         roomList.push(d);
@@ -13379,11 +14258,11 @@ function startPartyHandoutsListener(roomCode) {
 
       const seenAt = parseInt(localStorage.getItem(HANDOUTS_SEEN_KEY) || "0", 10) || 0;
       const isJournalOpen = document.getElementById("tab-journal")?.classList.contains("active");
-      const unseenCount = isJournalOpen ? 0 : roomList.filter((h) => (h.createdAt || 0) > seenAt).length;
+      const unseenCount = isJournalOpen ? 0 : roomList.filter((h) => (h.createdAt || h.updatedAt || 0) > seenAt).length;
       const jBadge = document.getElementById("journalUnreadBadge");
       if (jBadge) {
         jBadge.textContent = String(unseenCount);
-        jBadge.style.display = unseenCount > 0 ? "inline-flex" : "none";
+        setElVisible(jBadge, unseenCount > 0, "inline-flex");
       }
     }, (err) => {
       console.warn("Handouts listener error:", err);
@@ -13434,7 +14313,7 @@ function initPWAAndNetworkStatus() {
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=104", { updateViaCache: "none" }).then((reg) => {
+      navigator.serviceWorker.register("./sw.js?v=106", { updateViaCache: "none" }).then((reg) => {
         reg.update().catch(() => {});
         console.log("5e Sheet Service Worker registered:", reg.scope);
       }).catch((err) => {
@@ -13703,24 +14582,26 @@ async function sendSessionHeartbeat(force = false) {
   lastHeartbeatSentAt = now;
 
   try {
+    await ensureAuthenticated();
     const user = auth?.currentUser || currentUser;
-    const email = (user && !user.isAnonymous && user.email) ? user.email.trim() : "";
+    if (!user?.uid) return;
     const charName = getPlainTextFieldValue(document.getElementById("charName"));
     const activeRoom = connectedCampaignRoom || activeDMRoomCode || "";
     const role = activeDMRoomCode ? "Dungeon Master" : (connectedCampaignRoom ? "Player" : "Stand-alone");
 
-    const memberPayload = {
-      id: currentSessionId,
-      name: (charName || (email ? email.split("@")[0] : "Adventurer")).substring(0, 100),
-      charClass: (email || "Guest Visitor").substring(0, 100),
-      charRace: getDeviceDescription().substring(0, 100),
-      charBackground: (activeRoom ? `Party: ${activeRoom}` : "Solo Sheet").substring(0, 100),
-      charAlignment: (role || "Stand-alone").substring(0, 100),
-      ownerUid: (user?.uid || "anon").substring(0, 128),
-      updatedAt: now
+    const sessionPayload = {
+      sessionId: currentSessionId,
+      uid: user.uid.substring(0, 128),
+      displayName: (charName || (user.displayName ? user.displayName : "Adventurer")).substring(0, 100),
+      activeCharName: (charName || "").substring(0, 100),
+      device: getDeviceDescription().substring(0, 100),
+      activeRoom: (activeRoom || "Solo Sheet").substring(0, 64),
+      role: (role || "Stand-alone").substring(0, 64),
+      status: document.visibilityState === "visible" ? "active" : "idle",
+      lastSeen: now
     };
 
-    await db.collection("campaigns").doc("CODEX_PRESENCE").collection("members").doc(currentSessionId).set(memberPayload, { merge: true });
+    await db.collection("active_sessions").doc(currentSessionId).set(sessionPayload, { merge: true });
   } catch (err) {
     // Non-blocking background heartbeat
   }
@@ -13740,14 +14621,12 @@ function initSessionPresence() {
   if (sessionPresenceInitialized) return;
   sessionPresenceInitialized = true;
 
-  // Trigger heartbeat when user returns to tab
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       sendSessionHeartbeat(true);
     }
   });
 
-  // Trigger throttled heartbeat on user interactions
   const throttledActivity = () => {
     const now = Date.now();
     if (now - lastHeartbeatSentAt > 15000) {
@@ -13757,11 +14636,10 @@ function initSessionPresence() {
   window.addEventListener("click", throttledActivity, { passive: true });
   window.addEventListener("keydown", throttledActivity, { passive: true });
 
-  // On page unload, attempt to remove session
   window.addEventListener("beforeunload", () => {
     if (db && currentSessionId) {
       try {
-        db.collection("campaigns").doc("CODEX_PRESENCE").collection("members").doc(currentSessionId).delete().catch(() => {});
+        db.collection("active_sessions").doc(currentSessionId).delete().catch(() => {});
       } catch (e) {}
     }
   });
@@ -13776,29 +14654,27 @@ function startAdminPresenceListener() {
     container.innerHTML = `<div class="admin-empty-notice">Synchronizing live site users...</div>`;
   }
 
-  adminPresenceUnsubscribe = db.collection("campaigns").doc("CODEX_PRESENCE").collection("members")
+  adminPresenceUnsubscribe = db.collection("active_sessions")
     .onSnapshot((snapshot) => {
       const now = Date.now();
-      const activeCutoff = now - (3.5 * 60 * 1000); // 3.5 minutes
-      const staleCutoff = now - (25 * 60 * 1000);  // 25 minutes
+      const activeCutoff = now - (3.5 * 60 * 1000);
+      const staleCutoff = now - (25 * 60 * 1000);
       const sessions = [];
 
       snapshot.forEach((doc) => {
         const data = doc.data();
         if (!data) return;
-        const lastSeen = data.updatedAt || 0;
+        const lastSeen = data.lastSeen || 0;
         if (lastSeen >= activeCutoff) {
-          const email = (data.charClass && data.charClass.includes("@")) ? data.charClass : "";
           sessions.push({
             id: doc.id,
             sessionId: doc.id,
-            email: email,
-            displayName: data.name || (email ? email.split("@")[0] : "Adventurer"),
-            activeCharName: data.name || "",
-            device: data.charRace || "Device",
-            activeRoom: (data.charBackground || "").replace(/^Party:\s*/, ""),
-            role: data.charAlignment || "Player",
-            uid: data.ownerUid || "anon",
+            displayName: data.displayName || data.activeCharName || "Adventurer",
+            activeCharName: data.activeCharName || "",
+            device: data.device || "Device",
+            activeRoom: data.activeRoom === "Solo Sheet" ? "" : (data.activeRoom || ""),
+            role: data.role || "Player",
+            uid: data.uid || "anon",
             lastSeen: lastSeen
           });
         } else if (lastSeen < staleCutoff) {
@@ -13806,14 +14682,7 @@ function startAdminPresenceListener() {
         }
       });
 
-      // Sort: Logged-in users with email first, then newest lastSeen
-      sessions.sort((a, b) => {
-        const aHas = Boolean(a.email);
-        const bHas = Boolean(b.email);
-        if (aHas !== bHas) return bHas ? 1 : -1;
-        return (b.lastSeen || 0) - (a.lastSeen || 0);
-      });
-
+      sessions.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
       adminActivePresenceSessions = sessions;
       renderAdminPresenceUI();
     }, (err) => {
@@ -13841,16 +14710,16 @@ function renderAdminPresenceUI() {
   const listContainer = document.getElementById("adminActiveUsersList");
 
   const sessions = adminActivePresenceSessions || [];
-  const loggedUsers = sessions.filter((s) => Boolean(s.email));
-  const guestUsers = sessions.filter((s) => !s.email);
+  const authUsers = sessions.filter((s) => s.uid && s.uid !== "anon");
+  const guestUsers = sessions.filter((s) => !s.uid || s.uid === "anon");
 
   const totalCount = sessions.length;
-  const loggedCount = loggedUsers.length;
+  const loggedCount = authUsers.length;
   const guestCount = guestUsers.length;
 
   if (onlineStatEl) onlineStatEl.textContent = totalCount;
   if (onlineSubEl) {
-    onlineSubEl.textContent = `${loggedCount} logged-in (${loggedCount === 1 ? '1 email' : loggedCount + ' emails'}) &bull; ${guestCount} guest(s)`;
+    onlineSubEl.textContent = `${loggedCount} authenticated &bull; ${guestCount} offline/anon session(s)`;
   }
   if (countAllEl) countAllEl.textContent = totalCount;
   if (countEmailEl) countEmailEl.textContent = loggedCount;
@@ -13860,28 +14729,19 @@ function renderAdminPresenceUI() {
 
   let filtered = sessions;
   if (activePresenceFilter === "logged") {
-    filtered = loggedUsers;
+    filtered = authUsers;
   } else if (activePresenceFilter === "guest") {
     filtered = guestUsers;
   }
 
   if (filtered.length === 0) {
-    if (activePresenceFilter === "logged") {
-      listContainer.innerHTML = `<div class="admin-empty-notice">No users with registered emails are currently active.</div>`;
-    } else if (activePresenceFilter === "guest") {
-      listContainer.innerHTML = `<div class="admin-empty-notice">No guest/anonymous visitors active.</div>`;
-    } else {
-      listContainer.innerHTML = `<div class="admin-empty-notice">No active visitors detected. Waiting for connections...</div>`;
-    }
+    listContainer.innerHTML = `<div class="admin-empty-notice">No matching live sessions detected right now.</div>`;
     return;
   }
 
   const now = Date.now();
   listContainer.innerHTML = filtered.map((s) => {
     const isMe = (s.sessionId === currentSessionId || (auth?.currentUser && s.uid === auth.currentUser.uid));
-    const isOwner = Boolean(s.email && s.email.toLowerCase() === PRIMARY_ADMIN_EMAIL.toLowerCase());
-    const isSecondaryAdmin = Boolean(s.email && additionalAdminEmails.map(e => e.toLowerCase()).includes(s.email.toLowerCase()));
-
     const ageSec = Math.max(0, Math.round((now - (s.lastSeen || now)) / 1000));
     const isIdle = ageSec > 50;
     const statusText = isIdle ? `Idle (${Math.round(ageSec / 60)}m ago)` : "Active Now";
@@ -13892,21 +14752,14 @@ function renderAdminPresenceUI() {
     const deviceText = s.device || "Browser";
 
     return `
-      <div class="admin-user-card ${isMe ? 'is-self' : ''} ${s.email ? 'is-logged' : ''}">
+      <div class="admin-user-card ${isMe ? 'is-self' : ''}">
         <div class="admin-user-main">
           <div class="admin-user-email-row">
-            ${s.email
-              ? `<span class="admin-user-email">${escapeHtml(s.email)}</span>`
-              : `<span class="admin-user-guest">Guest Visitor</span>`
-            }
-            ${isOwner ? '<span class="admin-badge-pill" style="color: #fbbf24;">Owner</span>' : ''}
-            ${(!isOwner && isSecondaryAdmin) ? '<span class="admin-badge-pill" style="color: #60a5fa;">Admin</span>' : ''}
-            ${(!isOwner && !isSecondaryAdmin && s.email) ? '<span class="admin-badge-pill" style="color: #93c5fd;">Player</span>' : ''}
+            <span class="admin-user-email">${escapeHtml(charText)}</span>
+            <span class="admin-badge-pill">${escapeHtml(s.uid ? s.uid.slice(0, 8) : "anon")}</span>
             ${isMe ? '<span class="admin-badge-pill" style="color: #34d399;">(You)</span>' : ''}
           </div>
           <div class="admin-user-details">
-            <span class="admin-user-char">${escapeHtml(charText)}</span>
-            <span class="admin-user-sep">&bull;</span>
             <span class="admin-user-room">${escapeHtml(roomText)}</span>
           </div>
         </div>
@@ -13926,7 +14779,7 @@ function openAdminModal() {
   }
   const modal = document.getElementById("adminModal");
   if (modal) {
-    modal.style.display = "flex";
+    setElVisible(modal, true, "flex");
     modal.classList.add("open");
   }
   loadAdminOverview();
@@ -13937,7 +14790,7 @@ function closeAdminModal() {
   const modal = document.getElementById("adminModal");
   if (modal) {
     modal.classList.remove("open");
-    modal.style.display = "none";
+    setElVisible(modal, false);
   }
   stopAdminPresenceListener();
 }
@@ -13984,8 +14837,8 @@ function loadAdminOverview() {
   const storageEl = document.getElementById("adminStatStorageSize");
 
   const curUser = auth?.currentUser;
-  if (emailEl) emailEl.textContent = (curUser && curUser.email) || PRIMARY_ADMIN_EMAIL;
-  if (uidEl) uidEl.textContent = `UID: ${(curUser && curUser.uid) || "Local/Dev"}`;
+  if (emailEl) emailEl.textContent = (curUser && curUser.email) || "Authenticated Admin";
+  if (uidEl) uidEl.textContent = `UID: ${(curUser && curUser.uid) || "Unavailable"}`;
 
   try {
     const roster = JSON.parse(localStorage.getItem(ROSTER_STORAGE_KEY) || "{}");
@@ -14032,10 +14885,10 @@ async function loadAdminCampaigns() {
 
   container.innerHTML = `<div class="admin-empty-notice">Querying Firestore campaign records...</div>`;
 
-  // Fetch cloud purged registry if available
+  // Fetch cloud purged registry from system_announcements if available
   if (db) {
     try {
-      const purgedSnap = await db.collection("campaigns").doc("CODEX_GLOBAL_SYSTEM").collection("handouts").doc("purged_campaigns").get().catch(() => null);
+      const purgedSnap = await db.collection("system_announcements").doc("purged_campaigns").get().catch(() => null);
       if (purgedSnap && purgedSnap.exists) {
         const cloudPurged = JSON.parse(purgedSnap.data()?.content || "[]");
         if (Array.isArray(cloudPurged)) {
@@ -14087,7 +14940,6 @@ async function loadAdminCampaigns() {
         discoveredRooms.set(code, {
           code,
           creatorUid: data.creatorUid || "unknown",
-          creatorEmail: data.creatorEmail || "",
           createdAt: data.createdAt,
           isCreatedByMe: data.creatorUid === auth?.currentUser?.uid,
           source: "Live Firestore"
@@ -14112,19 +14964,10 @@ async function loadAdminCampaigns() {
     const isCurrent = (connectedCampaignRoom === room.code || activeDMRoomCode === room.code);
     const dateStr = room.createdAt ? new Date(room.createdAt).toLocaleDateString() : (room.source || "Active");
 
-    let ownerDisplay = "Guest";
-    if (room.creatorEmail) {
-      ownerDisplay = room.creatorEmail;
-    } else if (room.isCreatedByMe && auth?.currentUser?.email && !auth.currentUser.isAnonymous) {
-      ownerDisplay = auth.currentUser.email;
-    } else if (Array.isArray(adminActivePresenceSessions) && adminActivePresenceSessions.length > 0) {
-      const match = adminActivePresenceSessions.find((s) =>
-        (s.uid && room.creatorUid && room.creatorUid !== "local" && s.uid === room.creatorUid && s.email) ||
-        (s.activeRoom === room.code && s.role === "Dungeon Master" && s.email)
-      );
-      if (match && match.email) ownerDisplay = match.email;
-    }
-    const isGuest = (ownerDisplay === "Guest");
+    const ownerDisplay = room.isCreatedByMe
+      ? "You (Host)"
+      : (room.creatorUid ? `UID: ${room.creatorUid.slice(0, 10)}` : "Host");
+    const isGuest = !room.isCreatedByMe;
 
     return `
       <div class="admin-room-item">
@@ -14147,57 +14990,13 @@ async function loadAdminCampaigns() {
 }
 
 async function resolveRoomOwnerEmail(roomCode, roomData) {
-  // 1. Direct field on roomDoc
-  if (roomData && roomData.creatorEmail && typeof roomData.creatorEmail === "string" && roomData.creatorEmail.trim()) {
-    return roomData.creatorEmail.trim();
-  }
-
-  const creatorUid = roomData?.creatorUid || "";
-
-  // 2. Local check: if current user created this room locally
   if (isLocalRoomCreator(roomCode) || activeDMRoomCode === roomCode) {
     if (auth?.currentUser && !auth.currentUser.isAnonymous && auth.currentUser.email) {
       return auth.currentUser.email.trim();
     }
   }
-
-  // 3. Search in cached live presence sessions (adminActivePresenceSessions)
-  if (Array.isArray(adminActivePresenceSessions) && adminActivePresenceSessions.length > 0) {
-    if (creatorUid && creatorUid !== "local" && creatorUid !== "anon") {
-      const match = adminActivePresenceSessions.find((s) => s.uid === creatorUid && s.email);
-      if (match && match.email) return match.email.trim();
-    }
-    const dmMatch = adminActivePresenceSessions.find((s) => s.activeRoom === roomCode && s.role === "Dungeon Master" && s.email);
-    if (dmMatch && dmMatch.email) return dmMatch.email.trim();
-
-    const roomMatch = adminActivePresenceSessions.find((s) => s.activeRoom === roomCode && s.email);
-    if (roomMatch && roomMatch.email) return roomMatch.email.trim();
-  }
-
-  // 4. Query CODEX_PRESENCE members subcollection from Firestore
-  if (db && creatorUid && creatorUid !== "local" && creatorUid !== "anon") {
-    try {
-      const snap = await db.collection("campaigns").doc("CODEX_PRESENCE").collection("members").limit(50).get();
-      if (snap && !snap.empty) {
-        let found = "";
-        snap.forEach((doc) => {
-          if (found) return;
-          const d = doc.data() || {};
-          const emailVal = (d.charClass && d.charClass.includes("@")) ? d.charClass.trim() : "";
-          if (d.ownerUid === creatorUid && emailVal) {
-            found = emailVal;
-          } else if (d.charBackground === `Party: ${roomCode}` && d.charAlignment === "Dungeon Master" && emailVal) {
-            found = emailVal;
-          }
-        });
-        if (found) return found;
-      }
-    } catch (err) {
-      console.warn("CODEX_PRESENCE owner email query err:", err);
-    }
-  }
-
-  return "";
+  const creatorUid = roomData?.creatorUid || "";
+  return creatorUid ? `UID: ${creatorUid.slice(0, 12)}` : "";
 }
 
 async function inspectAdminRoom(roomCode) {
@@ -14264,7 +15063,7 @@ async function inspectAdminRoom(roomCode) {
       <!-- Room Owner Banner -->
       <div style="background: rgba(0,0,0,0.35); padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 0.75rem; border: 1px solid var(--border-subtle); border-left: 3px solid ${isGuest ? 'var(--border-subtle)' : 'var(--accent-gold)'}; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <div>
-          <span style="font-size:0.65rem; color:var(--text-dim); text-transform:uppercase; letter-spacing: 0.05em; font-weight: 600;">Room Owner</span><br>
+          <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase; letter-spacing: 0.05em; font-weight: 600;">Room Owner</span><br>
           <div style="display: flex; align-items: center; gap: 0.45rem; margin-top: 0.15rem;">
             <strong style="color: ${isGuest ? 'var(--text-muted)' : '#60a5fa'}; font-size: 0.9rem; font-family: ${isGuest ? 'inherit' : 'monospace'};">
               ${escapeHtml(ownerDisplay)}
@@ -14272,24 +15071,24 @@ async function inspectAdminRoom(roomCode) {
             ${isGuest ? '<span class="admin-badge-pill" style="color: var(--text-dim); background: rgba(255,255,255,0.06);">Guest (Not Logged In)</span>' : '<span class="admin-badge-pill" style="color: #4ade80; background: rgba(74,222,128,0.12);">Logged In</span>'}
           </div>
         </div>
-        ${roomData?.creatorUid && roomData.creatorUid !== "local" ? `<span style="font-size: 0.68rem; color: var(--text-dim); font-family: monospace;">UID: ${escapeHtml(roomData.creatorUid.substring(0, 16))}...</span>` : ''}
+        ${roomData?.creatorUid && roomData.creatorUid !== "local" ? `<span style="font-size: 0.72rem; color: var(--text-dim); font-family: monospace;">UID: ${escapeHtml(roomData.creatorUid.substring(0, 16))}...</span>` : ''}
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem;">
         <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
-          <span style="font-size:0.65rem; color:var(--text-dim); text-transform:uppercase;">Room Document</span><br>
+          <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Room Document</span><br>
           <strong style="color: ${roomDoc?.exists ? '#4ade80' : '#fbbf24'};">${roomDoc?.exists ? 'Verified Active' : 'Virtual Session'}</strong>
         </div>
         <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
-          <span style="font-size:0.65rem; color:var(--text-dim); text-transform:uppercase;">Registered Members</span><br>
+          <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Registered Members</span><br>
           <strong style="color: #60a5fa;">${members.length} player(s)</strong>
         </div>
         <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
-          <span style="font-size:0.65rem; color:var(--text-dim); text-transform:uppercase;">Loot Handouts</span><br>
+          <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Loot Handouts</span><br>
           <strong style="color: var(--accent-gold);">${handouts.length} item(s)</strong>
         </div>
         <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
-          <span style="font-size:0.65rem; color:var(--text-dim); text-transform:uppercase;">Created Date</span><br>
+          <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Created Date</span><br>
           <span style="font-size:0.75rem;">${escapeHtml(createdDate)}</span>
         </div>
       </div>
@@ -14310,7 +15109,7 @@ async function inspectAdminRoom(roomCode) {
           <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.25); padding: 0.45rem 0.65rem; border-radius: 4px; border: 1px solid var(--border-subtle);">
             <div>
               <strong style="color: var(--text-main);">${escapeHtml(m.name || "Unnamed Adventurer")}</strong>
-              <span style="font-size: 0.7rem; color: var(--text-dim); margin-left: 0.4rem;">${escapeHtml(charCls || "Adventurer")}</span>
+              <span style="font-size: 0.72rem; color: var(--text-dim); margin-left: 0.4rem;">${escapeHtml(charCls || "Adventurer")}</span>
             </div>
             <div style="font-size: 0.74rem; font-family: 'JetBrains Mono', monospace;">
               <span style="color: #4ade80;">HP: ${hpCur}/${hpMax}</span> &bull; <span>AC: ${ac}</span>
@@ -14333,7 +15132,7 @@ async function inspectAdminRoom(roomCode) {
           <div>
             <span style="color: var(--accent-gold); font-weight: 700;">${escapeHtml(msg.senderName || "Unknown")}:</span>
             <span style="color: var(--text-main); margin-left: 0.3rem;">${escapeHtml((msg.text || "").substring(0, 90))}</span>
-            <span style="color: var(--text-dim); font-size: 0.65rem; margin-left: 0.4rem;">${escapeHtml(time)}</span>
+            <span style="color: var(--text-dim); font-size: 0.72rem; margin-left: 0.4rem;">${escapeHtml(time)}</span>
           </div>
         `;
       });
@@ -14403,37 +15202,7 @@ async function deleteAdminRoom(roomCode) {
 
   try {
     if (db) {
-      // 5. Purge subcollections and parent room doc in Firestore
-      const roomRef = db.collection("campaigns").doc(cleanCode);
-
-      const [membersSnap, chatSnap, handoutsSnap] = await Promise.all([
-        roomRef.collection("members").get().catch(() => null),
-        roomRef.collection("chat").get().catch(() => null),
-        roomRef.collection("handouts").get().catch(() => null)
-      ]);
-
-      if (membersSnap && !membersSnap.empty) {
-        const batch1 = db.batch();
-        membersSnap.docs.forEach((d) => batch1.delete(d.ref));
-        await batch1.commit().catch((e) => console.warn("Members purge note:", e));
-      }
-
-      if (chatSnap && !chatSnap.empty) {
-        const batch2 = db.batch();
-        chatSnap.docs.forEach((d) => batch2.delete(d.ref));
-        await batch2.commit().catch((e) => console.warn("Chat purge note:", e));
-      }
-
-      if (handoutsSnap && !handoutsSnap.empty) {
-        const batch3 = db.batch();
-        handoutsSnap.docs.forEach((d) => batch3.delete(d.ref));
-        await batch3.commit().catch((e) => console.warn("Handouts purge note:", e));
-      }
-
-      // 6. Delete the parent room document
-      await roomRef.delete().catch((e) => console.warn("Parent room doc delete note:", e));
-
-      // 7. Sync purged record to cloud registry so it never reappears
+      await cleanupCampaignAndMapData(cleanCode);
       await syncPurgedRoomsToCloud(cleanCode);
     }
 
@@ -14465,9 +15234,7 @@ function initGlobalSiteNoticeListener() {
   if (!db) return;
   if (globalNoticeUnsubscribe) return;
 
-  globalNoticeUnsubscribe = db.collection("campaigns")
-    .doc("CODEX_GLOBAL_SYSTEM")
-    .collection("handouts")
+  globalNoticeUnsubscribe = db.collection("system_announcements")
     .doc("global_notice")
     .onSnapshot((docSnap) => {
       if (!docSnap.exists) {
@@ -14607,11 +15374,10 @@ async function clearActiveTopNoticeBanner() {
   if (!isAdminSession()) return;
   if (!db) return;
   try {
-    await db.collection("campaigns").doc("CODEX_GLOBAL_SYSTEM").collection("handouts").doc("global_notice").set({
+    await db.collection("system_announcements").doc("global_notice").set({
       id: "global_notice",
       title: "Notice Dismissed",
       type: "system",
-      author: "Admin",
       content: JSON.stringify({ cleared: true, expiresAt: 0 }),
       isShared: false,
       updatedAt: Date.now()
@@ -14746,7 +15512,7 @@ async function sendAdminBroadcast(e) {
         updatedAt: Date.now()
       };
 
-      await db.collection("campaigns").doc("CODEX_GLOBAL_SYSTEM").collection("handouts").doc("global_notice").set(handoutPayload);
+      await db.collection("system_announcements").doc("global_notice").set(handoutPayload);
 
       if (textInput) textInput.value = "";
       if (endInput) endInput.value = "";
@@ -14985,8 +15751,7 @@ async function benchmarkFirestoreLatency() {
 function exportMasterJsonDump() {
   const dump = {
     archiveDate: new Date().toISOString(),
-    primaryAdmin: PRIMARY_ADMIN_EMAIL,
-    additionalAdmins: additionalAdminEmails,
+    adminVerifiedViaClaim: isMasterAdminClaim,
     currentUser: auth?.currentUser ? {
       email: auth.currentUser.email,
       uid: auth.currentUser.uid,
@@ -15018,64 +15783,13 @@ function exportMasterJsonDump() {
 function renderAdminEmailsList() {
   const listEl = document.getElementById("adminEmailsList");
   if (!listEl) return;
-
-  let html = `
+  const email = auth?.currentUser?.email || "Server-Verified Admin";
+  listEl.innerHTML = `
     <span class="admin-email-pill primary">
-      <span>${escapeHtml(PRIMARY_ADMIN_EMAIL)}</span>
-      <span style="font-size:0.65rem; opacity:0.8;">(Owner)</span>
+      <span>${escapeHtml(email)}</span>
+      <span style="font-size:0.74rem; opacity:0.85;">(Custom Claim Verified)</span>
     </span>
   `;
-
-  additionalAdminEmails.forEach((email) => {
-    html += `
-      <span class="admin-email-pill secondary">
-        <span>${escapeHtml(email)}</span>
-        <button type="button" class="admin-remove-email-btn" data-email="${escapeHtml(email)}" title="Remove administrator access">&times;</button>
-      </span>
-    `;
-  });
-
-  listEl.innerHTML = html;
-}
-
-function addAdditionalAdminEmail(rawEmail) {
-  if (!rawEmail) return;
-  const email = rawEmail.trim().toLowerCase();
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email)) {
-    showStatus("Please enter a valid email address.", 3500);
-    return;
-  }
-  if (email === PRIMARY_ADMIN_EMAIL.toLowerCase()) {
-    showStatus("This email is already the permanent Master Owner.", 3500);
-    return;
-  }
-  if (additionalAdminEmails.map((e) => e.toLowerCase()).includes(email)) {
-    showStatus("This email is already in the trusted administrator list.", 3500);
-    return;
-  }
-
-  additionalAdminEmails.push(email);
-  try {
-    localStorage.setItem("codex_admin_emails", JSON.stringify(additionalAdminEmails));
-  } catch (err) {}
-
-  renderAdminEmailsList();
-  showStatus(`Added ${email} to admin list.`);
-  updateAuthUI(auth?.currentUser);
-}
-
-function removeAdditionalAdminEmail(email) {
-  if (!email) return;
-  const target = email.trim().toLowerCase();
-  additionalAdminEmails = additionalAdminEmails.filter((e) => e.toLowerCase() !== target);
-  try {
-    localStorage.setItem("codex_admin_emails", JSON.stringify(additionalAdminEmails));
-  } catch (err) {}
-
-  renderAdminEmailsList();
-  showStatus(`Removed ${target} from admin list.`);
-  updateAuthUI(auth?.currentUser);
 }
 
 function initAdminPanel() {
@@ -15301,6 +16015,7 @@ function resetVttCameraToFit() {
   resetMapCameraToFit();
 }
 
+const MAP_CLIENT_SESSION_ID = "vtt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
 let mapCurrentTool = "select"; // 'select' | 'pan' | 'fog' | 'draw' | 'measure' | 'ping' | 'note'
 let mapShowGrid = true;
 let mapSnapToGrid = true;
@@ -15309,6 +16024,7 @@ let mapSelectedTokenId = null;
 let mapSelectedNoteId = null;
 let mapDraggingToken = null;
 let mapDragOffset = { x: 0, y: 0 };
+let mapDragStartPos = { x: 0, y: 0 };
 let mapDragRiders = []; // Mounted riders that travel with the mount
 
 let mapIsRotating = false;
@@ -15333,6 +16049,13 @@ let mapFogMode = "reveal"; // 'reveal' | 'hide'
 let mapActiveFogDraft = null;
 let mapPolyPoints = [];
 let mapFogOffscreen = null;
+let mapFogRenderKey = "";
+let mapBgOffscreen = null;
+let mapBgRenderKey = "";
+
+// VTT Undo / Redo Stack (up to 30 states)
+let mapUndoStack = [];
+let mapRedoStack = [];
 
 // Measurement State
 let mapMeasureRule = "chebyshev"; // 'chebyshev' | 'alternating' | 'euclidean' | 'manhattan'
@@ -15342,16 +16065,103 @@ let mapActiveMeasure = null; // { x1, y1, x2, y2 }
 let mapPings = []; // [{ x, y, color, startTime }]
 let mapAnimFrameId = null;
 let mapImageCache = {};
+const mapFailedImageUrls = new Set();
 const MAX_MAP_IMAGE_CACHE = 40;
 let mapAutosaveTimer = null;
 let mapFirestoreUnsubscribe = null;
+let mapSecretsUnsubscribe = null;
+
+function isMapRoomDM() {
+  if (!activeMapState && !activeMapRoomId) return true;
+  if (activeDMRoomCode) {
+    if (!connectedCampaignRoom || activeDMRoomCode === connectedCampaignRoom) return true;
+  }
+  const myUid = auth?.currentUser?.uid || MAP_CLIENT_SESSION_ID;
+  if (activeMapState?.creatorUid && activeMapState.creatorUid === myUid) return true;
+  if (activeMapRoomId && typeof isLocalRoomCreator === "function" && isLocalRoomCreator(activeMapRoomId)) return true;
+  return !activeMapState?.creatorUid;
+}
+
+function pushMapUndoSnapshot() {
+  if (!activeMapState) return;
+  try {
+    const snap = JSON.stringify({
+      tokens: activeMapState.tokens || [],
+      drawings: activeMapState.drawings || [],
+      fogShapes: activeMapState.fogShapes || [],
+      notes: activeMapState.notes || []
+    });
+    if (mapUndoStack.length > 0 && mapUndoStack[mapUndoStack.length - 1] === snap) return;
+    mapUndoStack.push(snap);
+    if (mapUndoStack.length > 30) mapUndoStack.shift();
+    mapRedoStack = [];
+  } catch (e) {}
+}
+
+function applyMapSnapshotJson(snapStr) {
+  if (!activeMapState || !snapStr) return;
+  try {
+    const parsed = JSON.parse(snapStr);
+    activeMapState.tokens = parsed.tokens || [];
+    activeMapState.drawings = parsed.drawings || [];
+    activeMapState.fogShapes = parsed.fogShapes || [];
+    activeMapState.notes = parsed.notes || [];
+    mapFogRenderKey = "";
+    deselectAllMapObjects();
+    updateMapActiveTokensList();
+    renderMapInitiativeList();
+    triggerMapAutosave();
+    requestMapRender();
+  } catch (e) {}
+}
+
+function undoMapAction() {
+  if (!activeMapState || mapUndoStack.length === 0) {
+    showStatus("Nothing to undo on Battlemap.", 2000);
+    return;
+  }
+  try {
+    const currentSnap = JSON.stringify({
+      tokens: activeMapState.tokens || [],
+      drawings: activeMapState.drawings || [],
+      fogShapes: activeMapState.fogShapes || [],
+      notes: activeMapState.notes || []
+    });
+    mapRedoStack.push(currentSnap);
+  } catch (e) {}
+  const prev = mapUndoStack.pop();
+  applyMapSnapshotJson(prev);
+  showStatus("Undid last map change.", 1800);
+}
+
+function redoMapAction() {
+  if (!activeMapState || mapRedoStack.length === 0) {
+    showStatus("Nothing to redo on Battlemap.", 2000);
+    return;
+  }
+  try {
+    const currentSnap = JSON.stringify({
+      tokens: activeMapState.tokens || [],
+      drawings: activeMapState.drawings || [],
+      fogShapes: activeMapState.fogShapes || [],
+      notes: activeMapState.notes || []
+    });
+    mapUndoStack.push(currentSnap);
+  } catch (e) {}
+  const next = mapRedoStack.pop();
+  applyMapSnapshotJson(next);
+  showStatus("Redid map change.", 1800);
+}
 
 function clearMapImageCache() {
   mapImageCache = {};
+  mapFailedImageUrls.clear();
+  mapBgRenderKey = "";
+  mapFogRenderKey = "";
 }
 
 function getOrLoadMapImage(src) {
-  if (!src) return null;
+  if (!src || mapFailedImageUrls.has(src)) return null;
   const cached = mapImageCache[src];
   if (cached) {
     return cached.complete && cached.naturalWidth > 0 ? cached : null;
@@ -15363,8 +16173,13 @@ function getOrLoadMapImage(src) {
   }
 
   const img = new Image();
-  img.onload = () => resizeAndRenderOwlbearCanvas();
+  if (!/^data:/i.test(src)) img.crossOrigin = "anonymous";
+  img.onload = () => {
+    mapBgRenderKey = "";
+    requestMapRender();
+  };
   img.onerror = () => {
+    mapFailedImageUrls.add(src);
     if (mapImageCache[src] === img) delete mapImageCache[src];
   };
   img.src = src;
@@ -15510,7 +16325,7 @@ function generateMapThumbnail() {
 function triggerMapAutosave(immediate = false) {
   if (!activeMapRoomId || !activeMapState) return;
 
-  const performSave = () => {
+  const performSave = async () => {
     activeMapState.updatedAt = Date.now();
     saveMapRoomState(activeMapRoomId, activeMapState);
 
@@ -15545,16 +16360,41 @@ function triggerMapAutosave(immediate = false) {
       ind.style.opacity = "1";
     }
 
-    // Cloud sync to Firestore if db is active
+    // Cloud sync to Firestore if db is active (separate DM-only hidden tokens/notes into secrets/dm)
     if (db && typeof db.collection === "function") {
       try {
-        db.collection("codex_maps").doc(activeMapRoomId).set({
+        await ensureAuthenticated();
+        const isDM = isMapRoomDM();
+        const uid = auth?.currentUser?.uid || MAP_CLIENT_SESSION_ID;
+        const allTokens = Array.isArray(activeMapState.tokens) ? activeMapState.tokens : [];
+        const publicTokens = allTokens.filter((t) => !t?.isHidden);
+        const hiddenTokens = allTokens.filter((t) => Boolean(t?.isHidden));
+        const dmNotes = Array.isArray(activeMapState.notes) ? activeMapState.notes : [];
+
+        const publicState = {
           ...activeMapState,
-          creatorUid: activeMapState.creatorUid || (currentUser ? currentUser.uid : "local"),
+          tokens: publicTokens,
+          creatorUid: activeMapState.creatorUid || uid,
           campaignRoom: activeDMRoomCode || connectedCampaignRoom || "",
-          lastSavedBy: currentUser ? currentUser.uid : "local",
+          lastSavedBy: MAP_CLIENT_SESSION_ID,
           cloudUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true }).catch(() => {});
+        };
+        delete publicState.notes;
+        delete publicState.dmNotes;
+        delete publicState.hiddenTokens;
+        delete publicState.fogPreviewDm;
+
+        const mapRef = db.collection("codex_maps").doc(activeMapRoomId);
+        mapRef.set(publicState, { merge: true }).catch(() => {});
+
+        if (isDM) {
+          mapRef.collection("secrets").doc("dm").set({
+            hiddenTokens,
+            dmNotes,
+            fogPreviewDm: Boolean(activeMapState.fogPreviewDm),
+            updatedAt: activeMapState.updatedAt
+          }).catch(() => {});
+        }
       } catch (err) {}
     }
   };
@@ -15589,12 +16429,30 @@ function formatMapRelativeTime(ts) {
 function showMapLobbyView() {
   const lobby = document.getElementById("mapLobbyView");
   const tabletop = document.getElementById("mapTabletopView");
-  if (lobby) lobby.style.display = "flex";
-  if (tabletop) tabletop.style.display = "none";
+  setElVisible(lobby, true, "flex");
+  setElVisible(tabletop, false);
+
+  if (mapAnimFrameId) {
+    cancelAnimationFrame(mapAnimFrameId);
+    mapAnimFrameId = null;
+  }
+  if (mapAutosaveTimer) {
+    clearTimeout(mapAutosaveTimer);
+    mapAutosaveTimer = null;
+  }
+  if (mapFirestoreUnsubscribe) {
+    mapFirestoreUnsubscribe();
+    mapFirestoreUnsubscribe = null;
+  }
+  if (mapSecretsUnsubscribe) {
+    mapSecretsUnsubscribe();
+    mapSecretsUnsubscribe = null;
+  }
+  document.body.classList.remove("owlbear-theater-active");
 
   // Hide action drawers
-  document.getElementById("mapCreateActionDrawer")?.style.setProperty("display", "none");
-  document.getElementById("mapJoinActionDrawer")?.style.setProperty("display", "none");
+  setElVisible(document.getElementById("mapCreateActionDrawer"), false);
+  setElVisible(document.getElementById("mapJoinActionDrawer"), false);
 
   // Close all popovers and drawers
   closeAllMapPopovers();
@@ -15602,6 +16460,9 @@ function showMapLobbyView() {
   clearMapImageCache();
 
   activeMapRoomId = null;
+  vttCameraInitialized = false;
+  mapUndoStack = [];
+  mapRedoStack = [];
   renderSavedMapsGrid();
 }
 
@@ -15612,12 +16473,12 @@ function renderSavedMapsGrid() {
 
   const registry = getSavedMapsRegistry();
   if (!registry || registry.length === 0) {
-    section.style.display = "none";
+    setElVisible(section, false);
     grid.innerHTML = "";
     return;
   }
 
-  section.style.display = "block";
+  setElVisible(section, true, "block");
   grid.innerHTML = "";
 
   registry.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
@@ -15633,7 +16494,7 @@ function renderSavedMapsGrid() {
       : `<div class="map-card-fallback-thumb"><span>${sceneMeta.title}</span></div>`;
 
     card.innerHTML = `
-      <div class="map-saved-card-thumb">
+      <div class="map-saved-thumb-wrap map-saved-card-thumb">
         ${thumbHtml}
         <span class="map-card-scene-pill">${sceneMeta.title}</span>
         <button type="button" class="map-card-del-btn" title="Delete Map" data-del-id="${mapItem.id}">&times;</button>
@@ -15684,8 +16545,8 @@ function initMapLobbyListeners() {
   if (openCreateBtn && createDrawer) {
     openCreateBtn.addEventListener("click", () => {
       const isClosed = !isElVisible(createDrawer);
-      createDrawer.style.display = isClosed ? "block" : "none";
-      if (joinDrawer) joinDrawer.style.display = "none";
+      setElVisible(createDrawer, isClosed, "block");
+      setElVisible(joinDrawer, false);
       if (isClosed) {
         document.getElementById("mapCreateNameInput")?.focus();
       }
@@ -15695,8 +16556,8 @@ function initMapLobbyListeners() {
   if (openJoinBtn && joinDrawer) {
     openJoinBtn.addEventListener("click", () => {
       const isClosed = !isElVisible(joinDrawer);
-      joinDrawer.style.display = isClosed ? "block" : "none";
-      if (createDrawer) createDrawer.style.display = "none";
+      setElVisible(joinDrawer, isClosed, "block");
+      setElVisible(createDrawer, false);
       if (isClosed) {
         document.getElementById("mapJoinCodeInput")?.focus();
       }
@@ -15704,11 +16565,11 @@ function initMapLobbyListeners() {
   }
 
   document.getElementById("mapCloseCreateDrawerBtn")?.addEventListener("click", () => {
-    if (createDrawer) createDrawer.style.display = "none";
+    setElVisible(createDrawer, false);
   });
 
   document.getElementById("mapCloseJoinDrawerBtn")?.addEventListener("click", () => {
-    if (joinDrawer) joinDrawer.style.display = "none";
+    setElVisible(joinDrawer, false);
   });
 
   // Launch New Map confirmation
@@ -15799,8 +16660,8 @@ function openMapRoom(roomId) {
   // Switch views
   const lobby = document.getElementById("mapLobbyView");
   const tabletop = document.getElementById("mapTabletopView");
-  if (lobby) lobby.style.display = "none";
-  if (tabletop) tabletop.style.display = "block";
+  setElVisible(lobby, false);
+  setElVisible(tabletop, true, "block");
 
   // Load state or create default
   let state = getMapRoomState(cleanId);
@@ -15829,14 +16690,15 @@ function openMapRoom(roomId) {
 
   // Reset camera to fit
   mapCameraInitialized = false;
+  vttCameraInitialized = false;
+  mapUndoStack = [];
+  mapRedoStack = [];
+  mapFogRenderKey = "";
+  mapBgRenderKey = "";
   requestAnimationFrame(() => {
     resetMapCameraToFit();
     resizeAndRenderOwlbearCanvas();
   });
-
-  if (!mapAnimFrameId) {
-    runMapAnimLoop();
-  }
 
   startMapFirestoreSync(cleanId);
 }
@@ -15868,6 +16730,12 @@ function syncMapUiControlsFromState() {
   const sizeSummary = document.getElementById("vttGridSizeSummary");
   if (sizeSummary) sizeSummary.textContent = `${activeMapState.gridCols || 26} × ${activeMapState.gridRows || 18}`;
 
+  const isDM = isMapRoomDM();
+  document.querySelectorAll('#vttLeftDock [data-vtt-tool="fog"], #vttFogPreviewToggleBtn, #vttSubFogGroup').forEach((el) => {
+    el.hidden = !isDM;
+    if (!isDM) el.classList.add("is-hidden");
+  });
+
   updateMapActiveTokensList();
   renderMapInitiativeList();
   updateMapZoomReadout();
@@ -15879,26 +16747,75 @@ function startMapFirestoreSync(roomId) {
     mapFirestoreUnsubscribe();
     mapFirestoreUnsubscribe = null;
   }
+  if (mapSecretsUnsubscribe) {
+    mapSecretsUnsubscribe();
+    mapSecretsUnsubscribe = null;
+  }
 
   try {
-    mapFirestoreUnsubscribe = db.collection("codex_maps").doc(roomId).onSnapshot(doc => {
+    const mapRef = db.collection("codex_maps").doc(roomId);
+    mapFirestoreUnsubscribe = mapRef.onSnapshot(doc => {
       if (!doc.exists) return;
       const remote = doc.data();
       if (!remote || !activeMapState) return;
 
-      // Only apply if remote is newer and not saved by local user
-      if (remote.lastSavedBy && remote.lastSavedBy === (currentUser ? currentUser.uid : "local")) {
+      if (Array.isArray(remote.livePings) && remote.livePings.length > 0 && remote.lastSavedBy !== MAP_CLIENT_SESSION_ID) {
+        const now = Date.now();
+        remote.livePings.forEach((rp) => {
+          if (now - (rp.startTime || 0) < 2500 && !mapPings.some((lp) => lp.id && rp.id && lp.id === rp.id)) {
+            mapPings.push(rp);
+          }
+        });
+        requestMapRender();
+      }
+
+      // Skip applying our own local snapshot echoes
+      if (remote.lastSavedBy && remote.lastSavedBy === MAP_CLIENT_SESSION_ID) {
         return;
       }
-      if (remote.updatedAt && remote.updatedAt > (activeMapState.updatedAt || 0)) {
-        activeMapState = { ...activeMapState, ...remote };
+
+      if (remote.updatedAt && remote.updatedAt >= (activeMapState.updatedAt || 0)) {
+        const existingHidden = isMapRoomDM()
+          ? (activeMapState.tokens || []).filter((t) => t?.isHidden)
+          : [];
+        const existingNotes = isMapRoomDM() ? (activeMapState.notes || []) : [];
+        const existingFogPreview = activeMapState.fogPreviewDm;
+        const mergedTokens = [
+          ...(Array.isArray(remote.tokens) ? remote.tokens.filter((t) => !t?.isHidden) : []),
+          ...existingHidden
+        ];
+        activeMapState = {
+          ...activeMapState,
+          ...remote,
+          tokens: mergedTokens,
+          notes: existingNotes,
+          fogPreviewDm: isMapRoomDM() ? existingFogPreview : false
+        };
+        mapFogRenderKey = "";
         saveMapRoomState(roomId, activeMapState);
         syncMapUiControlsFromState();
-        resizeAndRenderOwlbearCanvas();
+        requestMapRender();
       }
     }, err => {
       // ignore live sync error if unauthenticated
     });
+
+    if (isMapRoomDM()) {
+      mapSecretsUnsubscribe = mapRef.collection("secrets").doc("dm").onSnapshot((secDoc) => {
+        if (!secDoc.exists || !activeMapState || !isMapRoomDM()) return;
+        const sec = secDoc.data() || {};
+        if (sec.updatedAt && sec.updatedAt > (activeMapState.secretsUpdatedAt || 0)) {
+          activeMapState.secretsUpdatedAt = sec.updatedAt;
+          const visibleTokens = (activeMapState.tokens || []).filter((t) => !t?.isHidden);
+          const hidden = Array.isArray(sec.hiddenTokens) ? sec.hiddenTokens : [];
+          activeMapState.tokens = [...visibleTokens, ...hidden];
+          if (Array.isArray(sec.dmNotes)) activeMapState.notes = sec.dmNotes;
+          if (typeof sec.fogPreviewDm === "boolean") activeMapState.fogPreviewDm = sec.fogPreviewDm;
+          updateMapActiveTokensList();
+          requestMapRender();
+        }
+      }, () => {});
+    }
   } catch (err) {}
 }
 
@@ -15936,6 +16853,7 @@ function resetMapCameraToFit() {
   mapCamera.x = (rect.width - world.width * mapCamera.zoom) / 2;
   mapCamera.y = (rect.height - world.height * mapCamera.zoom) / 2;
   mapCameraInitialized = true;
+  vttCameraInitialized = true;
   updateMapZoomReadout();
 }
 
@@ -16022,17 +16940,21 @@ function renderOwlbearCanvas() {
   // 4. Tokens
   drawMapTokens(ctx, activeMapState);
 
-  // 5. Sticky Notes
-  drawMapNotes(ctx, activeMapState);
+  // 5. Sticky Notes (DM private layer only)
+  if (isMapRoomDM()) {
+    drawMapNotes(ctx, activeMapState);
+  }
 
   // 6. Fog of War
   if (activeMapState.fogEnabled) {
     drawMapFog(ctx, activeMapState, world.width, world.height);
   }
 
-  // 7. Measurement Ruler
+  // 7. Measurement Ruler (local or shared liveRuler from party)
   if (mapActiveMeasure) {
     drawMapMeasureRuler(ctx, activeMapState, mapActiveMeasure);
+  } else if (activeMapState.liveRuler && activeMapState.liveRuler.p1 && activeMapState.liveRuler.p2 && Date.now() - (activeMapState.liveRuler.updatedAt || 0) < 10000) {
+    drawMapMeasureRuler(ctx, activeMapState, activeMapState.liveRuler);
   }
 
   // 8. Laser Pointer Pings
@@ -16047,14 +16969,39 @@ function renderOwlbearCanvas() {
    -------------------------------------------------------------------------- */
 
 function drawMapSceneBackground(ctx, state, width, height) {
-  // If custom map image is provided
-  if (state.customMapUrl) {
-    const cachedImg = getOrLoadMapImage(state.customMapUrl);
+  const customUrl = state.customMapUrl || "";
+  const bgKey = `${state.scene || "forest_ambush"}|${width}x${height}|${customUrl ? "custom" : "proc"}`;
+  if (customUrl) {
+    const cachedImg = getOrLoadMapImage(customUrl);
     if (cachedImg) {
       ctx.drawImage(cachedImg, 0, 0, width, height);
       return;
     }
   }
+  const scale = Math.min(1, 2048 / Math.max(width, height, 1));
+  const offW = Math.max(1, Math.round(width * scale));
+  const offH = Math.max(1, Math.round(height * scale));
+  if (!mapBgOffscreen) mapBgOffscreen = document.createElement("canvas");
+  if (mapBgOffscreen.width !== offW || mapBgOffscreen.height !== offH || mapBgRenderKey !== bgKey) {
+    mapBgOffscreen.width = offW;
+    mapBgOffscreen.height = offH;
+    const bCtx = mapBgOffscreen.getContext("2d");
+    if (bCtx) {
+      bCtx.save();
+      bCtx.scale(scale, scale);
+      drawProceduralBattlemap(bCtx, state, width, height);
+      bCtx.restore();
+      mapBgRenderKey = bgKey;
+    }
+  }
+  if (mapBgOffscreen && mapBgRenderKey === bgKey) {
+    ctx.drawImage(mapBgOffscreen, 0, 0, width, height);
+  } else {
+    drawProceduralBattlemap(ctx, state, width, height);
+  }
+}
+
+function drawProceduralBattlemap(ctx, state, width, height) {
 
   const scene = state.scene || "forest_ambush";
 
@@ -16527,13 +17474,16 @@ function drawMapTokens(ctx, state) {
   const tokens = state.tokens || [];
   if (tokens.length === 0) return;
 
-  // Layer order: prop -> mount -> character -> attachment
+  // Layer order: prop (0) -> mount (1) -> character (2) -> attachment (3)
+  const isDM = isMapRoomDM();
   const layerOrder = { prop: 0, mount: 1, character: 2, attachment: 3 };
-  const sorted = [...tokens].sort((a, b) => {
-    const la = layerOrder[a.layer || "character"] || 2;
-    const lb = layerOrder[b.layer || "character"] || 2;
-    return la - lb;
-  });
+  const sorted = [...tokens]
+    .filter((tok) => !tok.isHidden || isDM)
+    .sort((a, b) => {
+      const la = layerOrder[a.layer || "character"] ?? 2;
+      const lb = layerOrder[b.layer || "character"] ?? 2;
+      return la - lb;
+    });
 
   const g = mapCamera.gridSize;
 
@@ -16883,64 +17833,77 @@ function drawMapNotes(ctx, state) {
 function drawMapFog(ctx, state, mapW, mapH) {
   if (!state.fogEnabled) return;
 
+  const scale = Math.min(1, 2048 / Math.max(mapW, mapH, 1));
+  const offW = Math.max(1, Math.round(mapW * scale));
+  const offH = Math.max(1, Math.round(mapH * scale));
   if (!mapFogOffscreen) {
     mapFogOffscreen = document.createElement("canvas");
   }
-  if (mapFogOffscreen.width !== mapW || mapFogOffscreen.height !== mapH) {
-    mapFogOffscreen.width = mapW;
-    mapFogOffscreen.height = mapH;
-  }
-  const fCtx = mapFogOffscreen.getContext("2d");
-  if (!fCtx) return;
-
-  fCtx.clearRect(0, 0, mapW, mapH);
-
-  // Fog opacity: DM see-through preview vs solid black
-  const fogAlpha = state.fogPreviewDm ? 0.48 : 0.98;
-  fCtx.fillStyle = `rgba(10, 14, 23, ${fogAlpha})`;
-  fCtx.fillRect(0, 0, mapW, mapH);
-
   const shapes = state.fogShapes || [];
-  shapes.forEach(shape => {
+  const nextFogKey = `${offW}x${offH}|${shapes.length}|${JSON.stringify(shapes.slice(-4))}`;
+
+  if (mapFogOffscreen.width !== offW || mapFogOffscreen.height !== offH || mapFogRenderKey !== nextFogKey) {
+    mapFogOffscreen.width = offW;
+    mapFogOffscreen.height = offH;
+    const fCtx = mapFogOffscreen.getContext("2d");
+    if (!fCtx) return;
+
     fCtx.save();
-    if (shape.mode === "reveal") {
-      fCtx.globalCompositeOperation = "destination-out";
-      fCtx.fillStyle = "rgba(0,0,0,1)";
-      fCtx.strokeStyle = "rgba(0,0,0,1)";
-    } else {
-      fCtx.globalCompositeOperation = "source-over";
-      fCtx.fillStyle = `rgba(10, 14, 23, ${fogAlpha})`;
-      fCtx.strokeStyle = `rgba(10, 14, 23, ${fogAlpha})`;
-    }
+    fCtx.clearRect(0, 0, offW, offH);
+    fCtx.scale(scale, scale);
 
-    if (shape.type === "rect") {
-      fCtx.fillRect(shape.x, shape.y, shape.w, shape.h);
-    } else if (shape.type === "poly" && Array.isArray(shape.points) && shape.points.length > 2) {
-      fCtx.beginPath();
-      fCtx.moveTo(shape.points[0].x, shape.points[0].y);
-      for (let i = 1; i < shape.points.length; i++) {
-        fCtx.lineTo(shape.points[i].x, shape.points[i].y);
+    // Paint solid opaque black fog onto offscreen buffer first (no stacked alpha darkening)
+    fCtx.fillStyle = "#000000";
+    fCtx.fillRect(0, 0, mapW, mapH);
+
+    shapes.forEach(shape => {
+      fCtx.save();
+      if (shape.mode === "reveal") {
+        fCtx.globalCompositeOperation = "destination-out";
+        fCtx.fillStyle = "#000000";
+        fCtx.strokeStyle = "#000000";
+      } else {
+        fCtx.globalCompositeOperation = "source-over";
+        fCtx.fillStyle = "#000000";
+        fCtx.strokeStyle = "#000000";
       }
-      fCtx.closePath();
-      fCtx.fill();
-    } else if (shape.type === "brush" && Array.isArray(shape.points)) {
-      fCtx.lineCap = "round";
-      fCtx.lineJoin = "round";
-      fCtx.lineWidth = (shape.radius || 24) * 2;
-      fCtx.beginPath();
-      shape.points.forEach((pt, i) => {
-        if (i === 0) fCtx.moveTo(pt.x, pt.y);
-        else fCtx.lineTo(pt.x, pt.y);
-      });
-      fCtx.stroke();
-    }
-    fCtx.restore();
-  });
 
-  ctx.drawImage(mapFogOffscreen, 0, 0);
+      if (shape.type === "rect") {
+        fCtx.fillRect(shape.x, shape.y, shape.w, shape.h);
+      } else if (shape.type === "poly" && Array.isArray(shape.points) && shape.points.length > 2) {
+        fCtx.beginPath();
+        fCtx.moveTo(shape.points[0].x, shape.points[0].y);
+        for (let i = 1; i < shape.points.length; i++) {
+          fCtx.lineTo(shape.points[i].x, shape.points[i].y);
+        }
+        fCtx.closePath();
+        fCtx.fill();
+      } else if (shape.type === "brush" && Array.isArray(shape.points)) {
+        fCtx.lineCap = "round";
+        fCtx.lineJoin = "round";
+        fCtx.lineWidth = (shape.radius || 24) * 2;
+        fCtx.beginPath();
+        shape.points.forEach((pt, i) => {
+          if (i === 0) fCtx.moveTo(pt.x, pt.y);
+          else fCtx.lineTo(pt.x, pt.y);
+        });
+        fCtx.stroke();
+      }
+      fCtx.restore();
+    });
+    fCtx.restore();
+    mapFogRenderKey = nextFogKey;
+  }
+
+  // Composite opaque fog buffer ONCE onto main canvas at DM preview or player solid opacity
+  const fogAlpha = (isMapRoomDM() && state.fogPreviewDm) ? 0.48 : 1.0;
+  ctx.save();
+  ctx.globalAlpha = fogAlpha;
+  ctx.drawImage(mapFogOffscreen, 0, 0, mapW, mapH);
+  ctx.restore();
 
   // Live Fog Draft Outline
-  if (mapActiveFogDraft) {
+  if (mapActiveFogDraft && isMapRoomDM()) {
     ctx.save();
     ctx.strokeStyle = mapActiveFogDraft.mode === "reveal" ? "#22c55e" : "#ef4444";
     ctx.lineWidth = 2;
@@ -16971,10 +17934,12 @@ function calculateMapDistance(p1, p2, rule, scale) {
   const s = Number(scale) || 5;
 
   if (rule === "alternating") {
-    const diag = Math.min(dx, dy);
-    const straight = Math.max(dx, dy) - diag;
+    const idx = Math.round(dx);
+    const idy = Math.round(dy);
+    const diag = Math.min(idx, idy);
+    const straight = Math.max(idx, idy) - diag;
     const diagDist = Math.floor(diag / 2) * 15 + (diag % 2) * 5;
-    return Math.round((diagDist + straight * 5) * (s / 5) * 10) / 10;
+    return Math.round((diagDist + straight * 5) * (s / 5));
   } else if (rule === "euclidean") {
     return Math.round(Math.hypot(dx, dy) * s * 10) / 10;
   } else if (rule === "manhattan") {
@@ -17072,9 +18037,20 @@ function drawMapPings(ctx) {
   });
 }
 
+function requestMapRender() {
+  if (mapAnimFrameId) return;
+  mapAnimFrameId = requestAnimationFrame(() => {
+    mapAnimFrameId = null;
+    resizeAndRenderOwlbearCanvas();
+    const hasSharedRuler = Boolean(activeMapState?.liveRuler && activeMapState.liveRuler.p1 && Date.now() - (activeMapState.liveRuler.updatedAt || 0) < 10000);
+    if (mapPings.length > 0 || mapIsPanning || mapDraggingToken || mapIsRotating || mapActiveDrawStroke || mapActiveMeasure || mapActiveFogDraft || hasSharedRuler) {
+      requestMapRender();
+    }
+  });
+}
+
 function runMapAnimLoop() {
-  renderOwlbearCanvas();
-  mapAnimFrameId = requestAnimationFrame(runMapAnimLoop);
+  requestMapRender();
 }
 
 /* --------------------------------------------------------------------------
@@ -17137,8 +18113,11 @@ function initMapCanvasInteractionListeners() {
           const kx = b.cx + Math.sin(rot) * knobDist;
           const ky = b.cy - Math.cos(rot) * knobDist;
           if (Math.hypot(ptr.worldX - kx, ptr.worldY - ky) <= 12) {
-            mapIsRotating = true;
-            mapRotateCenter = { x: b.cx, y: b.cy };
+            if (!selTok.isLocked) {
+              pushMapUndoSnapshot();
+              mapIsRotating = true;
+              mapRotateCenter = { x: b.cx, y: b.cy };
+            }
             return;
           }
         }
@@ -17153,6 +18132,7 @@ function initMapCanvasInteractionListeners() {
         if (hitToken) {
           selectMapToken(hitToken.id, ptr);
           if (!hitToken.isLocked) {
+            pushMapUndoSnapshot();
             mapDraggingToken = hitToken;
             const g = mapCamera.gridSize;
             mapDragOffset = { x: (hitToken.x * g) - ptr.worldX, y: (hitToken.y * g) - ptr.worldY };
@@ -17195,6 +18175,9 @@ function initMapCanvasInteractionListeners() {
       mapPanStart = { x: ptr.screenX - mapCamera.x, y: ptr.screenY - mapCamera.y };
 
     } else if (mapCurrentTool === "draw") {
+      const snapCoord = (v) => (mapSnapToGrid && !e.altKey) ? Math.round(v / (mapCamera.gridSize / 2)) * (mapCamera.gridSize / 2) : v;
+      const sx = snapCoord(ptr.worldX);
+      const sy = snapCoord(ptr.worldY);
       if (mapDrawShape === "erase") {
         eraseDrawingsNear(ptr.worldX, ptr.worldY);
       } else if (mapDrawShape === "brush") {
@@ -17207,18 +18190,18 @@ function initMapCanvasInteractionListeners() {
       } else if (mapDrawShape === "line") {
         mapActiveDrawStroke = {
           type: "line",
-          p1: { x: ptr.worldX, y: ptr.worldY },
-          p2: { x: ptr.worldX, y: ptr.worldY },
+          p1: { x: sx, y: sy },
+          p2: { x: sx, y: sy },
           color: mapDrawColor,
           width: mapDrawWidth
         };
       } else if (mapDrawShape === "rect") {
         mapActiveDrawStroke = {
           type: "rect",
-          startX: ptr.worldX,
-          startY: ptr.worldY,
-          x: ptr.worldX,
-          y: ptr.worldY,
+          startX: sx,
+          startY: sy,
+          x: sx,
+          y: sy,
           w: 0,
           h: 0,
           color: mapDrawColor,
@@ -17228,8 +18211,8 @@ function initMapCanvasInteractionListeners() {
       } else if (mapDrawShape === "circle") {
         mapActiveDrawStroke = {
           type: "circle",
-          cx: ptr.worldX,
-          cy: ptr.worldY,
+          cx: sx,
+          cy: sy,
           r: 0,
           color: mapDrawColor,
           width: mapDrawWidth,
@@ -17238,8 +18221,8 @@ function initMapCanvasInteractionListeners() {
       } else if (mapDrawShape === "cone") {
         mapActiveDrawStroke = {
           type: "cone",
-          p1: { x: ptr.worldX, y: ptr.worldY },
-          p2: { x: ptr.worldX, y: ptr.worldY },
+          p1: { x: sx, y: sy },
+          p2: { x: sx, y: sy },
           color: mapDrawColor,
           width: mapDrawWidth,
           fill: mapDrawFill
@@ -17247,9 +18230,10 @@ function initMapCanvasInteractionListeners() {
       }
 
     } else if (mapCurrentTool === "measure") {
+      const snapCoord = (v) => (mapSnapToGrid && !e.altKey) ? Math.round(v / mapCamera.gridSize) * mapCamera.gridSize : v;
       mapActiveMeasure = {
-        p1: { x: ptr.worldX, y: ptr.worldY },
-        p2: { x: ptr.worldX, y: ptr.worldY }
+        p1: { x: snapCoord(ptr.worldX), y: snapCoord(ptr.worldY) },
+        p2: { x: snapCoord(ptr.worldX), y: snapCoord(ptr.worldY) }
       };
 
     } else if (mapCurrentTool === "fog") {
@@ -17343,26 +18327,30 @@ function initMapCanvasInteractionListeners() {
 
     if (mapCurrentTool === "draw" && mapActiveDrawStroke) {
       const d = mapActiveDrawStroke;
+      const snapCoord = (v) => (mapSnapToGrid && !e.altKey) ? Math.round(v / (mapCamera.gridSize / 2)) * (mapCamera.gridSize / 2) : v;
+      const ex = snapCoord(ptr.worldX);
+      const ey = snapCoord(ptr.worldY);
       if (d.type === "brush") {
         d.points.push({ x: ptr.worldX, y: ptr.worldY });
       } else if (d.type === "line" || d.type === "cone") {
-        d.p2 = { x: ptr.worldX, y: ptr.worldY };
+        d.p2 = { x: ex, y: ey };
       } else if (d.type === "rect") {
-        d.x = Math.min(d.startX, ptr.worldX);
-        d.y = Math.min(d.startY, ptr.worldY);
-        d.w = Math.abs(ptr.worldX - d.startX);
-        d.h = Math.abs(ptr.worldY - d.startY);
+        d.x = Math.min(d.startX, ex);
+        d.y = Math.min(d.startY, ey);
+        d.w = Math.abs(ex - d.startX);
+        d.h = Math.abs(ey - d.startY);
       } else if (d.type === "circle") {
-        d.r = Math.hypot(ptr.worldX - d.cx, ptr.worldY - d.cy);
+        d.r = Math.hypot(ex - d.cx, ey - d.cy);
       }
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
 
     } else if (mapCurrentTool === "draw" && mapDrawShape === "erase" && e.buttons === 1) {
       eraseDrawingsNear(ptr.worldX, ptr.worldY);
 
     } else if (mapCurrentTool === "measure" && mapActiveMeasure) {
-      mapActiveMeasure.p2 = { x: ptr.worldX, y: ptr.worldY };
-      resizeAndRenderOwlbearCanvas();
+      const snapCoord = (v) => (mapSnapToGrid && !e.altKey) ? Math.round(v / mapCamera.gridSize) * mapCamera.gridSize : v;
+      mapActiveMeasure.p2 = { x: snapCoord(ptr.worldX), y: snapCoord(ptr.worldY) };
+      requestMapRender();
 
     } else if (mapCurrentTool === "fog" && mapActiveFogDraft) {
       if (mapActiveFogDraft.type === "rect") {
@@ -17405,6 +18393,7 @@ function initMapCanvasInteractionListeners() {
     }
 
     if (mapCurrentTool === "draw" && mapActiveDrawStroke && activeMapState) {
+      pushMapUndoSnapshot();
       if (!activeMapState.drawings) activeMapState.drawings = [];
       activeMapState.drawings.push({
         id: "draw_" + Date.now(),
@@ -17412,29 +18401,40 @@ function initMapCanvasInteractionListeners() {
       });
       mapActiveDrawStroke = null;
       triggerMapAutosave();
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
+    }
+
+    if (mapCurrentTool === "measure" && mapActiveMeasure && activeMapState) {
+      activeMapState.liveRuler = { ...mapActiveMeasure, updatedAt: Date.now() };
+      triggerMapAutosave();
+      requestMapRender();
     }
 
     if (mapCurrentTool === "fog" && mapActiveFogDraft && activeMapState) {
       if (mapActiveFogDraft.type === "rect" && mapActiveFogDraft.w > 4 && mapActiveFogDraft.h > 4) {
+        pushMapUndoSnapshot();
         if (!activeMapState.fogShapes) activeMapState.fogShapes = [];
         activeMapState.fogShapes.push({ ...mapActiveFogDraft });
+        mapFogRenderKey = "";
         triggerMapAutosave();
       } else if (mapActiveFogDraft.type === "brush" && mapActiveFogDraft.points.length > 1) {
+        pushMapUndoSnapshot();
         if (!activeMapState.fogShapes) activeMapState.fogShapes = [];
         activeMapState.fogShapes.push({ ...mapActiveFogDraft });
+        mapFogRenderKey = "";
         triggerMapAutosave();
       }
       if (mapActiveFogDraft.type !== "poly") {
         mapActiveFogDraft = null;
       }
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
     }
   };
 
   // Double click for Polygon Fog completion
   canvas.addEventListener("dblclick", () => {
     if (mapCurrentTool === "fog" && mapFogShape === "poly" && mapPolyPoints.length > 2 && activeMapState) {
+      pushMapUndoSnapshot();
       if (!activeMapState.fogShapes) activeMapState.fogShapes = [];
       activeMapState.fogShapes.push({
         type: "poly",
@@ -17443,8 +18443,9 @@ function initMapCanvasInteractionListeners() {
       });
       mapPolyPoints = [];
       mapActiveFogDraft = null;
+      mapFogRenderKey = "";
       triggerMapAutosave();
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
     }
   });
 
@@ -17522,14 +18523,14 @@ function selectMapToken(tokenId, ptr) {
   // Close custom dropdown menu initially when selecting a token
   const dropMenu = document.getElementById("vttStatusDropdownMenu");
   const dropBtn = document.getElementById("vttStatusDropdownBtn");
-  if (dropMenu) dropMenu.style.display = "none";
+  setElVisible(dropMenu, false);
   if (dropBtn) dropBtn.classList.remove("open");
 
   // Populate Active Conditions Row & Custom Dropdown Options
   renderTokenConditionChips(token);
   renderCustomStatusDropdown(token);
 
-  pop.style.display = "flex";
+  setElVisible(pop, true, "flex");
   positionTokenPopover(token);
   resizeAndRenderOwlbearCanvas();
 }
@@ -17651,10 +18652,10 @@ function positionTokenPopover(token) {
 
 function closeMapTokenPopover() {
   const pop = document.getElementById("vttTokenPopover");
-  if (pop) pop.style.display = "none";
+  setElVisible(pop, false);
   const dropMenu = document.getElementById("vttStatusDropdownMenu");
   const dropBtn = document.getElementById("vttStatusDropdownBtn");
-  if (dropMenu) dropMenu.style.display = "none";
+  setElVisible(dropMenu, false);
   if (dropBtn) dropBtn.classList.remove("open");
 }
 
@@ -17690,7 +18691,7 @@ function initMapTokenPopoverListeners() {
     const btn = document.getElementById("vttStatusDropdownBtn");
     if (!menu || !btn) return;
     const isOpen = isElVisible(menu);
-    menu.style.display = isOpen ? "none" : "block";
+    setElVisible(menu, !isOpen, "block");
     btn.classList.toggle("open", !isOpen);
   });
 
@@ -17740,10 +18741,16 @@ function initMapTokenPopoverListeners() {
     if (!mapSelectedTokenId || !activeMapState) return;
     const tok = (activeMapState.tokens || []).find(t => t.id === mapSelectedTokenId);
     if (tok) {
+      if (tok.isLocked) {
+        showStatus("Token is locked. Unlock it first to resize.", 2200);
+        e.target.value = String(tok.size || 1);
+        return;
+      }
+      pushMapUndoSnapshot();
       tok.size = parseFloat(e.target.value) || 1;
       positionTokenPopover(tok);
       triggerMapAutosave();
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
     }
   });
 
@@ -17752,9 +18759,15 @@ function initMapTokenPopoverListeners() {
     if (!mapSelectedTokenId || !activeMapState) return;
     const tok = (activeMapState.tokens || []).find(t => t.id === mapSelectedTokenId);
     if (tok) {
+      if (tok.isLocked) {
+        showStatus("Token is locked. Unlock it first to change layer.", 2200);
+        e.target.value = tok.layer || "character";
+        return;
+      }
+      pushMapUndoSnapshot();
       tok.layer = e.target.value;
       triggerMapAutosave();
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
     }
   });
 
@@ -17846,10 +18859,16 @@ function initMapTokenPopoverListeners() {
   // Delete button
   document.getElementById("vttTokDelBtn")?.addEventListener("click", () => {
     if (!mapSelectedTokenId || !activeMapState) return;
+    const tok = (activeMapState.tokens || []).find(t => t.id === mapSelectedTokenId);
+    if (tok && tok.isLocked) {
+      showStatus("Token is locked. Unlock it before deleting.", 2200);
+      return;
+    }
+    pushMapUndoSnapshot();
     activeMapState.tokens = (activeMapState.tokens || []).filter(t => t.id !== mapSelectedTokenId);
     deselectAllMapObjects();
     triggerMapAutosave();
-    resizeAndRenderOwlbearCanvas();
+    requestMapRender();
     updateMapActiveTokensList();
   });
 }
@@ -17903,13 +18922,13 @@ function selectMapNote(noteId, ptr) {
 
   pop.style.left = `${Math.max(10, screenX)}px`;
   pop.style.top = `${Math.max(50, screenY - 140)}px`;
-  pop.style.display = "block";
+  setElVisible(pop, true, "block");
   resizeAndRenderOwlbearCanvas();
 }
 
 function closeMapNotePopover() {
   const pop = document.getElementById("vttNotePopover");
-  if (pop) pop.style.display = "none";
+  setElVisible(pop, false);
 }
 
 function initMapNotePopoverListeners() {
@@ -17967,7 +18986,7 @@ function openMapDrawer(tabName) {
   const drawer = document.getElementById("vttRightDrawer");
   if (!drawer) return;
 
-  drawer.style.display = "flex";
+  setElVisible(drawer, true, "flex");
 
   // Switch active tab header
   document.querySelectorAll(".vtt-drawer-tab").forEach(tab => {
@@ -17979,16 +18998,16 @@ function openMapDrawer(tabName) {
   const paneTokens = document.getElementById("vttDrawerPaneTokens");
   const paneInit = document.getElementById("vttDrawerPaneInit");
 
-  if (paneMaps) paneMaps.style.display = tabName === "maps" ? "flex" : "none";
-  if (paneTokens) paneTokens.style.display = tabName === "tokens" ? "flex" : "none";
-  if (paneInit) paneInit.style.display = tabName === "init" ? "flex" : "none";
+  setElVisible(paneMaps, tabName === "maps", "flex");
+  setElVisible(paneTokens, tabName === "tokens", "flex");
+  setElVisible(paneInit, tabName === "init", "flex");
 
   if (tabName === "tokens") renderMapPresetTokensGrid(mapTokenCatFilter, mapTokenSearchQuery);
 }
 
 function closeMapDrawer() {
   const drawer = document.getElementById("vttRightDrawer");
-  if (drawer) drawer.style.display = "none";
+  setElVisible(drawer, false);
 }
 
 function initMapBottomDrawersListeners() {
@@ -18160,14 +19179,35 @@ function initMapBottomDrawersListeners() {
     showStatus(`Added ${name} to map!`);
   });
 
-  // Custom Token File Upload
+  // Custom Token File Upload (compressed to 256px max)
   document.getElementById("vttCustomTokFileInput")?.addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const imgInput = document.getElementById("vttCustomTokImg");
-      if (imgInput) imgInput.value = ev.target.result;
+      const rawData = ev.target?.result || "";
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 256;
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+        const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        const imgInput = document.getElementById("vttCustomTokImg");
+        if (imgInput) {
+          imgInput.value = ctx
+            ? (canvas.toDataURL("image/webp", 0.82) || canvas.toDataURL("image/jpeg", 0.82))
+            : rawData;
+        }
+      };
+      img.onerror = () => {
+        const imgInput = document.getElementById("vttCustomTokImg");
+        if (imgInput) imgInput.value = sanitizeAvatarUrl(rawData);
+      };
+      img.src = rawData;
     };
     reader.readAsDataURL(file);
   });
@@ -18176,13 +19216,14 @@ function initMapBottomDrawersListeners() {
     if (!activeMapState) return;
     openConfirmModal({
       title: "Clear Map Tokens",
-      message: "Remove all tokens from the map?",
-      confirmLabel: "Remove All",
+      message: "Remove all unlocked tokens from the map?",
+      confirmLabel: "Remove Unlocked",
       onConfirm: () => {
-        activeMapState.tokens = [];
+        pushMapUndoSnapshot();
+        activeMapState.tokens = (activeMapState.tokens || []).filter((t) => Boolean(t.isLocked));
         deselectAllMapObjects();
         triggerMapAutosave();
-        resizeAndRenderOwlbearCanvas();
+        requestMapRender();
         updateMapActiveTokensList();
       }
     });
@@ -18293,25 +19334,26 @@ function updateMapActiveTokensList() {
   if (!list || !activeMapState) return;
   list.innerHTML = "";
 
-  const tokens = activeMapState.tokens || [];
-  if (tokens.length === 0) {
+  const isDM = isMapRoomDM();
+  const visibleTokens = (activeMapState.tokens || []).filter((t) => !t.isHidden || isDM);
+  if (visibleTokens.length === 0) {
     list.innerHTML = '<span style="font-size:0.75rem; color:var(--text-dim);">No tokens on map.</span>';
     return;
   }
 
-  tokens.forEach(tok => {
+  visibleTokens.forEach(tok => {
     const row = document.createElement("div");
-    row.className = "vtt-active-token-row";
+    row.className = "vtt-active-token-item" + (tok.id === mapSelectedTokenId ? " selected" : "");
     row.innerHTML = `
       <div style="display:flex; align-items:center; gap:0.4rem; overflow:hidden;">
         <span class="map-tok-avatar-mini" style="background:${tok.color || '#3b82f6'};">${escapeHtml(tok.monogram || tok.name?.slice(0, 2).toUpperCase() || 'TK')}</span>
-        <strong style="font-size:0.75rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${escapeHtml(tok.name)}</strong>
+        <strong style="font-size:0.75rem; white-space:nowrap; text-overflow:ellipsis; overflow:hidden;">${escapeHtml(tok.name)}${tok.isLocked ? " 🔒" : ""}</strong>
       </div>
       <div style="display:flex; gap:0.25rem;">
         <button type="button" class="btn btn-ghost btn-xs btn-focus" title="Focus Token">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </button>
-        <button type="button" class="btn btn-ghost btn-xs btn-del" style="color:#ef4444;" title="Delete">&times;</button>
+        <button type="button" class="btn btn-ghost btn-xs btn-del" style="color:#ef4444;" title="Delete" ${tok.isLocked ? "disabled" : ""}>&times;</button>
       </div>
     `;
 
@@ -18323,15 +19365,17 @@ function updateMapActiveTokensList() {
         const rect = canvas.getBoundingClientRect();
         mapCamera.x = rect.width / 2 - (tok.x * g * mapCamera.zoom);
         mapCamera.y = rect.height / 2 - (tok.y * g * mapCamera.zoom);
-        resizeAndRenderOwlbearCanvas();
+        requestMapRender();
       }
     });
 
     row.querySelector(".btn-del")?.addEventListener("click", () => {
+      if (tok.isLocked) return;
+      pushMapUndoSnapshot();
       activeMapState.tokens = (activeMapState.tokens || []).filter(t => t.id !== tok.id);
       deselectAllMapObjects();
       triggerMapAutosave();
-      resizeAndRenderOwlbearCanvas();
+      requestMapRender();
       updateMapActiveTokensList();
     });
 
@@ -18354,7 +19398,7 @@ function renderMapInitiativeList() {
 
   initList.forEach((it, idx) => {
     const item = document.createElement("div");
-    item.className = "map-init-item" + (idx === activeIdx ? " active" : "");
+    item.className = "map-init-row" + (idx === activeIdx ? " active-turn" : "");
     item.innerHTML = `
       <div style="display:flex; align-items:center; gap:0.4rem;">
         <span class="map-tok-avatar-mini" style="background:${it.color || '#d4af37'};">${escapeHtml(it.monogram || it.name?.slice(0, 2).toUpperCase() || 'TK')}</span>
@@ -18399,12 +19443,12 @@ function setMapActiveTool(toolName) {
 
   if (subBar) {
     if (toolName === "fog" || toolName === "draw" || toolName === "measure") {
-      subBar.style.display = "flex";
-      if (fogGroup) fogGroup.style.display = toolName === "fog" ? "flex" : "none";
-      if (drawGroup) drawGroup.style.display = toolName === "draw" ? "flex" : "none";
-      if (measureGroup) measureGroup.style.display = toolName === "measure" ? "flex" : "none";
+      setElVisible(subBar, true, "flex");
+      setElVisible(fogGroup, toolName === "fog", "flex");
+      setElVisible(drawGroup, toolName === "draw", "flex");
+      setElVisible(measureGroup, toolName === "measure", "flex");
     } else {
-      subBar.style.display = "none";
+      setElVisible(subBar, false);
     }
   }
 
@@ -18420,45 +19464,75 @@ function setMapActiveTool(toolName) {
   resizeAndRenderOwlbearCanvas();
 }
 
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const vx = x2 - x1;
+  const vy = y2 - y1;
+  const lenSq = vx * vx + vy * vy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+  return Math.hypot(px - (x1 + t * vx), py - (y1 + t * vy));
+}
+
 function eraseDrawingsNear(wx, wy) {
   if (!activeMapState || !activeMapState.drawings) return;
   const threshold = 18;
   const beforeLen = activeMapState.drawings.length;
 
-  activeMapState.drawings = activeMapState.drawings.filter(d => {
+  const remaining = activeMapState.drawings.filter(d => {
     if (d.type === "brush" && Array.isArray(d.points)) {
       return !d.points.some(pt => Math.hypot(pt.x - wx, pt.y - wy) < threshold);
     }
     if (d.type === "line" && d.p1 && d.p2) {
-      const midX = (d.p1.x + d.p2.x) / 2;
-      const midY = (d.p1.y + d.p2.y) / 2;
-      return Math.hypot(midX - wx, midY - wy) >= threshold &&
-             Math.hypot(d.p1.x - wx, d.p1.y - wy) >= threshold &&
-             Math.hypot(d.p2.x - wx, d.p2.y - wy) >= threshold;
+      return distToSegment(wx, wy, d.p1.x, d.p1.y, d.p2.x, d.p2.y) >= threshold;
     }
     if (d.type === "rect") {
-      return !(wx >= d.x && wx <= d.x + d.w && wy >= d.y && wy <= d.y + d.h);
+      return !(wx >= d.x - threshold && wx <= d.x + d.w + threshold && wy >= d.y - threshold && wy <= d.y + d.h + threshold);
     }
     if (d.type === "circle") {
       return Math.hypot(wx - d.cx, wy - d.cy) >= (d.r + threshold);
     }
+    if (d.type === "cone" && d.p1 && d.p2) {
+      const angle = Math.atan2(d.p2.y - d.p1.y, d.p2.x - d.p1.x);
+      const dist = Math.hypot(d.p2.x - d.p1.x, d.p2.y - d.p1.y);
+      const halfSpread = Math.PI / 6;
+      const leftPt = { x: d.p1.x + Math.cos(angle - halfSpread) * dist, y: d.p1.y + Math.sin(angle - halfSpread) * dist };
+      const rightPt = { x: d.p1.x + Math.cos(angle + halfSpread) * dist, y: d.p1.y + Math.sin(angle + halfSpread) * dist };
+      const minEdge = Math.min(
+        distToSegment(wx, wy, d.p1.x, d.p1.y, leftPt.x, leftPt.y),
+        distToSegment(wx, wy, d.p1.x, d.p1.y, rightPt.x, rightPt.y),
+        distToSegment(wx, wy, leftPt.x, leftPt.y, rightPt.x, rightPt.y)
+      );
+      const midX = (d.p1.x + leftPt.x + rightPt.x) / 3;
+      const midY = (d.p1.y + leftPt.y + rightPt.y) / 3;
+      return minEdge >= threshold && Math.hypot(wx - midX, wy - midY) >= Math.max(threshold, dist * 0.45);
+    }
     return true;
   });
 
-  if (activeMapState.drawings.length !== beforeLen) {
+  if (remaining.length !== beforeLen) {
+    pushMapUndoSnapshot();
+    activeMapState.drawings = remaining;
     triggerMapAutosave();
-    resizeAndRenderOwlbearCanvas();
+    requestMapRender();
   }
 }
 
 function createMapPing(wx, wy, color) {
-  mapPings.push({
+  const ping = {
+    id: "ping_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
     x: wx,
     y: wy,
     color: color || mapPlayerColor || "#ef4444",
     startTime: Date.now()
-  });
-  resizeAndRenderOwlbearCanvas();
+  };
+  mapPings.push(ping);
+  if (activeMapState) {
+    const recent = (activeMapState.livePings || []).filter((p) => Date.now() - (p.startTime || 0) < 2500);
+    recent.push(ping);
+    activeMapState.livePings = recent.slice(-15);
+    triggerMapAutosave();
+  }
+  requestMapRender();
 }
 
 function initMapToolDockListeners() {
@@ -18497,12 +19571,11 @@ function initMapToolDockListeners() {
 
   // Theater / Fullscreen Mode
   document.getElementById("owlbearTheaterToggleBtn")?.addEventListener("click", () => {
+    const isTheater = document.body.classList.toggle("owlbear-theater-active");
     const frame = document.getElementById("owlbearViewportFrame");
-    if (frame) {
-      frame.classList.toggle("vtt-theater-fullscreen");
-      resetMapCameraToFit();
-      resizeAndRenderOwlbearCanvas();
-    }
+    if (frame) frame.classList.toggle("vtt-theater-fullscreen", isTheater);
+    resetMapCameraToFit();
+    requestMapRender();
   });
 
   // Zoom In / Out Buttons
@@ -18558,36 +19631,43 @@ function initMapToolDockListeners() {
   });
 
   document.getElementById("vttFogCoverAllBtn")?.addEventListener("click", () => {
-    if (!activeMapState) return;
+    if (!activeMapState || !isMapRoomDM()) return;
+    pushMapUndoSnapshot();
     activeMapState.fogShapes = [];
     activeMapState.fogEnabled = true;
-    document.getElementById("vttFogEnabledCheckbox")?.setAttribute("checked", "true");
+    const chk = document.getElementById("vttFogEnabledCheckbox");
+    if (chk) chk.checked = true;
+    mapFogRenderKey = "";
     triggerMapAutosave();
-    resizeAndRenderOwlbearCanvas();
+    requestMapRender();
   });
 
   document.getElementById("vttFogResetBtn")?.addEventListener("click", () => {
-    if (!activeMapState) return;
+    if (!activeMapState || !isMapRoomDM()) return;
     openConfirmModal({
       title: "Clear Fog of War",
       message: "Clear all fog of war shapes?",
       confirmLabel: "Clear Fog",
       onConfirm: () => {
+        pushMapUndoSnapshot();
         activeMapState.fogShapes = [];
         activeMapState.fogEnabled = false;
         const chk = document.getElementById("vttFogEnabledCheckbox");
         if (chk) chk.checked = false;
+        mapFogRenderKey = "";
         triggerMapAutosave();
-        resizeAndRenderOwlbearCanvas();
+        requestMapRender();
       }
     });
   });
 
   document.getElementById("vttFogUndoBtn")?.addEventListener("click", () => {
-    if (!activeMapState || !activeMapState.fogShapes || activeMapState.fogShapes.length === 0) return;
+    if (!activeMapState || !isMapRoomDM() || !activeMapState.fogShapes || activeMapState.fogShapes.length === 0) return;
+    pushMapUndoSnapshot();
     activeMapState.fogShapes.pop();
+    mapFogRenderKey = "";
     triggerMapAutosave();
-    resizeAndRenderOwlbearCanvas();
+    requestMapRender();
   });
 
   // Draw Sub-panel Listeners
@@ -18845,11 +19925,26 @@ function initMapGridExpandListeners() {
 
 function initMapKeyboardShortcuts() {
   window.addEventListener("keydown", (e) => {
-    // Ignore inside text inputs, textareas, selects, or contenteditable editors
+    // Ignore inside text inputs, textareas, selects, contenteditable editors, or when any modal is open
     if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) || e.target.isContentEditable || e.target.closest?.('[contenteditable="true"]')) return;
+    if (document.querySelector(".modal-backdrop.open")) return;
 
     const tab = document.getElementById("tab-owlbear");
     if (!tab || !tab.classList.contains("active")) return;
+
+    // VTT Undo / Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Y, Ctrl/Cmd+Shift+Z)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = (e.key || "").toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undoMapAction();
+      } else if (k === "y" || (k === "z" && e.shiftKey)) {
+        e.preventDefault();
+        redoMapAction();
+      }
+      return;
+    }
+    if (e.altKey) return;
 
     if (e.code === "Space" && !mapSpacePressed) {
       mapSpacePressed = true;
@@ -18859,7 +19954,7 @@ function initMapKeyboardShortcuts() {
 
     if (e.key === "v" || e.key === "V") setMapActiveTool("select");
     else if (e.key === "h" || e.key === "H") setMapActiveTool("pan");
-    else if (e.key === "f" || e.key === "F") setMapActiveTool("fog");
+    else if ((e.key === "f" || e.key === "F") && isMapRoomDM()) setMapActiveTool("fog");
     else if (e.key === "d" || e.key === "D") setMapActiveTool("draw");
     else if (e.key === "m" || e.key === "M") setMapActiveTool("measure");
     else if (e.key === "p" || e.key === "P") setMapActiveTool("ping");
@@ -18870,16 +19965,23 @@ function initMapKeyboardShortcuts() {
 
     else if (e.key === "Delete" || e.key === "Backspace") {
       if (mapSelectedTokenId && activeMapState) {
+        const tok = (activeMapState.tokens || []).find(t => t.id === mapSelectedTokenId);
+        if (tok && tok.isLocked) {
+          showStatus("Token is locked. Unlock it before deleting.", 2000);
+          return;
+        }
+        pushMapUndoSnapshot();
         activeMapState.tokens = (activeMapState.tokens || []).filter(t => t.id !== mapSelectedTokenId);
         deselectAllMapObjects();
         triggerMapAutosave();
-        resizeAndRenderOwlbearCanvas();
+        requestMapRender();
         updateMapActiveTokensList();
       } else if (mapSelectedNoteId && activeMapState) {
+        pushMapUndoSnapshot();
         activeMapState.notes = (activeMapState.notes || []).filter(n => n.id !== mapSelectedNoteId);
         deselectAllMapObjects();
         triggerMapAutosave();
-        resizeAndRenderOwlbearCanvas();
+        requestMapRender();
       }
     } else if (e.key === "Escape") {
       deselectAllMapObjects();
@@ -19057,8 +20159,10 @@ async function generateShareCode() {
       }
     }
 
+    await ensureAuthenticated();
     await db.collection("campaigns").doc("CODEX_SHARE").collection("chat").doc(code).set({
       senderId: "share_code",
+      senderUid: auth?.currentUser?.uid || "anon",
       senderName: "Share Code",
       isDM: false,
       type: "system",
@@ -19874,7 +20978,8 @@ function createDefaultWizardState() {
     bonds: "",
     flaws: "",
     backstory: "",
-    extraCounters: []
+    extraCounters: [],
+    startAsi: { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 }
   };
 }
 
@@ -19946,10 +21051,11 @@ function wizGetBaseAbilities() {
 function wizGetFinalAbilities() {
   const base = wizGetBaseAbilities();
   const racial = wizGetRacialBonuses();
+  const startAsi = wizState?.startAsi || {};
   const final = {};
   const mods = {};
   WIZARD_STAT_KEYS.forEach((k) => {
-    final[k] = Math.min(20, Math.max(3, (base[k] || 10) + (racial[k] || 0)));
+    final[k] = Math.min(20, Math.max(3, (base[k] || 10) + (racial[k] || 0) + (startAsi[k] || 0)));
     mods[k] = getModifier(final[k]);
   });
   return { base, racial, final, mods };
@@ -20011,7 +21117,11 @@ function wizGetEffectiveCasterProfile() {
     ? getSubclassDefinition(wizState.charClass, activeSub)
     : null;
   const autoRole = subDef?.casterRole || getClassCasterRole(wizState.charClass, activeSub);
-  const role = wizState.casterOverride === "auto" ? autoRole : wizState.casterOverride;
+  let role = wizState.casterOverride === "auto" ? autoRole : wizState.casterOverride;
+  if (wizState.casterOverride === "auto") {
+    if (role === "half" && lvl < 2) role = "none";
+    if ((role === "third" || role === "pact-third") && lvl < 3) role = "none";
+  }
 
   let spellAbility = wizState.spellAbilityOverride || clsMeta.spellAbility || subDef?.spellAbility || "";
   if (!spellAbility && role !== "none") {
@@ -20024,11 +21134,14 @@ function wizGetEffectiveCasterProfile() {
     ? getSubclassSpellsUpToLevel(wizState.charClass, activeSub, lvl)
     : [];
   const subclassSpellSet = new Set(subclassSpells.map((s) => normalizeSpellLookupKey(s.spell)));
+  const isPactPatronExpanded = wizState.charClass === "Warlock" || role === "pact-third";
 
   let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   let pact = { slots: 0, level: 1 };
   if (role === "pact") {
     pact = { ...WARLOCK_PACT_TABLE[Math.min(20, lvl) - 1] };
+  } else if (role === "pact-third") {
+    pact = { ...PROFANE_SOUL_PACT_TABLE[Math.min(20, lvl) - 1] };
   } else if (role !== "none") {
     let effLvl = 0;
     if (role === "full") effLvl = lvl;
@@ -20044,21 +21157,22 @@ function wizGetEffectiveCasterProfile() {
   const castMod = mods[abilityKey] ?? 0;
   const spellDc = role !== "none" ? 8 + prof + castMod : 0;
   const spellAtk = role !== "none" ? prof + castMod : 0;
-  const maxSpellLevel = role === "pact"
+  const maxSpellLevel = (role === "pact" || role === "pact-third")
     ? pact.level
     : slots.reduce((highest, count, idx) => (count > 0 ? idx + 1 : highest), 0);
 
+  const isArcaneTrickster = activeSub.toLowerCase().includes("arcane trickster");
   const cantripCap = typeof clsMeta.cantripsKnown === "function"
     ? clsMeta.cantripsKnown(lvl)
-    : (role === "third" ? (lvl >= 10 ? 3 : 2) : (role === "full" ? 3 : 0));
+    : (isArcaneTrickster ? (lvl >= 10 ? 4 : 3) : (role === "third" ? (lvl >= 10 ? 3 : 2) : (role === "pact-third" ? (lvl >= 10 ? 3 : 2) : (role === "full" ? 3 : 0))));
   const preparedMax = typeof clsMeta.preparedFormula === "function"
     ? clsMeta.preparedFormula(lvl, mods)
     : 0;
   const spellsKnownCap = typeof clsMeta.spellsKnown === "function"
     ? clsMeta.spellsKnown(lvl)
-    : (preparedMax > 0 ? preparedMax : (role === "third" && lvl >= 3 ? Math.max(3, Math.floor(lvl * 0.7) + 2) : 0));
+    : (preparedMax > 0 ? preparedMax : ((role === "third" || role === "pact-third") && lvl >= 3 ? Math.max(3, Math.floor(lvl * 0.7) + 2) : 0));
 
-  return { role, autoRole, spellAbility, spellListClass, activeSub, subclassSpells, subclassSpellSet, spellDc, spellAtk, slots, pact, maxSpellLevel, cantripCap, preparedMax, spellsKnownCap };
+  return { role, autoRole, spellAbility, spellListClass, activeSub, subclassSpells, subclassSpellSet, isPactPatronExpanded, spellDc, spellAtk, slots, pact, maxSpellLevel, cantripCap, preparedMax, spellsKnownCap };
 }
 
 function wizGetSkillBreakdown() {
@@ -20134,10 +21248,12 @@ function wizAutoPickStarterSpells() {
 
   const byNorm = new Map(all.map((s) => [normalizeSpellLookupKey(s.name), s]));
   const picked = [];
-  prof.subclassSpells.forEach((entry) => {
-    const found = byNorm.get(normalizeSpellLookupKey(entry.spell));
-    if (found) picked.push(found.name);
-  });
+  if (!prof.isPactPatronExpanded) {
+    prof.subclassSpells.forEach((entry) => {
+      const found = byNorm.get(normalizeSpellLookupKey(entry.spell));
+      if (found) picked.push(found.name);
+    });
+  }
 
   const cantrips = all.filter((s) => s._lvlNum === 0 && matchesClass(s));
   const leveled = all.filter((s) => s._lvlNum >= 1 && s._lvlNum <= Math.max(1, prof.maxSpellLevel) && matchesClass(s));
@@ -20245,8 +21361,9 @@ function renderWizardLiveSummary() {
   const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
   const showSub = wizState.level >= (wizGetClassMeta(wizState.charClass).subclassLevel || 3) && activeSub;
 
-  const avatarHtml = wizState.avatarDataUrl
-    ? `<img src="${wizState.avatarDataUrl}" alt="Character portrait" width="44" height="44" class="wiz-sum-avatar-img" />`
+  const safeWizAvatar = sanitizeAvatarUrl(wizState.avatarDataUrl);
+  const avatarHtml = safeWizAvatar
+    ? `<img src="${escapeHtml(safeWizAvatar)}" alt="Character portrait" width="44" height="44" class="wiz-sum-avatar-img" />`
     : `<div class="wiz-sum-avatar-placeholder" aria-hidden="true">${escapeHtml((wizState.charName || "?").trim().charAt(0).toUpperCase() || "?")}</div>`;
 
   aside.innerHTML = `
@@ -20373,7 +21490,40 @@ function buildWizStep1Concept() {
             `;
           }).join("")}
         </div>
-      </div>
+      ${(() => {
+        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+        let asiMilestones = 0;
+        for (let al = 4; al <= lvl; al++) {
+          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
+        }
+        if (asiMilestones <= 0) return "";
+        const maxBonusPts = asiMilestones * 2;
+        const startAsi = wizState.startAsi || {};
+        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
+        return `
+          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
+            <div class="wiz-panel-head">
+              <div>
+                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
+                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
+              </div>
+              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
+            </div>
+            <div class="wiz-tag-row" style="gap:0.45rem;">
+              ${WIZARD_STAT_KEYS.map((k) => {
+                const added = startAsi[k] || 0;
+                return `
+                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
+                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
@@ -20472,7 +21622,40 @@ function buildWizStep2Race() {
         <div class="wiz-feature-list">
           ${meta.traits.map((t) => `<div class="wiz-feature-row"><strong>${escapeHtml(t.name)}</strong><p>${escapeHtml(t.desc)}</p></div>`).join("")}
         </div>
-      </div>
+      ${(() => {
+        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+        let asiMilestones = 0;
+        for (let al = 4; al <= lvl; al++) {
+          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
+        }
+        if (asiMilestones <= 0) return "";
+        const maxBonusPts = asiMilestones * 2;
+        const startAsi = wizState.startAsi || {};
+        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
+        return `
+          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
+            <div class="wiz-panel-head">
+              <div>
+                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
+                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
+              </div>
+              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
+            </div>
+            <div class="wiz-tag-row" style="gap:0.45rem;">
+              ${WIZARD_STAT_KEYS.map((k) => {
+                const added = startAsi[k] || 0;
+                return `
+                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
+                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
@@ -20690,7 +21873,40 @@ function buildWizStep4Abilities() {
             </div>
           `;
         }).join("")}
-      </div>
+      ${(() => {
+        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+        let asiMilestones = 0;
+        for (let al = 4; al <= lvl; al++) {
+          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
+        }
+        if (asiMilestones <= 0) return "";
+        const maxBonusPts = asiMilestones * 2;
+        const startAsi = wizState.startAsi || {};
+        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
+        return `
+          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
+            <div class="wiz-panel-head">
+              <div>
+                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
+                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
+              </div>
+              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
+            </div>
+            <div class="wiz-tag-row" style="gap:0.45rem;">
+              ${WIZARD_STAT_KEYS.map((k) => {
+                const added = startAsi[k] || 0;
+                return `
+                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
+                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
@@ -20802,22 +22018,48 @@ function buildWizStep5BackgroundSkills() {
           <span>Additional Languages or Tools</span>
           <input type="text" id="wizExtraLanguages" class="wiz-input" value="${escapeHtml(wizState.extraLanguages)}" placeholder="Languages or tools (optional)" />
         </label>
-      </div>
+      ${(() => {
+        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+        let asiMilestones = 0;
+        for (let al = 4; al <= lvl; al++) {
+          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
+        }
+        if (asiMilestones <= 0) return "";
+        const maxBonusPts = asiMilestones * 2;
+        const startAsi = wizState.startAsi || {};
+        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
+        return `
+          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
+            <div class="wiz-panel-head">
+              <div>
+                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
+                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
+              </div>
+              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
+            </div>
+            <div class="wiz-tag-row" style="gap:0.45rem;">
+              ${WIZARD_STAT_KEYS.map((k) => {
+                const added = startAsi[k] || 0;
+                return `
+                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
+                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
 
-function buildWizStep6Spellcasting() {
-  const prof = wizGetEffectiveCasterProfile();
-  const isCaster = prof.role !== "none";
-  const allSpells = isCaster ? wizGetAllAvailableSpells() : [];
+function getWizFilteredSpellsList(prof) {
+  const allSpells = wizGetAllAvailableSpells();
   const q = (wizState.spellSearch || "").toLowerCase().trim();
   const targetClsLower = (prof.spellListClass || wizState.charClass || "").toLowerCase();
-
-  const selectedSet = new Set(wizState.selectedSpells || []);
-  const selectedCantrips = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum === 0).length;
-  const selectedLeveled = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum > 0).length;
-
   const filteredSpells = allSpells.filter((s) => {
     const isSubBonus = prof.subclassSpellSet && prof.subclassSpellSet.has(normalizeSpellLookupKey(s.name));
     if (!isSubBonus && s._lvlNum > Math.max(1, prof.maxSpellLevel)) return false;
@@ -20831,9 +22073,42 @@ function buildWizStep6Spellcasting() {
     return true;
   }).slice(0, 60);
 
+  const selectedSet = new Set(wizState.selectedSpells || []);
+  if (filteredSpells.length === 0) {
+    return `
+      <div class="wiz-empty-state">
+        <p>No spells match the current search and class filter.</p>
+        <button type="button" class="btn btn-outline btn-xs" id="wizClearSpellFilterBtn">Show all classes &amp; levels</button>
+      </div>
+    `;
+  }
+  return filteredSpells.map((sp) => {
+    const isSel = selectedSet.has(sp.name);
+    const isSubBonus = prof.subclassSpellSet && prof.subclassSpellSet.has(normalizeSpellLookupKey(sp.name));
+    return `
+      <label class="wiz-spell-item ${isSel ? "selected" : ""}">
+        <input type="checkbox" class="wiz-spell-cb" data-wiz-spell="${escapeHtml(sp.name)}" ${isSel ? "checked" : ""} />
+        <div class="wiz-spell-info">
+          <strong>${escapeHtml(sp.name)}</strong>
+          <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &middot; ${escapeHtml(sp.schoolTag || "")}${isSubBonus ? ` &middot; ${escapeHtml(prof.activeSub)}${prof.isPactPatronExpanded ? " (Patron)" : ""}` : ""}</span>
+        </div>
+      </label>
+    `;
+  }).join("");
+}
+
+function buildWizStep6Spellcasting() {
+  const prof = wizGetEffectiveCasterProfile();
+  const isCaster = prof.role !== "none";
+  const allSpells = isCaster ? wizGetAllAvailableSpells() : [];
+
+  const selectedSet = new Set(wizState.selectedSpells || []);
+  const selectedCantrips = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum === 0).length;
+  const selectedLeveled = allSpells.filter((s) => selectedSet.has(s.name) && s._lvlNum > 0).length;
+
   const subSpellBanner = prof.subclassSpells.length > 0 ? `
         <div class="wiz-panel wiz-panel-tight">
-          <div class="wiz-hint"><strong>${escapeHtml(prof.activeSub)} Spells (auto-included through Lvl ${wizState.level}):</strong> ${prof.subclassSpells.map((s) => `${escapeHtml(s.spell)} (Lvl ${s.unlockLevel})`).join(", ")}</div>
+          <div class="wiz-hint"><strong>${escapeHtml(prof.activeSub)} Spells (${prof.isPactPatronExpanded ? "selectable patron expanded list" : "always prepared"} through Lvl ${wizState.level}):</strong> ${prof.subclassSpells.map((s) => `${escapeHtml(s.spell)} (Lvl ${s.unlockLevel})`).join(", ")}</div>
         </div>
   ` : "";
 
@@ -20905,25 +22180,8 @@ function buildWizStep6Spellcasting() {
           <span class="wiz-status-chip wiz-num">Leveled: <strong>${selectedLeveled}</strong>${prof.spellsKnownCap ? ` / ${prof.spellsKnownCap}` : ""}</span>
         </div>
 
-        <div class="wiz-spell-list">
-          ${filteredSpells.length === 0 ? `
-            <div class="wiz-empty-state">
-              <p>No spells match the current search and class filter.</p>
-              <button type="button" class="btn btn-outline btn-xs" id="wizClearSpellFilterBtn">Show all classes &amp; levels</button>
-            </div>
-          ` : filteredSpells.map((sp) => {
-            const isSel = selectedSet.has(sp.name);
-            const isSubBonus = prof.subclassSpellSet && prof.subclassSpellSet.has(normalizeSpellLookupKey(sp.name));
-            return `
-              <label class="wiz-spell-item ${isSel ? "selected" : ""}">
-                <input type="checkbox" class="wiz-spell-cb" data-wiz-spell="${escapeHtml(sp.name)}" ${isSel ? "checked" : ""} />
-                <div class="wiz-spell-info">
-                  <strong>${escapeHtml(sp.name)}</strong>
-                  <span>${escapeHtml(sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`))} &middot; ${escapeHtml(sp.schoolTag || "")}${isSubBonus ? ` &middot; ${escapeHtml(prof.activeSub)}` : ""}</span>
-                </div>
-              </label>
-            `;
-          }).join("")}
+        <div class="wiz-spell-list" id="wizSpellListContainer">
+          ${getWizFilteredSpellsList(prof)}
         </div>
       ` : ""}
     </div>
@@ -21120,7 +22378,40 @@ function buildWizStep8Review() {
           ${caster.role !== "none" ? `<div><dt>Spellcasting</dt><dd class="wiz-num">${escapeHtml(caster.spellAbility)}, DC ${caster.spellDc}, ${formatSigned(caster.spellAtk)}, ${mergedSpellCount} spells</dd></div>` : ""}
           <div><dt>Wealth &amp; Gear</dt><dd class="wiz-num">${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(WIZARD_BACKGROUNDS[wizState.background]?.gp || 10)} gp, ${escapeHtml(wizState.packName)}`}</dd></div>
         </dl>
-      </div>
+      ${(() => {
+        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+        let asiMilestones = 0;
+        for (let al = 4; al <= lvl; al++) {
+          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
+        }
+        if (asiMilestones <= 0) return "";
+        const maxBonusPts = asiMilestones * 2;
+        const startAsi = wizState.startAsi || {};
+        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
+        return `
+          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
+            <div class="wiz-panel-head">
+              <div>
+                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
+                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
+              </div>
+              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
+            </div>
+            <div class="wiz-tag-row" style="gap:0.45rem;">
+              ${WIZARD_STAT_KEYS.map((k) => {
+                const added = startAsi[k] || 0;
+                return `
+                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
+                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
+                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      })()}
     </div>
   `;
 }
@@ -21142,7 +22433,7 @@ function commitCharacterFromWizard() {
     : "";
 
   // Allocate a fresh roster entry before writing fields so prior characters stay untouched.
-  resetSheet();
+  resetSheet({ skipSave: true });
 
   const setVal = (id, val) => {
     const el = document.getElementById(id);
@@ -21164,8 +22455,8 @@ function commitCharacterFromWizard() {
   setVal("charSenses", raceMeta.senses || "");
   setVal("charResistances", raceMeta.resistances || "");
 
-  myCharacterAvatar = wizState.avatarDataUrl || "";
-  myClassLevels = [{ className: wizState.charClass, subclass: activeSub, hitDie: hp.hd, level: lvl }];
+  myCharacterAvatar = sanitizeAvatarUrl(wizState.avatarDataUrl || "");
+  myClassLevels = [{ className: wizState.charClass, subclass: activeSub, hitDie: hp.hd, level: lvl, hdMax: lvl, hdCur: lvl }];
 
   setVal("hitDieSize", String(hp.hd));
   setVal("hitDiceMax", lvl);
@@ -21241,7 +22532,7 @@ function commitCharacterFromWizard() {
       setVal("spellAtkBonus", formatSigned(caster.spellAtk));
       setVal("preparedMax", caster.preparedMax || 0);
 
-      if (caster.role === "pact") {
+      if (caster.role === "pact" || caster.role === "pact-third") {
         setVal("pactSlotLevel", String(caster.pact.level || 1));
         setVal("pactSlotsMax", caster.pact.slots || 0);
         setVal("pactSlotsCur", caster.pact.slots || 0);
@@ -21270,40 +22561,56 @@ function commitCharacterFromWizard() {
       const key = normalizeSpellLookupKey(sp.name);
       if (!key || addedSpellKeys.has(key)) return;
       addedSpellKeys.add(key);
-      committedSpells.push({
+      const spObj = {
         name: sp.name,
         type: sp.levelTag || (sp._lvlNum === 0 ? "Cantrip" : `Level ${sp._lvlNum}`),
         casting_time: sp.casting_time || "1 Action",
         range: sp.range || "Self",
         duration: sp.duration || "Instantaneous",
         desc: Array.isArray(sp.desc) ? sp.desc.join("\n\n") : (sp.desc || ""),
-        prepared: forcePrepared || sp._lvlNum > 0
-      });
+        prepared: forcePrepared || sp._lvlNum > 0,
+        alwaysPrepared: Boolean(forcePrepared)
+      };
+      committedSpells.push(spObj);
+      if (sp.url && !spObj.desc && typeof fetchAPI === "function") {
+        fetchAPI("https://www.dnd5eapi.co" + sp.url).then((detail) => {
+          if (!detail || !detail.desc) return;
+          spObj.desc = Array.isArray(detail.desc) ? detail.desc.join("\n\n") : (detail.desc || "");
+          if (detail.casting_time) spObj.casting_time = detail.casting_time;
+          if (detail.range) spObj.range = detail.range;
+          if (detail.duration) spObj.duration = detail.duration;
+          saveSheet(true);
+          renderMySpells();
+        }).catch(() => {});
+      }
     };
 
     (wizState.selectedSpells || []).forEach((name) => {
       pushSpellObj(byName.get(name) || byNormName.get(normalizeSpellLookupKey(name)));
     });
 
-    (caster.subclassSpells || []).forEach((entry) => {
-      const key = normalizeSpellLookupKey(entry.spell);
-      const matched = byNormName.get(key);
-      if (matched) {
-        pushSpellObj(matched, true);
-      } else if (!addedSpellKeys.has(key)) {
-        addedSpellKeys.add(key);
-        const inferredSpellLvl = Math.max(1, Math.min(5, Math.ceil((entry.unlockLevel || 1) / 2)));
-        committedSpells.push({
-          name: entry.spell,
-          type: `Level ${inferredSpellLvl}`,
-          casting_time: "1 Action",
-          range: "Self",
-          duration: "Instantaneous",
-          desc: `Bonus spell granted by ${caster.activeSub} at level ${entry.unlockLevel}.`,
-          prepared: true
-        });
-      }
-    });
+    if (!caster.isPactPatronExpanded) {
+      (caster.subclassSpells || []).forEach((entry) => {
+        const key = normalizeSpellLookupKey(entry.spell);
+        const matched = byNormName.get(key);
+        if (matched) {
+          pushSpellObj(matched, true);
+        } else if (!addedSpellKeys.has(key)) {
+          addedSpellKeys.add(key);
+          const inferredSpellLvl = Math.max(1, Math.min(5, Math.ceil((entry.unlockLevel || 1) / 2)));
+          committedSpells.push({
+            name: entry.spell,
+            type: `Level ${inferredSpellLvl}`,
+            casting_time: "1 Action",
+            range: "Self",
+            duration: "Instantaneous",
+            desc: `Bonus spell granted by ${caster.activeSub} at level ${entry.unlockLevel}.`,
+            prepared: true,
+            alwaysPrepared: true
+          });
+        }
+      });
+    }
 
     myCharacterSpells = committedSpells;
   }
@@ -21370,7 +22677,7 @@ function commitCharacterFromWizard() {
   saveSheet(true);
 
   closeCharWizard();
-  switchMainTab("tab-combat");
+  switchMainTab("tab-stats");
   showStatus(`Created ${charName} (Lvl ${lvl} ${wizState.charClass})`, { duration: 4000 });
 }
 
@@ -21483,10 +22790,15 @@ function initCharWizard() {
     } else if (t.id === "wizExtraLanguages") { wizState.extraLanguages = t.value; }
     else if (t.id === "wizSpellSearch") {
       wizState.spellSearch = t.value;
-      const pos = t.selectionStart;
-      renderCharWizard();
-      const inp = document.getElementById("wizSpellSearch");
-      if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      const listEl = document.getElementById("wizSpellListContainer");
+      if (listEl) {
+        listEl.innerHTML = getWizFilteredSpellsList(wizGetEffectiveCasterProfile());
+      } else {
+        const pos = t.selectionStart;
+        renderCharWizard();
+        const inp = document.getElementById("wizSpellSearch");
+        if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+      }
     } else if (t.id === "wizStartingGoldInput") { wizState.startingGoldGp = Math.max(0, parseInt(t.value, 10) || 0); }
     else if (t.id === "wizPersonalityTraits") { wizState.personalityTraits = t.value; }
     else if (t.id === "wizIdeals") { wizState.ideals = t.value; }
@@ -21510,9 +22822,32 @@ function initCharWizard() {
     else if (t.id === "wizAvatarUpload" && t.files && t.files[0]) {
       const reader = new FileReader();
       reader.onload = () => {
-        wizState.avatarDataUrl = reader.result || "";
-        wizState.avatarPresetId = "";
-        renderCharWizard();
+        const rawData = reader.result || "";
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 256;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+          const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, w, h);
+            wizState.avatarDataUrl = canvas.toDataURL("image/webp", 0.82) || canvas.toDataURL("image/jpeg", 0.82);
+          } else {
+            wizState.avatarDataUrl = sanitizeAvatarUrl(rawData);
+          }
+          wizState.avatarPresetId = "";
+          renderCharWizard();
+        };
+        img.onerror = () => {
+          wizState.avatarDataUrl = sanitizeAvatarUrl(rawData);
+          wizState.avatarPresetId = "";
+          renderCharWizard();
+        };
+        img.src = rawData;
       };
       reader.readAsDataURL(t.files[0]);
     } else if (t.id === "wizRaceSelect") {
@@ -21653,6 +22988,27 @@ function initCharWizard() {
       return;
     }
 
+    const startAsiBtn = e.target.closest(".wiz-start-asi-btn");
+    if (startAsiBtn) {
+      const stat = startAsiBtn.dataset.stat;
+      const delta = parseInt(startAsiBtn.dataset.delta, 10) || 0;
+      if (!wizState.startAsi) wizState.startAsi = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+      const cur = wizState.startAsi[stat] || 0;
+      const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
+      let asiMilestones = 0;
+      for (let al = 4; al <= lvl; al++) if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
+      const maxPts = asiMilestones * 2;
+      const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (wizState.startAsi[k] || 0), 0);
+      const { final } = wizGetFinalAbilities();
+      if (delta > 0 && usedPts < maxPts && (final[stat] || 10) < 20) {
+        wizState.startAsi[stat] = cur + 1;
+      } else if (delta < 0 && cur > 0) {
+        wizState.startAsi[stat] = cur - 1;
+      }
+      renderCharWizard();
+      return;
+    }
+
     const pbBtn = e.target.closest("[data-wiz-pb-stat]");
     if (pbBtn) {
       const stat = pbBtn.dataset.wizPbStat;
@@ -21740,7 +23096,9 @@ const urlParams = new URLSearchParams(window.location.search);
 const invitedRoom = urlParams.get("room");
 if (invitedRoom && invitedRoom.trim()) {
   const cleanInvite = invitedRoom.trim().toUpperCase();
-  window.history.replaceState({}, document.title, window.location.pathname);
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete("room");
+  window.history.replaceState({}, document.title, nextUrl.toString());
   if (activeDMRoomCode && activeDMRoomCode === cleanInvite) {
     startDMLiveListener(activeDMRoomCode);
   } else {

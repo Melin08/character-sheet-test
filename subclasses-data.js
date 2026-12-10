@@ -935,7 +935,8 @@ const DND_SUBCLASS_CATALOG = {
       ]
     },
     "The Celestial": {
-      spells: { 1: ["Cure Wounds", "Guiding Bolt", "Light", "Sacred Flame"], 3: ["Flaming Sphere", "Lesser Restoration"], 5: ["Daylight", "Revivify"], 7: ["Guardian of Faith", "Wall of Fire"], 9: ["Flame Strike", "Greater Restoration"] },
+      cantrips: ["Light", "Sacred Flame"],
+      spells: { 1: ["Cure Wounds", "Guiding Bolt"], 3: ["Flaming Sphere", "Lesser Restoration"], 5: ["Daylight", "Revivify"], 7: ["Guardian of Faith", "Wall of Fire"], 9: ["Flame Strike", "Greater Restoration"] },
       features: [
         { lvl: 1, name: "Bonus Cantrips & Healing Light", desc: "Learn Light and Sacred Flame; pool of 1 + warlock level d6s to heal an ally within 60 ft as a bonus action." },
         { lvl: 6, name: "Radiant Soul", desc: "Gain radiant resistance and add CHA modifier to one radiant or fire spell damage roll." },
@@ -1146,7 +1147,7 @@ const DND_SUBCLASS_CATALOG = {
       ]
     },
     "Order of the Profane Soul": {
-      casterRole: "third",
+      casterRole: "pact-third",
       spellAbility: "INT",
       spellListClass: "Warlock",
       features: [

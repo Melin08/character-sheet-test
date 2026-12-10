@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#0b090f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Adventurer Codex — 5e Sheet</title>
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=104" />
+  <link rel="stylesheet" href="style.css?v=106" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -64,11 +64,13 @@
           </div>
 
           <!-- Global Active Concentration Pill -->
-          <div id="globalConcentrationBanner" class="concentration-global-pill is-hidden" role="button" tabindex="0" aria-label="End concentration" title="Click to end concentration">
-            <span class="conc-pulse-dot"></span>
-            <span class="conc-pill-label">Conc:</span>
-            <strong id="globalConcentrationName">None</strong>
-            <button type="button" id="clearConcentrationBtn" class="conc-clear-btn" aria-label="Drop Concentration">&times;</button>
+          <div id="globalConcentrationBanner" class="concentration-global-pill is-hidden">
+            <button type="button" id="clearConcentrationBtn" class="conc-pill-trigger" aria-label="End concentration" title="Click to end concentration">
+              <span class="conc-pulse-dot" aria-hidden="true"></span>
+              <span class="conc-pill-label">Conc:</span>
+              <strong id="globalConcentrationName">None</strong>
+              <span class="conc-clear-btn" aria-hidden="true">&times;</span>
+            </button>
           </div>
         </div>
 
@@ -433,6 +435,8 @@
   </button>
 
   <div class="sheet-container" id="sheetContainer">
+    <main id="mainSheetWorkspace">
+      <h1 class="sr-only">Adventurer Codex — Interactive D&amp;D 5e Character Sheet</h1>
 
     <!-- ================================================================= -->
     <!-- MODERN BENTO PROFILE & TELEMETRY HEADER                           -->
@@ -440,18 +444,18 @@
     <section class="hero-codex-card" id="heroCodexBanner">
       <div class="hero-codex-main">
         <!-- Avatar Portal -->
-        <div class="avatar-portal" id="avatarFrame" role="button" tabindex="0" aria-label="Upload character portrait" title="Click to upload portrait">
-          <div class="avatar-pulse-ring"></div>
-          <img id="charAvatarImg" class="char-avatar-img is-hidden" src="" alt="Avatar" />
-          <div class="avatar-placeholder" id="avatarPlaceholder">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+        <button type="button" class="avatar-portal" id="avatarFrame" aria-label="Upload character portrait" title="Click to upload portrait">
+          <span class="avatar-pulse-ring" aria-hidden="true"></span>
+          <img id="charAvatarImg" class="char-avatar-img is-hidden" alt="Avatar" />
+          <span class="avatar-placeholder" id="avatarPlaceholder">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
               <circle cx="12" cy="7" r="4"></circle>
             </svg>
             <span class="avatar-upload-label">Photo</span>
-          </div>
-          <input class=\"is-hidden\" type="file" id="avatarFileInput" accept="image/*" />
-        </div>
+          </span>
+        </button>
+        <input class="is-hidden" type="file" id="avatarFileInput" accept="image/*" aria-label="Choose character portrait file" />
 
         <!-- Character Name & Sleek Tag Strip -->
         <div class="hero-identity-cluster">
@@ -473,8 +477,8 @@
               <span class="pill-title">Class</span>
               <span id="charClass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="classDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Class..."></span>
               <div id="classDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Classes"></div>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Class privacy blur">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
 
@@ -482,8 +486,8 @@
               <span class="pill-title">Subclass</span>
               <span id="charSubclass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="subclassDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Archetype..."></span>
               <div id="subclassDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Subclasses"></div>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Subclass privacy blur">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
 
@@ -491,24 +495,24 @@
               <span class="pill-title">Race</span>
               <span id="charRace" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="raceDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Race..."></span>
               <div id="raceDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Races"></div>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Race privacy blur">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
 
             <div class="codex-field-pill" data-blur-id="background">
               <span class="pill-title">Background</span>
               <span id="charBackground" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Background..."></span>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Background privacy blur">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
 
             <div class="codex-field-pill" data-blur-id="alignment">
               <span class="pill-title">Alignment</span>
               <span id="charAlignment" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Alignment..."></span>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Alignment privacy blur">
+                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               </button>
             </div>
           </div>
@@ -518,41 +522,41 @@
         <div class="hero-orbs-rack">
           <div class="hero-stat-orb" data-blur-id="level">
             <span class="orb-caption">Level</span>
-            <input type="number" id="charLevel" class="save-field orb-number center" value="1" min="1" max="20" />
-            <button type="button" class="orb-levelup-btn" id="openLevelUpModalBtn" title="Level Up / Multiclass Wizard">+</button>
-            <button type="button" class="blur-toggle-btn" title="Toggle blur">
-              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <input type="number" id="charLevel" class="save-field orb-number center" value="1" min="1" max="20" aria-label="Character Level" />
+            <button type="button" class="orb-levelup-btn" id="openLevelUpModalBtn" title="Level Up / Multiclass Wizard" aria-label="Open Level Up and Multiclass Wizard">+</button>
+            <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Level privacy blur">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
           </div>
 
           <div class="hero-stat-orb" data-blur-id="prof">
             <span class="orb-caption">Proficiency</span>
             <span id="profBonusDisplay" class="orb-val">+2</span>
-            <button type="button" class="blur-toggle-btn" title="Toggle blur">
-              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Proficiency privacy blur">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
           </div>
 
-          <div class="hero-stat-orb initiative-orb" id="rollInitiativeOrb" role="button" tabindex="0" aria-label="Roll Initiative" title="Click to Roll Initiative!">
-            <span class="orb-caption">Initiative</span>
-            <div class="init-orb-row">
+          <div class="hero-stat-orb initiative-orb">
+            <button type="button" class="initiative-orb-trigger" id="rollInitiativeOrb" aria-label="Roll Initiative" title="Click to Roll Initiative!">
+              <span class="orb-caption">Initiative</span>
               <span id="initiativeDisplay" class="orb-val">+0</span>
-              <input type="number" id="initBonusMod" class="save-field init-misc-input center" value="0" title="Misc Initiative Bonus" />
-            </div>
+            </button>
+            <input type="number" id="initBonusMod" class="save-field init-misc-input center" value="0" aria-label="Misc Initiative Bonus" title="Misc Initiative Bonus" />
           </div>
 
           <div class="hero-stat-orb" id="speedOrb" data-blur-id="speed">
             <span class="orb-caption">Speed</span>
             <div class="orb-unit-wrap">
               <span class="stat-strike-wrap" id="speedBaseWrap">
-                <input type="number" id="charSpeed" class="save-field orb-number center" value="30" />
+                <input type="number" id="charSpeed" class="save-field orb-number center" value="30" aria-label="Base Speed in feet" />
                 <span class="stat-strike-line" aria-hidden="true"></span>
               </span>
               <span class="orb-unit">ft</span>
               <span class="condition-derived-stat" id="speedDerivedDisplay" hidden></span>
             </div>
-            <button type="button" class="blur-toggle-btn" title="Toggle blur">
-              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Speed privacy blur">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
           </div>
         </div>
@@ -574,8 +578,8 @@
           </div>
           <span id="xpNextTierText" class="xp-next-label">/ 300</span>
           <button type="button" id="levelUpReadyBadge" class="xp-levelup-badge" hidden title="XP threshold reached! Click to Level Up">Level Up Ready</button>
-          <button type="button" class="blur-toggle-btn" title="Toggle blur">
-            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Experience Points privacy blur">
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           </button>
         </div>
 
@@ -588,8 +592,8 @@
           </label>
           <span class="insp-title">Inspiration</span>
           <span id="charInspiration" class="save-field insp-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="None / d6"></span>
-          <button type="button" class="blur-toggle-btn" title="Toggle blur">
-            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Inspiration privacy blur">
+            <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
           </button>
         </div>
 
@@ -725,6 +729,10 @@
                   <span class="track-label">Fail</span>
                   <input type="number" id="deathFail" class="save-field death-input fail-txt" value="0" min="0" max="3" />
                 </div>
+                <div class="save-track death-bonus-track" title="Death Save Bonus (Aura of Protection, Ring of Protection, etc.)">
+                  <span class="track-label">+Mod</span>
+                  <input type="number" id="deathSaveBonus" class="save-field death-input" value="0" min="-10" max="20" aria-label="Death save modifier bonus" />
+                </div>
               </div>
               <div class="card-details">
                 <span class="card-title">Mortality</span>
@@ -770,8 +778,8 @@
               <option value="10">d10</option>
               <option value="12">d12</option>
             </select>
-            <button type="button" class="blur-toggle-btn" title="Toggle blur">
-              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Hit Dice privacy blur">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
             </button>
           </div>
 
@@ -960,12 +968,12 @@
 
               <div class="defenses-summary-card">
                 <div class="defense-field-row">
-                  <label for="charSenses">Senses &amp; Vision</label>
-                  <span id="charSenses" class="save-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Darkvision 60 ft., Blindsight..."></span>
+                  <span id="charSensesLabel" class="defense-field-label">Senses &amp; Vision</span>
+                  <span id="charSenses" class="save-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" aria-labelledby="charSensesLabel" data-rich-editor="true" data-single-line="true" data-placeholder="Darkvision 60 ft., Blindsight..."></span>
                 </div>
                 <div class="defense-field-row">
-                  <label for="charResistances">Resistances &amp; Immunities</label>
-                  <span id="charResistances" class="save-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Fire, Poison, Charmed..."></span>
+                  <span id="charResistancesLabel" class="defense-field-label">Resistances &amp; Immunities</span>
+                  <span id="charResistances" class="save-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" aria-labelledby="charResistancesLabel" data-rich-editor="true" data-single-line="true" data-placeholder="Fire, Poison, Charmed..."></span>
                 </div>
               </div>
             </div>
@@ -976,6 +984,21 @@
             <div class="pane-header flex-header">
               <h2 class="section-title">Weapons Arsenal</h2>
               <button type="button" class="btn btn-add-weapon" id="addWeaponBtn">+ Add Weapon</button>
+            </div>
+
+            <div class="combat-riders-bar" id="combatRidersBar" role="group" aria-label="Combat attack and damage riders">
+              <label class="combat-rider-chip" title="Add Sneak Attack dice to finesse/ranged weapon damage (auto-scales by Rogue level)">
+                <input type="checkbox" id="riderSneakAttackCb" class="save-field" />
+                <span>Sneak Atk <small id="riderSneakBadge">1d6</small></span>
+              </label>
+              <label class="combat-rider-chip" title="Add Barbarian Rage melee damage bonus (scales +2/+3/+4)">
+                <input type="checkbox" id="riderRageCb" class="save-field" />
+                <span>Rage <small id="riderRageBadge">+2</small></span>
+              </label>
+              <label class="combat-rider-chip" title="Great Weapon Master / Sharpshooter: -5 attack roll, +10 damage">
+                <input type="checkbox" id="riderPowerAtkCb" class="save-field" />
+                <span>Power Atk (-5/+10)</span>
+              </label>
             </div>
 
             <div class="attacks-table-wrapper">
@@ -1500,6 +1523,16 @@
             </div>
             <span class="encumbrance-caption" id="encumbranceStatusText">Unencumbered (Max = STR × 15 lbs)</span>
             <span class="encumbrance-coin-note" id="coinWeightNote">Includes 0 lbs from coins (50 coins = 1 lb)</span>
+            <div class="encumbrance-options-row">
+              <select id="encumbranceMode" class="save-field encumbrance-mode-select" aria-label="Encumbrance rule mode">
+                <option value="standard" selected>Standard (15x STR)</option>
+                <option value="variant">Variant (5x / 10x / 15x)</option>
+              </select>
+              <label class="encumbrance-opt-label" title="Powerful Build / Large size doubles carrying capacity">
+                <input type="checkbox" id="powerfulBuildCb" class="save-field" />
+                <span>Powerful Build (&times;2)</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1516,8 +1549,8 @@
             </div>
             <div id="structuredInventoryList" class="structured-inv-list"></div>
 
-            <label for="inventory" class="subsection-title u-sublabel">Additional Gear &amp; Notes</label>
-            <div id="inventory" class="save-field block-text journal-box rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" data-rich-editor="true" data-rows="10" data-placeholder="Loot, magic items, containers, potions..."></div>
+            <span id="inventoryNotesLabel" class="subsection-title u-sublabel">Additional Gear &amp; Notes</span>
+            <div id="inventory" class="save-field block-text journal-box rich-text-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="inventoryNotesLabel" data-rich-editor="true" data-rows="10" data-placeholder="Loot, magic items, containers, potions..."></div>
           </div>
         </div>
       </div>
@@ -1915,14 +1948,14 @@
                 <div class="map-sub-row">
                   <span class="map-sub-lbl">Color:</span>
                   <div class="map-swatches-row">
-                    <button type="button" class="vtt-color-swatch active" data-color="#d4af37" style="background:#d4af37;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#ef4444" style="background:#ef4444;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#f97316" style="background:#f97316;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#eab308" style="background:#eab308;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#22c55e" style="background:#22c55e;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#38bdf8" style="background:#38bdf8;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#a855f7" style="background:#a855f7;"></button>
-                    <button type="button" class="vtt-color-swatch" data-color="#ffffff" style="background:#ffffff;"></button>
+                    <button type="button" class="vtt-color-swatch active" data-color="#d4af37" style="background:#d4af37;" aria-label="Gold drawing color" title="Gold"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#ef4444" style="background:#ef4444;" aria-label="Crimson drawing color" title="Crimson"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#f97316" style="background:#f97316;" aria-label="Orange drawing color" title="Orange"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#eab308" style="background:#eab308;" aria-label="Amber drawing color" title="Amber"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#22c55e" style="background:#22c55e;" aria-label="Emerald drawing color" title="Emerald"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#38bdf8" style="background:#38bdf8;" aria-label="Sky blue drawing color" title="Sky Blue"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#a855f7" style="background:#a855f7;" aria-label="Violet drawing color" title="Violet"></button>
+                    <button type="button" class="vtt-color-swatch" data-color="#ffffff" style="background:#ffffff;" aria-label="White drawing color" title="White"></button>
                   </div>
                 </div>
 
@@ -2143,7 +2176,7 @@
                     </div>
                     <label class="btn btn-gold-subtle btn-xs" style="width:100%; text-align:center; cursor:pointer; display:block;">
                       Upload Map Image (PNG / JPG / WebP)
-                      <input class=\"is-hidden\" type="file" id="vttUploadMapInput" accept="image/*" />
+                      <input class="is-hidden" type="file" id="vttUploadMapInput" accept="image/*" />
                     </label>
                     <div style="display:flex; gap:0.35rem; margin-top:0.25rem;">
                       <input type="text" id="vttCustomMapUrlInput" class="vtt-drawer-input" placeholder="Or paste Map Image URL..." style="flex:1;" />
@@ -2306,7 +2339,7 @@
                       <div style="display:flex; gap:0.35rem;">
                         <label class="btn btn-outline btn-xs" style="flex:1; text-align:center; cursor:pointer;">
                           Upload Image
-                          <input class=\"is-hidden\" type="file" id="vttCustomTokFileInput" accept="image/*" />
+                          <input class="is-hidden" type="file" id="vttCustomTokFileInput" accept="image/*" />
                         </label>
                         <input type="text" id="vttCustomTokImg" class="vtt-drawer-input" placeholder="Or Image URL..." style="flex:1;" />
                       </div>
@@ -2455,6 +2488,7 @@
 
       <button type="button" class="dice-station-close-btn" id="closeDiceStationBtn" title="Close Dice Roller (Esc)" aria-label="Close Dice Roller">&times;</button>
     </section>
+    </main>
 
     <!-- ================================================================= -->
     <!-- FOOTER                                                            -->
@@ -2495,10 +2529,10 @@
   <!-- =================================================================== -->
 
   <!-- QUICK SEARCH COMMAND PALETTE MODAL (Ctrl+K) -->
-  <div id="commandPaletteModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="commandPaletteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Quick Search Command Palette">
     <div class="modal-box cmd-palette-box">
       <div class="modal-search-bar">
-        <input type="text" id="commandPaletteInput" placeholder="Quick Search anything on the site (stats, spells, items, features, notes, tabs)..." autocomplete="off" />
+        <input type="text" id="commandPaletteInput" aria-label="Quick Search" placeholder="Quick Search anything on the site (stats, spells, items, features, notes, tabs)..." autocomplete="off" />
         <button class="modal-close-btn" type="button" aria-label="Close">&times;</button>
       </div>
       <div id="commandPaletteResults" class="modal-list"></div>
@@ -2506,10 +2540,10 @@
   </div>
 
   <!-- UNIVERSAL MULTI-PLATFORM IMPORTER MODAL -->
-  <div id="importHubModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="importHubModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="importHubTitle">
     <div class="modal-box" style="max-width: 740px; width: 95%;">
       <div class="modal-header">
-        <h3>Universal Character Importer</h3>
+        <h3 id="importHubTitle">Universal Character Importer</h3>
         <button id="closeImportHubModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; overflow-y: auto; max-height: 80vh;">
@@ -2596,10 +2630,10 @@
   </div>
 
   <!-- SHARE CODE MODAL -->
-  <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="shareCodeModalTitle">
     <div class="modal-box" style="max-width: 420px; width: 95%;">
       <div class="modal-header">
-        <h3>Share Code Generated</h3>
+        <h3 id="shareCodeModalTitle">Share Code Generated</h3>
         <button id="closeShareCodeModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div style="padding: 1.5rem; text-align: center; display: flex; flex-direction: column; gap: 1rem;">
@@ -2611,7 +2645,7 @@
   </div>
 
   <!-- PARTY & DM DASHBOARD MODAL -->
-  <div id="partyModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="partyModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="partyModalTitle">
     <div class="modal-box party-modal-box">
       <div class="modal-header">
         <h3 id="partyModalTitle">Party &amp; DM Dashboard</h3>
@@ -2765,7 +2799,7 @@
                 <option value="save:wis" selected>WIS Save</option>
                 <option value="save:cha">CHA Save</option>
                 <option value="skill:perc">Perception Check</option>
-                <option value="skill:stea">Stealth Check</option>
+                <option value="skill:ste">Stealth Check</option>
                 <option value="skill:ins">Insight Check</option>
                 <option value="skill:inv">Investigation Check</option>
                 <option value="initiative">Roll Initiative</option>
@@ -2789,7 +2823,7 @@
   </div>
 
   <!-- DM FULL CHARACTER INSPECTION MODAL -->
-  <div id="dmInspectModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="dmInspectModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inspectCharTitle">
     <div class="modal-box dm-inspect-box">
       <div class="modal-header">
         <h3 id="inspectCharTitle">DM Inspection</h3>
@@ -2803,10 +2837,10 @@
   </div>
 
   <!-- Interactive Damage / Heal / Temp HP Modal -->
-  <div id="hpModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="hpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="hpModalTitle">
     <div class="modal-box hp-modal-box">
       <div class="modal-header">
-        <h3>Vitality &amp; Health Calculator</h3>
+        <h3 id="hpModalTitle">Vitality &amp; Health Calculator</h3>
         <button id="closeHpModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="hp-modal-content">
@@ -2830,10 +2864,10 @@
   </div>
 
   <!-- Help & Keyboard Shortcuts Modal -->
-  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
     <div class="modal-box help-modal-box">
       <div class="modal-header">
-        <h3>Shortcuts &amp; Community Support</h3>
+        <h3 id="helpModalTitle">Shortcuts &amp; Community Support</h3>
         <button id="closeHelpModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="help-modal-content" style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
@@ -2873,6 +2907,7 @@
               <strong>Hit Dice Healing</strong>
               <span id="shortRestHpBadge" class="rest-stat-pill">HP: 10 / 10</span>
             </div>
+            <div id="shortRestMulticlassPools" class="rest-hd-multiclass-row is-hidden"></div>
             <div class="rest-hd-roller-row">
               <span id="shortRestHdRemain" class="rest-hd-remain">Hit Dice: 1d8</span>
               <div class="rest-hd-btns">
@@ -2892,6 +2927,7 @@
           </div>
 
           <div class="rest-preview-card" id="shortRestArcaneCard">
+            <input type="checkbox" id="arcaneRecoveryUsed" class="save-field is-hidden" hidden />
             <div class="rest-card-head">
               <label class="rest-check-label">
                 <input type="checkbox" id="shortRestArcaneCb" />
@@ -2899,7 +2935,7 @@
               </label>
               <span id="shortRestArcaneBudget" class="rest-stat-pill">Max 1 lvl</span>
             </div>
-            <div class=\"is-hidden\" id="shortRestArcaneBody">
+            <div class="is-hidden" id="shortRestArcaneBody">
               <p class="rest-hint-text">Restore missing 1st–5th level slots up to your recovery level budget:</p>
               <div id="shortRestArcaneSlotsGrid" class="rest-arcane-slots-grid"></div>
             </div>
@@ -2985,9 +3021,22 @@
             <strong>Ability Score Improvement / Feat Milestone!</strong>
             <span id="lvlUpAsiBudgetPill" class="rest-stat-pill">2 Points Left</span>
           </div>
+          <div class="lvlup-feat-picker-row">
+            <select id="lvlUpFeatSelect" class="handout-form-input" aria-label="Choose ASI or Feat">
+              <option value="asi">Ability Score Improvement (+2 Total)</option>
+              <option value="tough">Feat: Tough (+2 HP per level)</option>
+              <option value="resilient_con">Feat: Resilient (CON +1 &amp; Save Prof)</option>
+              <option value="resilient_wis">Feat: Resilient (WIS +1 &amp; Save Prof)</option>
+              <option value="resilient_dex">Feat: Resilient (DEX +1 &amp; Save Prof)</option>
+              <option value="war_caster">Feat: War Caster (ADV Concentration)</option>
+              <option value="alert">Feat: Alert (+5 Initiative)</option>
+              <option value="observant_wis">Feat: Observant (WIS +1, +5 Passives)</option>
+              <option value="observant_int">Feat: Observant (INT +1, +5 Passives)</option>
+            </select>
+          </div>
           <div id="lvlUpAsiGrid" class="lvlup-asi-grid"></div>
           <div style="display: flex; justify-content: flex-end; margin-top: 0.4rem;">
-            <button type="button" class="btn btn-outline btn-xs" id="lvlUpOpenFeatCompendiumBtn">Pick a Feat Instead</button>
+            <button type="button" class="btn btn-outline btn-xs" id="lvlUpOpenFeatCompendiumBtn">Browse All Feats</button>
           </div>
         </div>
 
@@ -3018,10 +3067,10 @@
   </div>
 
   <!-- Load Character Modal -->
-  <div id="loadModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="loadModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="loadModalTitle">
     <div class="modal-box char-modal-box">
       <div class="modal-header">
-        <h3>Saved Adventurers</h3>
+        <h3 id="loadModalTitle">Saved Adventurers</h3>
         <div class="modal-header-actions">
           <button id="loadModalWizardBtn" class="btn btn-primary btn-xs" type="button" title="Create a new character with the Guided Setup Wizard">+ Setup Wizard</button>
           <button id="closeLoadModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
@@ -3032,10 +3081,10 @@
   </div>
 
   <!-- Spells Compendium Modal -->
-  <div id="spellModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="spellModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="spellModalTitle">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>5e Spells Compendium</h3>
+        <h3 id="spellModalTitle">5e Spells Compendium</h3>
         <button id="closeSpellModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
@@ -3047,10 +3096,10 @@
   </div>
 
   <!-- Traits Compendium Modal -->
-  <div id="traitModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="traitModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="traitModalTitle">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>5e Features, Traits &amp; Feats</h3>
+        <h3 id="traitModalTitle">5e Features, Traits &amp; Feats</h3>
         <button id="closeTraitModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
@@ -3062,7 +3111,7 @@
   </div>
 
   <!-- Auth & Cloud Sync Modal -->
-  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="authModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
     <div class="modal-box auth-modal-box">
       <div class="modal-header">
         <h3 id="authModalTitle">Account &amp; Cloud Sync</h3>
@@ -3081,7 +3130,7 @@
           <div class="auth-divider"><span>OR</span></div>
           <button class="btn gray auth-google-btn" id="googleLoginBtn" type="button">Sign in with Google</button>
         </div>
-        <div class=\"is-hidden\" id="authLoggedInView">
+        <div class="is-hidden" id="authLoggedInView">
           <p class="auth-user-label">Signed in as</p>
           <p id="currentUserText" class="auth-user-email"></p>
           <div id="adminBadgeInAccount" class="admin-account-badge is-hidden">Master Admin Verified</div>
@@ -3095,12 +3144,12 @@
   </div>
 
   <!-- MASTER ADMIN CONTROL PANEL MODAL (RESTRICTED TO OWNER EMAIL) -->
-  <div id="adminModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+  <div id="adminModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
     <div class="modal-box admin-modal-box">
       <div class="modal-header admin-modal-header">
         <div class="admin-title-wrap">
           <div>
-            <h3>Master Admin Panel</h3>
+            <h3 id="adminModalTitle">Master Admin Panel</h3>
             <span class="admin-subtitle" id="adminSessionSubtitle">Restricted System Access</span>
           </div>
         </div>
@@ -3131,8 +3180,8 @@
         <div id="adminTabOverview" class="admin-tab-pane active">
           <div class="admin-session-card">
             <div class="admin-session-info">
-              <span class="admin-badge-pill">Verified Owner Session</span>
-              <strong id="adminUserEmailText" class="admin-email-highlight">ludvigpoulsen08@gmail.com</strong>
+              <span class="admin-badge-pill">Verified Admin Session</span>
+              <strong id="adminUserEmailText" class="admin-email-highlight">Authenticated Admin</strong>
               <span id="adminUserUidText" class="admin-uid-text">UID: Checking...</span>
             </div>
             <div class="admin-session-actions">
@@ -3372,12 +3421,8 @@
           </div>
 
           <div class="admin-diag-section" style="margin-top: 1rem;">
-            <h5 style="margin:0 0 0.35rem 0; font-size:0.84rem;">Additional Trusted Admin Emails</h5>
-            <p style="font-size: 0.76rem; color: var(--text-muted); margin: 0.2rem 0 0.45rem;">The primary owner email (<strong>ludvigpoulsen08@gmail.com</strong>) always has master authorization. You can add secondary admin emails below.</p>
-            <div style="display: flex; gap: 0.5rem; align-items: center;">
-              <input type="email" id="adminNewEmailInput" class="handout-form-input" placeholder="secondary-admin@example.com" style="flex: 1;" />
-              <button type="button" class="btn btn-primary btn-xs" id="adminAddEmailBtn">Add Admin</button>
-            </div>
+            <h5 style="margin:0 0 0.35rem 0; font-size:0.84rem;">Server-Verified Admin Access</h5>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0.2rem 0 0.45rem;">Administrator privileges are enforced strictly by Firebase Authentication Custom Claims (<code>admin: true</code> with verified email). Client-side email overrides are disabled.</p>
             <div id="adminEmailsList" style="margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.35rem;"></div>
           </div>
         </div>
@@ -3473,11 +3518,11 @@
   </button>
 
   <!-- CREATE PRIVATE CHAT CHANNEL MODAL -->
-  <div id="createChatModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true">
+  <div id="createChatModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="createChatModalTitle">
     <div class="modal-box create-chat-modal-box">
       <div class="modal-header">
         <div class="create-chat-title-group u-flex-row-gap">
-          <h3 class="u-modal-h3">Create New Chat Channel</h3>
+          <h3 id="createChatModalTitle" class="u-modal-h3">Create New Chat Channel</h3>
         </div>
         <button id="closeCreateChatModalBtn" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
@@ -3507,7 +3552,7 @@
   </div>
 
   <!-- DISCORD STATBLOCK & AVRAE EXPORTER MODAL -->
-  <div id="discordModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="discordModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
     <div class="modal-box discord-modal-box">
       <div class="modal-header">
         <div class="discord-modal-title-wrap">
@@ -3541,7 +3586,7 @@
   </div>
 
   <!-- PARTY HANDOUT VIEWER & CREATOR MODAL -->
-  <div id="handoutModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div id="handoutModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="handoutModalTitle">
     <div class="modal-box handout-modal-box">
       <div class="modal-header">
         <h3 id="handoutModalTitle">Party Handout</h3>
@@ -3569,7 +3614,7 @@
           </div>
 
           <div id="parchmentImageWrap" class="parchment-image-wrap is-hidden">
-            <img id="parchmentImage" src="" alt="Handout attachment" />
+            <img id="parchmentImage" alt="Handout attachment" />
           </div>
           <div id="parchmentContent" class="parchment-body-text"></div>
           <div class="parchment-footer-bar">
@@ -3591,7 +3636,7 @@
             <button type="button" class="handout-cat-btn" data-type="letter">Lore &amp; Notes</button>
             <button type="button" class="handout-cat-btn handout-gift-btn" id="handoutGiftFromSheetBtn" title="Load an item or weapon from your own character sheet to gift to another player">Gift from Sheet</button>
           </div>
-          <select class=\"is-hidden\" id="handoutFormType">
+          <select class="is-hidden" id="handoutFormType">
             <option value="weapon" selected>Weapon</option>
             <option value="item">Item / Gear</option>
             <option value="coin">Coins / Treasure</option>
@@ -3685,6 +3730,10 @@
             </div>
             <div class="coin-split-helper" id="coinSplitHelper">
               <span id="coinSplitText">Total Value: 0 GP • Split: 0 GP per adventurer</span>
+              <label style="display:inline-flex;align-items:center;gap:0.35rem;margin-top:0.3rem;cursor:pointer;font-size:0.78rem;">
+                <input type="checkbox" id="handoutCoinSplitCb" />
+                <span>Equal split per player (each party member claims their share)</span>
+              </label>
             </div>
             <div class="handout-coins-grid">
               <label class="coin-entry cp">
@@ -3711,7 +3760,7 @@
           </div>
 
           <!-- 4. Lore/Document Specific Subform -->
-          <div class=\"is-hidden\" id="handoutStandardFields">
+          <div class="is-hidden" id="handoutStandardFields">
             <div class="handout-form-row">
               <label class="handout-form-label u-col-span-2">
                 <span>Title / Header</span>
@@ -3867,11 +3916,11 @@
   </div>
 
   <!-- Firebase Scripts -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js" integrity="sha384-4gq9w/AGf72FXdNQ3Kn3EqWP7633NbCMjpYHt8YCZyXf23o2opcuAr4cif41tLrC" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" integrity="sha384-xtdq4MQqPj1dB5DQsuw9O7dh4kHhMP/Wp5u8O1jiaWiou13ZfJIgiccjtVK2pBhL" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" integrity="sha384-Qgqc/HETq5lqJnRDqWnV1AZGw3pgMYNUVaqLLN1W/55XuWK94epwbCQrOvdoh1Zo" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js" integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli" crossorigin="anonymous"></script>
   <script src="subclasses-data.js?v=1"></script>
-  <script src="app.js?v=105"></script>
+  <script src="app.js?v=106"></script>
 </body>
 </html>

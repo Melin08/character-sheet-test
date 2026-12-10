@@ -6,19 +6,39 @@
 (function () {
   if (typeof BroadcastChannel === "undefined") return;
   const bc = new BroadcastChannel("owlbear_stream_remote_control");
+  const isAllowedOrigin = (origin) => {
+    if (!origin) return false;
+    return origin === window.location.origin ||
+      origin === "https://adventurercodex.xyz" ||
+      origin === "https://melin08.github.io" ||
+      origin === "https://www.owlbear.rodeo" ||
+      origin === "https://owlbear.rodeo" ||
+      origin === "https://www.owlbear.app" ||
+      origin === "https://owlbear.app" ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  };
+  let parentOrigin = "";
+  try {
+    if (document.referrer) {
+      const refOrigin = new URL(document.referrer).origin;
+      if (isAllowedOrigin(refOrigin)) parentOrigin = refOrigin;
+    }
+  } catch (e) {}
 
   // Forward inputs from Character Sheet BroadcastChannel -> parent Owlbear Rodeo tab
   bc.onmessage = (ev) => {
-    if (ev.data && ev.data.type === "OBR_REMOTE_INPUT") {
+    if (ev.data && ev.data.type === "OBR_REMOTE_INPUT" && parentOrigin) {
       try {
-        window.parent.postMessage(ev.data, "*");
+        window.parent.postMessage(ev.data, parentOrigin);
       } catch (e) {}
     }
   };
 
   // Forward ready/status acks from parent Owlbear Rodeo tab -> Character Sheet BroadcastChannel
   window.addEventListener("message", (ev) => {
+    if (!isAllowedOrigin(ev.origin)) return;
     if (ev.data && ev.data.type === "OBR_STREAM_BRIDGE_READY") {
+      parentOrigin = ev.origin;
       try {
         bc.postMessage(ev.data);
       } catch (e) {}

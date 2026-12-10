@@ -16,6 +16,7 @@
     },
     "condition": {
       "urlFilter": "||owlbear.rodeo",
+      "initiatorDomains": ["adventurercodex.xyz", "melin08.github.io", "localhost", "127.0.0.1"],
       "resourceTypes": ["sub_frame", "main_frame", "xmlhttprequest", "script", "stylesheet", "image", "other"]
     }
   },
@@ -36,6 +37,7 @@
     },
     "condition": {
       "urlFilter": "||owlbear.app",
+      "initiatorDomains": ["adventurercodex.xyz", "melin08.github.io", "localhost", "127.0.0.1"],
       "resourceTypes": ["sub_frame", "main_frame", "xmlhttprequest", "script", "stylesheet", "image", "other"]
     }
   }
