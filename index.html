@@ -538,11 +538,13 @@
           </div>
 
           <div class="hero-stat-orb initiative-orb">
-            <button type="button" class="initiative-orb-trigger" id="rollInitiativeOrb" aria-label="Roll Initiative" title="Click to Roll Initiative!">
-              <span class="orb-caption">Initiative</span>
-              <span id="initiativeDisplay" class="orb-val">+0</span>
-            </button>
-            <input type="number" id="initBonusMod" class="save-field init-misc-input center" value="0" aria-label="Misc Initiative Bonus" title="Misc Initiative Bonus" />
+            <span class="orb-caption">Initiative</span>
+            <div class="init-orb-row">
+              <button type="button" class="initiative-orb-trigger" id="rollInitiativeOrb" aria-label="Roll Initiative" title="Click to Roll Initiative!">
+                <span id="initiativeDisplay" class="orb-val">+0</span>
+              </button>
+              <input type="number" id="initBonusMod" class="save-field init-misc-input center" value="0" aria-label="Misc Initiative Bonus" title="Misc Initiative Bonus" />
+            </div>
           </div>
 
           <div class="hero-stat-orb" id="speedOrb" data-blur-id="speed">

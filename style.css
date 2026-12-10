@@ -1879,9 +1879,9 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   background: linear-gradient(145deg, rgba(22, 17, 30, 0.75) 0%, rgba(12, 9, 17, 0.88) 100%);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
-  padding: 0.5rem 0.65rem;
-  width: 84px;
-  min-width: 84px;
+  padding: 0.5rem 0.7rem;
+  width: auto;
+  min-width: 96px;
   height: 68px;
   display: flex;
   flex-direction: column;
@@ -1916,7 +1916,7 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   font-weight: 700;
   text-transform: uppercase;
   color: var(--accent-gold);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.05em;
   text-align: center;
   margin: 0;
   line-height: 1.1;
@@ -13346,24 +13346,23 @@ body.theme-parchment .wiz-choice-head {
 
 .hero-stat-orb.initiative-orb {
   cursor: default;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.55rem;
+  justify-content: space-between;
+  padding: 0.5rem 0.7rem;
 }
 
 .initiative-orb-trigger {
   background: none;
   border: none;
-  padding: 0.1rem 0.25rem;
+  padding: 0 0.2rem;
   margin: 0;
   color: inherit;
   font: inherit;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  height: 32px;
   cursor: pointer;
   border-radius: 6px;
 }
