@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=106" />
+  <link rel="stylesheet" href="style.css?v=107" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -1013,7 +1013,10 @@
           <div class="right-pane">
             <div class="pane-header flex-header">
               <h2 class="section-title">Weapons Arsenal</h2>
-              <button type="button" class="btn btn-add-weapon" id="addWeaponBtn">+ Add Weapon</button>
+              <div style="display:flex; gap:0.4rem; align-items:center;">
+                <button type="button" class="btn btn-outline btn-xs" id="openGearCompendiumWeaponsBtn" title="Browse &amp; add official 5e weapons">5e Catalog</button>
+                <button type="button" class="btn btn-add-weapon" id="addWeaponBtn">+ Add Weapon</button>
+              </div>
             </div>
 
             <div class="combat-riders-bar" id="combatRidersBar" role="group" aria-label="Combat attack and damage riders">
@@ -1061,6 +1064,7 @@
                 <div class="conditions-header-bar">
                   <div class="conditions-title-wrap">
                     <span class="tactical-title">Conditions</span>
+                    <button type="button" id="openRulesRefBtn" class="clear-conds-link" title="Damage types, cover, concentration &amp; 5e combat rules">5e Rules</button>
                     <button type="button" id="clearConditionsBtn" class="clear-conds-link">Reset</button>
                   </div>
                   <div class="exhaustion-meter">
@@ -1392,6 +1396,9 @@
           <button type="button" class="cat-pill" data-filter="class">Class Features</button>
           <button type="button" class="cat-pill" data-filter="racial">Racial Traits</button>
           <button type="button" class="cat-pill" data-filter="feat">Feats</button>
+          <button type="button" class="cat-pill" data-filter="style">Fighting Styles</button>
+          <button type="button" class="cat-pill" data-filter="invocation">Invocations &amp; Magic</button>
+          <button type="button" class="cat-pill" data-filter="maneuver">Maneuvers &amp; Runes</button>
         </div>
 
         <div id="traitsList" class="traits-grid-container"></div>
@@ -1569,6 +1576,7 @@
             <div class="pane-header flex-header inv-header-bar">
               <h2 class="section-title">Equipment &amp; Backpack</h2>
               <input type="text" id="filterInventoryInput" class="spell-filter-input inv-filter-input" placeholder="Filter items..." />
+              <button type="button" class="btn btn-gold-subtle btn-xs" id="openGearCompendiumInvBtn" title="Browse official 5e armor, shields, tools, packs &amp; gear">5e Gear</button>
               <button type="button" class="btn btn-outline btn-xs" id="addInventoryItemBtn">+ Add Item</button>
             </div>
             <div id="structuredInventoryList" class="structured-inv-list"></div>
@@ -3105,10 +3113,43 @@
         <button id="closeTraitModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="traitSearchInput" placeholder="Search abilities, traits, feats &amp; powers..." autocomplete="off" />
+        <input type="text" id="traitSearchInput" placeholder="Search abilities, traits, feats, styles &amp; invocations..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomTraitBtn">+ Custom Ability</button>
       </div>
       <div id="traitApiList" class="modal-list"></div>
+    </div>
+  </div>
+
+  <!-- 5e Weapons, Armor & Equipment Compendium Modal -->
+  <div id="gearCompendiumModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gearCompendiumModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="gearCompendiumModalTitle">5e Weapons, Armor &amp; Equipment</h3>
+        <button id="closeGearCompendiumModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-search-bar">
+        <input type="text" id="gearCompendiumSearchInput" placeholder="Search weapons, armor, artisan's tools, potions, packs..." autocomplete="off" />
+      </div>
+      <div class="category-filter-pills" id="gearCompendiumCatBar" style="margin-bottom:0.65rem;">
+        <button type="button" class="cat-pill active" data-gear-cat="all">All</button>
+        <button type="button" class="cat-pill" data-gear-cat="weapons">Weapons</button>
+        <button type="button" class="cat-pill" data-gear-cat="armor">Armor &amp; Shields</button>
+        <button type="button" class="cat-pill" data-gear-cat="tools">Tools &amp; Instruments</button>
+        <button type="button" class="cat-pill" data-gear-cat="potions">Potions &amp; Combat</button>
+        <button type="button" class="cat-pill" data-gear-cat="gear">Packs &amp; Gear</button>
+      </div>
+      <div id="gearCompendiumList" class="modal-list"></div>
+    </div>
+  </div>
+
+  <!-- 5e Core Rules & Damage Reference Modal -->
+  <div id="rulesReferenceModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rulesReferenceModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="rulesReferenceModalTitle">D&amp;D 5e Core Combat &amp; Conditions Reference</h3>
+        <button id="closeRulesReferenceModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div id="rulesReferenceContent" class="modal-list" style="max-height:70vh; overflow-y:auto;"></div>
     </div>
   </div>
 
@@ -4021,6 +4062,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" integrity="sha384-Qgqc/HETq5lqJnRDqWnV1AZGw3pgMYNUVaqLLN1W/55XuWK94epwbCQrOvdoh1Zo" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js" integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli" crossorigin="anonymous"></script>
   <script src="subclasses-data.js?v=1"></script>
-  <script src="app.js?v=106"></script>
+  <script src="rules5e-data.js?v=1"></script>
+  <script src="app.js?v=107"></script>
 </body>
 </html>
