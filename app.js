@@ -4447,8 +4447,10 @@ function resetSheet(options = {}) {
 function switchMainTab(targetId) {
   if (!targetId) return;
   document.querySelectorAll(".main-tab").forEach((b) => {
-    if (b.dataset.target === targetId) b.classList.add("active");
-    else b.classList.remove("active");
+    const isActive = b.dataset.target === targetId;
+    b.classList.toggle("active", isActive);
+    if (isActive) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
   });
   document.querySelectorAll(".tab-page").forEach((p) => {
     if (p.id === targetId) p.classList.add("active");
