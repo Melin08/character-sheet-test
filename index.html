@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b090f" />
+  <meta name="theme-color" content="#0c0d10" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Adventurer Codex</title>
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=106" />
+  <link rel="stylesheet" href="style.css?v=107" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -37,11 +37,6 @@
 
   <!-- Toast Notification -->
   <div id="saveToast" class="toast-banner" role="status" aria-live="polite">Saved</div>
-
-  <!-- Subtle Modern Ambient Mesh -->
-  <div class="ambient-glow glow-crimson"></div>
-  <div class="ambient-glow glow-sapphire"></div>
-  <div class="ambient-glow glow-gold"></div>
 
   <!-- SLEEK STUDIO TOP NAVBAR (FULL-BLEED EDGE-TO-EDGE) -->
   <header class="top-command-bar" id="codexTopBar">
@@ -80,20 +75,13 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span>Quick Search</span>
+            <span>Search</span>
             <kbd class="cmd-kbd" id="quickActionShortcutKbd">Ctrl+K</kbd>
-          </button>
-
-          <button class="btn btn-ghost top-bar-hide-btn" id="hideTopBarBtn" type="button" title="Hide top menu" aria-label="Hide top menu" aria-controls="codexTopBar" aria-expanded="true">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="18 15 12 9 6 15"></polyline>
-              <polyline points="18 21 12 15 6 21"></polyline>
-            </svg>
           </button>
         </div>
       </div>
 
-      <!-- Secondary Sub-Toolbar: Party, Theme, Account & File Vault -->
+      <!-- Right Deck: Party, Theme, File Vault, Account & Collapse -->
       <div class="command-actions">
         <div class="command-left-Utilities">
           <button class="btn btn-primary dm-hub-trigger" id="partyModalBtn" type="button" title="Party &amp; DM Dashboard">
@@ -351,6 +339,8 @@
             <button class="btn btn-danger-ghost" id="deleteBtn" type="button" title="Delete Character">Delete</button>
           </div>
 
+          </div><!-- /.command-secondary-tools -->
+
           <div class="auth-box">
             <button class="btn btn-outline" id="authModalBtn" type="button">Account</button>
             <button class="btn admin-nav-btn is-hidden" id="topNavAdminBtn" type="button" title="Master Admin Control Panel">
@@ -360,7 +350,13 @@
               <span>Admin</span>
             </button>
           </div>
-          </div><!-- /.command-secondary-tools -->
+
+          <button class="btn btn-ghost top-bar-hide-btn" id="hideTopBarBtn" type="button" title="Hide top menu" aria-label="Hide top menu" aria-controls="codexTopBar" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"></polyline>
+              <polyline points="18 21 12 15 6 21"></polyline>
+            </svg>
+          </button>
         </div>
       </div>
     </div>
@@ -375,95 +371,86 @@
     <span>Show Menu</span>
   </button>
 
+  <!-- STICKY HORIZONTAL WORKSPACE NAVIGATION STRIP -->
+  <div class="workspace-nav-strip" id="workspaceNavStrip">
+    <div class="workspace-nav-inner">
+      <nav class="codex-navigation-dock" id="mainNavDock" aria-label="Character Sheet Sections">
+        <button class="main-tab active" data-target="tab-stats" type="button" aria-current="page">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M12 2L20 6v6c0 5.5-3.4 9.6-8 11-4.6-1.4-8-5.5-8-11V6l8-4z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+          <span class="nav-tab-label">Combat &amp; Core</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">1</kbd>
+        </button>
+
+        <button class="main-tab" data-target="tab-traits" type="button">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span class="nav-tab-label">Features &amp; Traits</span>
+          <span class="tab-counter-pill" id="traitsCountBadge">0</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">2</kbd>
+        </button>
+
+        <button class="main-tab" data-target="tab-spells" type="button">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"></path>
+          </svg>
+          <span class="nav-tab-label">Spells &amp; Grimoire</span>
+          <span class="tab-counter-pill" id="spellsCountBadge">0</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">3</kbd>
+        </button>
+
+        <button class="main-tab" data-target="tab-inventory" type="button">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="nav-tab-label">Inventory &amp; Vault</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">4</kbd>
+        </button>
+
+        <button class="main-tab" data-target="tab-companions" type="button">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span class="nav-tab-label">Companions &amp; Creatures</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">5</kbd>
+        </button>
+
+        <button class="main-tab" data-target="tab-journal" type="button">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <span class="nav-tab-label">Notes &amp; Quests</span>
+          <span class="tab-counter-pill is-hidden" id="journalUnreadBadge">0</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">6</kbd>
+        </button>
+
+        <button class="main-tab" data-target="tab-owlbear" type="button" id="mainTabOwlbearBtn">
+          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+            <line x1="8" y1="2" x2="8" y2="18"></line>
+            <line x1="16" y1="6" x2="16" y2="22"></line>
+          </svg>
+          <span class="nav-tab-label">Map</span>
+          <span class="tab-counter-pill u-badge-live is-hidden" id="owlbearNavBadge">LIVE</span>
+          <kbd class="rail-shortcut-kbd" aria-hidden="true">7</kbd>
+        </button>
+      </nav>
+    </div>
+  </div>
+
   <div class="sheet-container" id="sheetContainer">
-    <div class="codex-workspace-shell">
-      <aside class="codex-rail" id="codexWorkspaceRail" aria-label="Sheet Workspace Navigation">
-        <nav class="codex-navigation-dock" id="mainNavDock" aria-label="Character Sheet Sections">
-          <div class="rail-nav-group">
-            <span class="rail-group-label">Character</span>
-            <button class="main-tab active" data-target="tab-stats" type="button">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M12 2L20 6v6c0 5.5-3.4 9.6-8 11-4.6-1.4-8-5.5-8-11V6l8-4z"></path>
-                <path d="M9 12l2 2 4-4"></path>
-              </svg>
-              <span class="nav-tab-label">Combat &amp; Core</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">1</kbd>
-            </button>
+    <main id="mainSheetWorkspace" class="codex-stage">
+      <h1 class="sr-only">Adventurer Codex — Interactive D&amp;D 5e Character Sheet</h1>
 
-            <button class="main-tab" data-target="tab-traits" type="button">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              <span class="nav-tab-label">Features &amp; Traits</span>
-              <span class="tab-counter-pill" id="traitsCountBadge">0</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">2</kbd>
-            </button>
-          </div>
-
-          <div class="rail-nav-group">
-            <span class="rail-group-label">Arcana &amp; Gear</span>
-            <button class="main-tab" data-target="tab-spells" type="button">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"></path>
-              </svg>
-              <span class="nav-tab-label">Spells &amp; Grimoire</span>
-              <span class="tab-counter-pill" id="spellsCountBadge">0</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">3</kbd>
-            </button>
-
-            <button class="main-tab" data-target="tab-inventory" type="button">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-                <line x1="3" y1="6" x2="21" y2="6"></line>
-                <path d="M16 10a4 4 0 0 1-8 0"></path>
-              </svg>
-              <span class="nav-tab-label">Inventory &amp; Vault</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">4</kbd>
-            </button>
-          </div>
-
-          <div class="rail-nav-group">
-            <span class="rail-group-label">Tabletop</span>
-            <button class="main-tab" data-target="tab-companions" type="button">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <circle cx="12" cy="12" r="9"></circle>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-              <span class="nav-tab-label">Companions &amp; Creatures</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">5</kbd>
-            </button>
-
-            <button class="main-tab" data-target="tab-journal" type="button">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-              </svg>
-              <span class="nav-tab-label">Notes &amp; Quests</span>
-              <span class="tab-counter-pill is-hidden" id="journalUnreadBadge">0</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">6</kbd>
-            </button>
-
-            <button class="main-tab" data-target="tab-owlbear" type="button" id="mainTabOwlbearBtn">
-              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-                <line x1="8" y1="2" x2="8" y2="18"></line>
-                <line x1="16" y1="6" x2="16" y2="22"></line>
-              </svg>
-              <span class="nav-tab-label">Map</span>
-              <span class="tab-counter-pill u-badge-live is-hidden" id="owlbearNavBadge">LIVE</span>
-              <kbd class="rail-shortcut-kbd" aria-hidden="true">7</kbd>
-            </button>
-          </div>
-        </nav>
-      </aside>
-
-      <main id="mainSheetWorkspace" class="codex-stage">
-        <h1 class="sr-only">Adventurer Codex — Interactive D&amp;D 5e Character Sheet</h1>
-
-    <!-- TWO-BAY ASYMMETRIC CHARACTER DOSSIER -->
+    <!-- HORIZONTAL CHARACTER FOLIO MASTHEAD -->
     <section class="hero-codex-card" id="heroCodexBanner">
-      <svg class="dossier-corner-svg corner-tl" viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><path d="M2 22V2H22M2 8H8V2" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.5"/></svg>
-      <svg class="dossier-corner-svg corner-tr" viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><path d="M34 22V2H14M34 8H28V2" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.5"/></svg>
       <div class="hero-codex-main">
         <div class="hero-identity-plate">
           <!-- Avatar Portal -->
@@ -2525,7 +2512,6 @@
       <button type="button" class="dice-station-close-btn" id="closeDiceStationBtn" title="Close Dice Roller (Esc)" aria-label="Close Dice Roller">&times;</button>
     </section>
     </main>
-    </div><!-- /.codex-workspace-shell -->
 
     <!-- FOOTER -->
     <footer class="sheet-footer">
@@ -4053,6 +4039,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" integrity="sha384-Qgqc/HETq5lqJnRDqWnV1AZGw3pgMYNUVaqLLN1W/55XuWK94epwbCQrOvdoh1Zo" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js" integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli" crossorigin="anonymous"></script>
   <script src="subclasses-data.js?v=1"></script>
-  <script src="app.js?v=106"></script>
+  <script src="app.js?v=107"></script>
 </body>
 </html>

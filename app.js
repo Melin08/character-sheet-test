@@ -1078,9 +1078,9 @@ const THEME_DEFINITIONS = {
   "theme-nexus": {
     name: "Arcane Codex",
     palette: "Gold & Obsidian",
-    primary: "#d4af37",
-    accent: "#201a2b",
-    accentBorder: "rgba(212, 175, 55, 0.5)"
+    primary: "#d4a644",
+    accent: "#191c23",
+    accentBorder: "rgba(212, 166, 68, 0.45)"
   },
   "theme-parchment": {
     name: "Ancient Parchment",
