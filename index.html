@@ -467,48 +467,88 @@
             <span id="charName" class="save-field hero-name-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Untitled Adventurer"></span>
           </div>
 
-          <div class="hero-badges-strip">
-            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="class">
-              <span class="pill-title">Class</span>
-              <span id="charClass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="classDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Class..."></span>
+          <div class="hero-badges-strip" id="heroBadgesStrip">
+            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="class" data-pill-key="class">
+              <div class="pill-head-row">
+                <span class="pill-title">Class</span>
+                <span id="charClass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="classDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Class..."></span>
+                <div class="pill-actions">
+                  <button type="button" class="pill-expand-btn" aria-expanded="false" aria-controls="pillDetail_class" aria-label="Expand Class details" title="Expand / collapse Class details">
+                    <svg class="pill-expand-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Class privacy blur">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="pillDetail_class" class="pill-detail-drawer" hidden></div>
               <div id="classDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Classes"></div>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Class privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
             </div>
 
-            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="subclass">
-              <span class="pill-title">Subclass</span>
-              <span id="charSubclass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="subclassDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Archetype..."></span>
+            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="subclass" data-pill-key="subclass">
+              <div class="pill-head-row">
+                <span class="pill-title">Subclass</span>
+                <span id="charSubclass" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="subclassDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Archetype..."></span>
+                <div class="pill-actions">
+                  <button type="button" class="pill-expand-btn" aria-expanded="false" aria-controls="pillDetail_subclass" aria-label="Expand Subclass details" title="Expand / collapse Subclass details">
+                    <svg class="pill-expand-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Subclass privacy blur">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="pillDetail_subclass" class="pill-detail-drawer" hidden></div>
               <div id="subclassDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Subclasses"></div>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Subclass privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
             </div>
 
-            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="race">
-              <span class="pill-title">Race</span>
-              <span id="charRace" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="raceDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Race..."></span>
+            <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="race" data-pill-key="race">
+              <div class="pill-head-row">
+                <span class="pill-title">Race</span>
+                <span id="charRace" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="raceDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Race..."></span>
+                <div class="pill-actions">
+                  <button type="button" class="pill-expand-btn" aria-expanded="false" aria-controls="pillDetail_race" aria-label="Expand Race details" title="Expand / collapse Race details">
+                    <svg class="pill-expand-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Race privacy blur">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="pillDetail_race" class="pill-detail-drawer" hidden></div>
               <div id="raceDropdown" class="dropdown-menu" role="listbox" aria-label="D&amp;D Races"></div>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Race privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
             </div>
 
-            <div class="codex-field-pill" data-blur-id="background">
-              <span class="pill-title">Background</span>
-              <span id="charBackground" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Background..."></span>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Background privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
+            <div class="codex-field-pill" data-blur-id="background" data-pill-key="background">
+              <div class="pill-head-row">
+                <span class="pill-title">Background</span>
+                <span id="charBackground" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Background..."></span>
+                <div class="pill-actions">
+                  <button type="button" class="pill-expand-btn" aria-expanded="false" aria-controls="pillDetail_background" aria-label="Expand Background details" title="Expand / collapse Background details">
+                    <svg class="pill-expand-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Background privacy blur">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="pillDetail_background" class="pill-detail-drawer" hidden></div>
             </div>
 
-            <div class="codex-field-pill" data-blur-id="alignment">
-              <span class="pill-title">Alignment</span>
-              <span id="charAlignment" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Alignment..."></span>
-              <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Alignment privacy blur">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
+            <div class="codex-field-pill" data-blur-id="alignment" data-pill-key="alignment">
+              <div class="pill-head-row">
+                <span class="pill-title">Alignment</span>
+                <span id="charAlignment" class="save-field pill-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Alignment..."></span>
+                <div class="pill-actions">
+                  <button type="button" class="pill-expand-btn" aria-expanded="false" aria-controls="pillDetail_alignment" aria-label="Expand Alignment details" title="Expand / collapse Alignment details">
+                    <svg class="pill-expand-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                  </button>
+                  <button type="button" class="blur-toggle-btn" title="Toggle privacy blur" aria-label="Toggle Alignment privacy blur">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="pillDetail_alignment" class="pill-detail-drawer" hidden></div>
             </div>
           </div>
         </div>

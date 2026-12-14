@@ -2239,6 +2239,7 @@ function syncSmartWeaponsInPlace(mods, prof, spellMod) {
 }
 
 function recalculateAll() {
+  if (typeof refreshHeroPillDetails === "function") refreshHeroPillDetails();
   const levelInput = document.getElementById("charLevel");
   const level = Math.min(20, Math.max(1, parseInt(levelInput?.value, 10) || 1));
   syncHitDiceToLevel(level);
@@ -10951,6 +10952,154 @@ document.getElementById("charRace")?.addEventListener("input", (e) => {
 initDropdownKeyboardNavigation("charClass", "classDropdown");
 initDropdownKeyboardNavigation("charSubclass", "subclassDropdown");
 initDropdownKeyboardNavigation("charRace", "raceDropdown");
+
+function buildHeroPillDetailHtml(pillKey) {
+  const getVal = (id) => getPlainTextFieldValue(document.getElementById(id));
+  const chips = [];
+  let fullText = "";
+
+  if (pillKey === "class") {
+    fullText = getVal("charClass");
+    const primaryClass = (Array.isArray(myClassLevels) && myClassLevels[0]?.name) || fullText.split(/[\/(]/)[0].trim();
+    const def = typeof DND_CLASS_DEFAULTS === "object" ? DND_CLASS_DEFAULTS[primaryClass] : null;
+    const lvl = parseInt(document.getElementById("charLevel")?.value, 10) || 1;
+    const hd = document.getElementById("hitDieSize")?.value || def?.hitDie || "8";
+    chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Lvl</span> ${lvl}</span>`);
+    chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Hit Die</span> d${escapeHtml(String(hd))}</span>`);
+    if (def?.saves?.length) {
+      chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Saves</span> ${escapeHtml(def.saves.map((s) => s.toUpperCase()).join(" / "))}</span>`);
+    }
+    const spellStat = getVal("spellAbility") || def?.spellAbility;
+    if (spellStat) {
+      chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Cast</span> ${escapeHtml(spellStat.toUpperCase())}</span>`);
+    }
+    if (Array.isArray(myClassLevels) && myClassLevels.length > 1) {
+      const multiStr = myClassLevels.filter((c) => c && c.name && (c.level || 0) > 0).map((c) => `${c.name} ${c.level}`).join(" / ");
+      if (multiStr) {
+        chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Split</span> ${escapeHtml(multiStr)}</span>`);
+      }
+    }
+  } else if (pillKey === "subclass") {
+    fullText = getVal("charSubclass");
+    const activeClass = getVal("charClass").split(/[\/(]/)[0].trim();
+    if (activeClass) {
+      chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Class</span> ${escapeHtml(activeClass)}</span>`);
+    }
+    const subDef = (activeClass && fullText && typeof getSubclassDefinition === "function")
+      ? getSubclassDefinition(activeClass, fullText)
+      : null;
+    if (subDef?.spellAbility) {
+      chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Spell Stat</span> ${escapeHtml(subDef.spellAbility)}</span>`);
+    }
+    if (subDef?.casterRole) {
+      chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Caster</span> ${escapeHtml(subDef.casterRole)}</span>`);
+    }
+  } else if (pillKey === "race") {
+    fullText = getVal("charRace");
+    const curSpd = parseInt(document.getElementById("charSpeed")?.value, 10) || 30;
+    const presetSpd = (fullText && typeof DND_RACE_SPEEDS === "object") ? DND_RACE_SPEEDS[fullText] : undefined;
+    chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Speed</span> ${curSpd} ft</span>`);
+    if (presetSpd !== undefined && presetSpd !== curSpd) {
+      chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Base</span> ${presetSpd} ft</span>`);
+    }
+  } else if (pillKey === "background") {
+    fullText = getVal("charBackground");
+    chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Origin</span> Background</span>`);
+  } else if (pillKey === "alignment") {
+    fullText = getVal("charAlignment");
+    chips.push(`<span class="pill-meta-chip"><span class="pill-meta-chip-label">Ethos</span> Moral &amp; Ethical</span>`);
+  }
+
+  const displayText = fullText
+    ? `<div class="pill-detail-full">${escapeHtml(fullText)}</div>`
+    : `<div class="pill-detail-empty">No ${escapeHtml(pillKey)} set — click the field above to edit.</div>`;
+  const metaHtml = chips.length ? `<div class="pill-meta-row">${chips.join("")}</div>` : "";
+  return `${displayText}${metaHtml}`;
+}
+
+function refreshHeroPillDetails() {
+  document.querySelectorAll("#heroBadgesStrip .codex-field-pill.is-expanded").forEach((pill) => {
+    const key = pill.dataset.pillKey;
+    const drawer = pill.querySelector(".pill-detail-drawer");
+    if (key && drawer) {
+      drawer.innerHTML = buildHeroPillDetailHtml(key);
+    }
+  });
+}
+
+function toggleHeroPill(pill, forceState) {
+  if (!pill) return;
+  const expandBtn = pill.querySelector(".pill-expand-btn");
+  const drawer = pill.querySelector(".pill-detail-drawer");
+  const key = pill.dataset.pillKey;
+  const next = typeof forceState === "boolean" ? forceState : !pill.classList.contains("is-expanded");
+
+  pill.classList.toggle("is-expanded", next);
+  if (expandBtn) {
+    expandBtn.setAttribute("aria-expanded", next ? "true" : "false");
+    const titleText = pill.querySelector(".pill-title")?.textContent?.trim() || "Field";
+    expandBtn.setAttribute("aria-label", `${next ? "Collapse" : "Expand"} ${titleText} details`);
+  }
+  if (drawer) {
+    if (next && key) {
+      drawer.innerHTML = buildHeroPillDetailHtml(key);
+    }
+    drawer.hidden = !next;
+  }
+}
+
+function initHeroPillExpanders() {
+  const strip = document.getElementById("heroBadgesStrip");
+  if (!strip || strip.dataset.pillExpandersBound === "true") return;
+  strip.dataset.pillExpandersBound = "true";
+
+  strip.addEventListener("click", (e) => {
+    const blurBtn = e.target.closest(".blur-toggle-btn");
+    if (blurBtn) return;
+    if (e.target.closest(".dropdown-menu")) return;
+
+    const expandBtn = e.target.closest(".pill-expand-btn");
+    const titleEl = e.target.closest(".pill-title");
+    const pill = e.target.closest(".codex-field-pill");
+    if (!pill) return;
+
+    if (expandBtn || titleEl) {
+      e.preventDefault();
+      toggleHeroPill(pill);
+      return;
+    }
+
+    if (!e.target.closest(".pill-input") && !e.target.closest(".pill-detail-drawer")) {
+      toggleHeroPill(pill);
+    }
+  });
+
+  strip.addEventListener("input", (e) => {
+    const pill = e.target.closest(".codex-field-pill.is-expanded");
+    if (pill) {
+      const key = pill.dataset.pillKey;
+      const drawer = pill.querySelector(".pill-detail-drawer");
+      if (key && drawer) drawer.innerHTML = buildHeroPillDetailHtml(key);
+    }
+  });
+
+  strip.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const pill = e.target.closest(".codex-field-pill.is-expanded");
+      const hasOpenDropdown = pill?.querySelector(".dropdown-menu.open");
+      if (pill && !hasOpenDropdown) {
+        toggleHeroPill(pill, false);
+        pill.querySelector(".pill-expand-btn")?.focus();
+      }
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initHeroPillExpanders, { once: true });
+} else {
+  initHeroPillExpanders();
+}
 
 document.getElementById("themeDropdownWrapper")?.addEventListener("keydown", (e) => {
   const menu = document.getElementById("themeDropdownMenu");
