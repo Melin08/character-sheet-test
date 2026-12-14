@@ -1984,7 +1984,7 @@
                     <option value="7">Thick</option>
                   </select>
                   <button type="button" class="map-sub-pill-btn" id="vttUndoDrawingBtn">Undo</button>
-                  <button type="button" class="map-sub-pill-btn" id="vttClearDrawingsBtn" style="color:#f87171;">Clear All</button>
+                  <button type="button" class="map-sub-pill-btn" id="vttClearDrawingsBtn" style="color: var(--effect-warning);">Clear All</button>
                 </div>
               </div>
 
@@ -2226,7 +2226,7 @@
 
                     <!-- Directional Grid Expansion -->
                     <div class="map-grid-directional-expand">
-                      <span style="font-size:0.68rem; font-weight:700; color:var(--accent-gold); text-transform:uppercase;">Expand Grid in Direction:</span>
+                      <span style="font-size:0.72rem; font-weight:700; color:var(--accent-gold); text-transform:uppercase;">Expand Grid in Direction:</span>
                       <div class="map-dir-expand-grid">
                         <button type="button" class="btn btn-outline btn-xs map-dir-btn" id="vttExpandNorthBtn" title="Expand Map Upward (+4 Rows)">North (+4)</button>
                         <div style="display:flex; gap:0.35rem; width:100%;">
@@ -2360,7 +2360,7 @@
                       <span class="vtt-drawer-sec-title">Tokens on Map</span>
                       <div style="display:flex; gap:0.25rem; align-items:center;">
                         <button type="button" class="btn btn-gold-subtle btn-xs" id="vttSyncPartyTokensBtn" title="Spawn or update tokens with avatars and condition rings for connected party members">Sync Party</button>
-                        <button type="button" class="btn btn-ghost btn-xs" id="vttClearAllTokensBtn" style="font-size:0.65rem; color:#f87171;">Clear All</button>
+                        <button type="button" class="btn btn-ghost btn-xs" id="vttClearAllTokensBtn" style="font-size:0.72rem; color: var(--effect-warning);">Clear All</button>
                       </div>
                     </div>
                     <div class="vtt-active-tokens-list" id="vttActiveTokensList"></div>
@@ -2378,7 +2378,7 @@
                         <button type="button" class="btn btn-ghost btn-xs" id="mapInitClearBtn">Clear</button>
                       </div>
                     </div>
-                    <p style="font-size:0.68rem; color:var(--text-dim); margin:0;">Select any token on the map and click <strong>Init</strong> to add it to turn order.</p>
+                    <p style="font-size:0.72rem; color:var(--text-dim); margin:0;">Select any token on the map and click <strong>Init</strong> to add it to turn order.</p>
                     <div class="map-init-tracker-list" id="mapInitTrackerList"></div>
                   </div>
                 </div>
@@ -3221,7 +3221,7 @@
             </div>
             <div class="admin-stat-card">
               <span class="admin-stat-label">Cloud Firestore</span>
-              <span class="admin-stat-value" id="adminStatCloudStatus" style="color: #10b981;">Online</span>
+              <span class="admin-stat-value" id="adminStatCloudStatus" style="color: var(--effect-positive);">Online</span>
               <span class="admin-stat-sub">Live Sync Engine</span>
             </div>
           </div>
@@ -3676,7 +3676,7 @@
         </div>
         <div class="discord-preview-panel">
           <div class="discord-preview-top-bar">
-            <span class="discord-channel-tag"><span style="color:#80848e;">#</span> campaign-chat</span>
+            <span class="discord-channel-tag"><span style="color: var(--text-dim);">#</span> campaign-chat</span>
             <button type="button" id="copyDiscordStatblockBtn" class="btn btn-primary btn-xs">Copy to Clipboard</button>
           </div>
           <textarea id="discordStatblockText" class="discord-output-textarea" readonly spellcheck="false"></textarea>

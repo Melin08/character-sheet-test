@@ -1,17 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
   <defs>
-    <linearGradient id="d20Gold" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#f7d36f"/>
-      <stop offset="55%" stop-color="#d4af37"/>
-      <stop offset="100%" stop-color="#8b5a12"/>
+    <linearGradient id="d20Gold" x1="10" y1="4" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#85580f"/>
     </linearGradient>
-    <linearGradient id="d20Core" x1="32" y1="12" x2="32" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2a2139"/>
-      <stop offset="100%" stop-color="#110d19"/>
+    <linearGradient id="d20Core" x1="32" y1="8" x2="32" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#282036"/>
+      <stop offset="100%" stop-color="#0f0b16"/>
+    </linearGradient>
+    <linearGradient id="d20Sheen" x1="16" y1="14" x2="48" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#d4af37" stop-opacity="0.06"/>
     </linearGradient>
   </defs>
-  <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="url(#d20Core)" stroke="url(#d20Gold)" stroke-width="2.6" stroke-linejoin="round"/>
-  <polygon points="32,14 48,40 16,40" fill="rgba(212,175,55,0.14)" stroke="url(#d20Gold)" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M32 4V14M56 18L32 14L8 18M56 18L48 40L56 46M8 18L16 40L8 46M48 40L32 60L16 40M8 46L32 60L56 46" stroke="url(#d20Gold)" stroke-width="1.65" stroke-linejoin="round" opacity="0.88"/>
-  <text x="32" y="36" text-anchor="middle" fill="#f7d36f" font-family="Georgia, serif" font-size="11.5" font-weight="700" letter-spacing="-0.4">20</text>
+  <polygon points="32,3 57,17.5 57,46.5 32,61 7,46.5 7,17.5" fill="url(#d20Core)" stroke="url(#d20Gold)" stroke-width="2.6" stroke-linejoin="round"/>
+  <polygon points="32,7 53.5,19.5 53.5,44.5 32,57 10.5,44.5 10.5,19.5" stroke="#fde68a" stroke-opacity="0.22" stroke-width="1" stroke-linejoin="round"/>
+  <polygon points="32,14 48,40.5 16,40.5" fill="url(#d20Sheen)" stroke="url(#d20Gold)" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M32 3V14M57 17.5L32 14L7 17.5M57 17.5L48 40.5L57 46.5M7 17.5L16 40.5L7 46.5M48 40.5L32 61L16 40.5M7 46.5L32 61L57 46.5" stroke="url(#d20Gold)" stroke-width="1.6" stroke-linejoin="round" opacity="0.9"/>
+  <text x="32" y="36.2" text-anchor="middle" fill="#fde68a" font-family="Georgia, serif" font-size="11.5" font-weight="700" letter-spacing="-0.4">20</text>
 </svg>

@@ -12650,7 +12650,7 @@ function openCreateChannelModal() {
   membersHtml += `
     <label class="invitee-checkbox-row">
       <div class="invitee-info">
-        <div class="invitee-avatar" style="background:var(--primary-red); color:#fff; font-weight:800;">DM</div>
+        <div class="invitee-avatar" style="background:var(--primary-red); color:var(--primary-fg, #fff); font-weight:800;">DM</div>
         <div>
           <div class="invitee-name">Dungeon Master ${isDM ? "(You)" : ""}</div>
           <div class="invitee-role">Campaign Host</div>
@@ -13610,13 +13610,13 @@ function renderHandoutsGrid() {
 
     let recipientBadge = "";
     if (h.recipient && h.recipient !== "all") {
-      recipientBadge = `<span class="tag-pill" style="color:#60a5fa; border-color: rgba(96,165,250,0.3);">${escapeHtml(h.recipient)}</span>`;
+      recipientBadge = `<span class="tag-pill tag-pill-info">${escapeHtml(h.recipient)}</span>`;
     }
 
     let qtyBadge = "";
     if (h.maxClaims && h.maxClaims > 1) {
       const left = Math.max(0, h.maxClaims - (h.claimedCount || 0));
-      qtyBadge = `<span class="tag-pill" style="color:#f59e0b; border-color: rgba(245,158,11,0.3);">${left}/${h.maxClaims} Left</span>`;
+      qtyBadge = `<span class="tag-pill tag-pill-warn">${left}/${h.maxClaims} Left</span>`;
     }
 
     return `
@@ -13625,7 +13625,7 @@ function renderHandoutsGrid() {
           <span class="handout-type-badge ${badgeClass}">${typeLabel}</span>
           ${recipientBadge}
           ${qtyBadge}
-          ${isShared ? `<span class="tag-pill" style="color:#34d399; border-color: rgba(16,185,129,0.3);">Shared</span>` : ''}
+          ${isShared ? `<span class="tag-pill tag-pill-positive">Shared</span>` : ''}
         </div>
         <div class="handout-card-title">${escapeHtml(h.title || "Untitled Handout")}</div>
         ${weaponStatHtml}
@@ -15187,7 +15187,7 @@ function startAdminPresenceListener() {
       console.warn("Admin presence listener error:", err);
       const listEl = document.getElementById("adminActiveUsersList");
       if (listEl) {
-        listEl.innerHTML = `<div class="admin-empty-notice" style="color: #f87171;">Could not connect to live presence stream: ${escapeHtml(err.message)}</div>`;
+        listEl.innerHTML = `<div class="admin-empty-notice" style="color: var(--effect-warning);">Could not connect to live presence stream: ${escapeHtml(err.message)}</div>`;
       }
     });
 }
@@ -15255,7 +15255,7 @@ function renderAdminPresenceUI() {
           <div class="admin-user-email-row">
             <span class="admin-user-email">${escapeHtml(charText)}</span>
             <span class="admin-badge-pill">${escapeHtml(s.uid ? s.uid.slice(0, 8) : "anon")}</span>
-            ${isMe ? '<span class="admin-badge-pill" style="color: #34d399;">(You)</span>' : ''}
+            ${isMe ? '<span class="admin-badge-pill" style="color: var(--effect-positive);">(You)</span>' : ''}
           </div>
           <div class="admin-user-details">
             <span class="admin-user-room">${escapeHtml(roomText)}</span>
@@ -15475,10 +15475,10 @@ async function loadAdminCampaigns() {
         <div class="admin-room-info">
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <span class="admin-room-code">${escapeHtml(room.code)}</span>
-            ${isCurrent ? '<span class="admin-badge-pill" style="color: #4ade80;">Active</span>' : ''}
+            ${isCurrent ? '<span class="admin-badge-pill" style="color: var(--effect-positive);">Active</span>' : ''}
             ${room.isCreatedByMe ? '<span class="admin-badge-pill" style="color: var(--accent-gold);">Host</span>' : ''}
           </div>
-          <span class="admin-room-meta">Source: ${escapeHtml(room.source || "Firestore")} &bull; Logged: ${escapeHtml(dateStr)} &bull; Owner: <span style="color: ${isGuest ? 'var(--text-muted)' : '#60a5fa'}; font-weight: ${isGuest ? 'normal' : '600'};">${escapeHtml(ownerDisplay)}</span></span>
+          <span class="admin-room-meta">Source: ${escapeHtml(room.source || "Firestore")} &bull; Logged: ${escapeHtml(dateStr)} &bull; Owner: <span style="color: ${isGuest ? 'var(--text-muted)' : 'var(--accent-blue)'}; font-weight: ${isGuest ? 'normal' : '600'};">${escapeHtml(ownerDisplay)}</span></span>
         </div>
         <div class="admin-room-btns">
           <button type="button" class="btn btn-gold-subtle btn-xs admin-open-chat-room-btn" data-room="${escapeHtml(room.code)}" title="Open live party chat for this campaign">Open Chat</button>
@@ -15526,7 +15526,7 @@ async function inspectAdminRoom(roomCode) {
   showStatus(`Inspecting room ${roomCode}...`);
 
   if (!db) {
-    content.innerHTML = `<div style="color: #f87171; padding: 0.5rem;">Firestore is not connected.</div>`;
+    content.innerHTML = `<div style="color: var(--effect-warning); padding: 0.5rem;">Firestore is not connected.</div>`;
     return;
   }
 
@@ -15562,33 +15562,33 @@ async function inspectAdminRoom(roomCode) {
 
     let html = `
       <!-- Room Owner Banner -->
-      <div style="background: rgba(0,0,0,0.35); padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 0.75rem; border: 1px solid var(--border-subtle); border-left: 3px solid ${isGuest ? 'var(--border-subtle)' : 'var(--accent-gold)'}; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+      <div style="background: var(--bg-input); padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 0.75rem; border: 1px solid var(--border-subtle); border-left: 3px solid ${isGuest ? 'var(--border-subtle)' : 'var(--accent-gold)'}; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <div>
           <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase; letter-spacing: 0.05em; font-weight: 600;">Room Owner</span><br>
           <div style="display: flex; align-items: center; gap: 0.45rem; margin-top: 0.15rem;">
-            <strong style="color: ${isGuest ? 'var(--text-muted)' : '#60a5fa'}; font-size: 0.9rem; font-family: ${isGuest ? 'inherit' : 'monospace'};">
+            <strong style="color: ${isGuest ? 'var(--text-muted)' : 'var(--accent-blue)'}; font-size: 0.9rem; font-family: ${isGuest ? 'inherit' : 'monospace'};">
               ${escapeHtml(ownerDisplay)}
             </strong>
-            ${isGuest ? '<span class="admin-badge-pill" style="color: var(--text-dim); background: rgba(255,255,255,0.06);">Guest (Not Logged In)</span>' : '<span class="admin-badge-pill" style="color: #4ade80; background: rgba(74,222,128,0.12);">Logged In</span>'}
+            ${isGuest ? '<span class="admin-badge-pill" style="color: var(--text-dim); background: var(--bg-surface);">Guest (Not Logged In)</span>' : '<span class="admin-badge-pill" style="color: var(--effect-positive); background: var(--effect-positive-bg);">Logged In</span>'}
           </div>
         </div>
         ${roomData?.creatorUid && roomData.creatorUid !== "local" ? `<span style="font-size: 0.72rem; color: var(--text-dim); font-family: monospace;">UID: ${escapeHtml(roomData.creatorUid.substring(0, 16))}...</span>` : ''}
       </div>
 
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem; margin-bottom: 0.75rem;">
-        <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
+        <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 0.5rem; border-radius: 6px;">
           <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Room Document</span><br>
-          <strong style="color: ${roomDoc?.exists ? '#4ade80' : '#fbbf24'};">${roomDoc?.exists ? 'Verified Active' : 'Virtual Session'}</strong>
+          <strong style="color: ${roomDoc?.exists ? 'var(--effect-positive)' : 'var(--accent-gold)'};">${roomDoc?.exists ? 'Verified Active' : 'Virtual Session'}</strong>
         </div>
-        <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
+        <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 0.5rem; border-radius: 6px;">
           <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Registered Members</span><br>
-          <strong style="color: #60a5fa;">${members.length} player(s)</strong>
+          <strong style="color: var(--accent-blue);">${members.length} player(s)</strong>
         </div>
-        <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
+        <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 0.5rem; border-radius: 6px;">
           <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Loot Handouts</span><br>
           <strong style="color: var(--accent-gold);">${handouts.length} item(s)</strong>
         </div>
-        <div style="background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px;">
+        <div style="background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 0.5rem; border-radius: 6px;">
           <span style="font-size:0.72rem; color:var(--text-dim); text-transform:uppercase;">Created Date</span><br>
           <span style="font-size:0.75rem;">${escapeHtml(createdDate)}</span>
         </div>
@@ -15607,13 +15607,13 @@ async function inspectAdminRoom(roomCode) {
         const ac = m.ac !== undefined ? m.ac : "-";
         const charCls = [m.charClass, m.level ? `Lvl ${m.level}` : ""].filter(Boolean).join(" ");
         html += `
-          <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.25); padding: 0.45rem 0.65rem; border-radius: 4px; border: 1px solid var(--border-subtle);">
+          <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-input); padding: 0.45rem 0.65rem; border-radius: 4px; border: 1px solid var(--border-subtle);">
             <div>
               <strong style="color: var(--text-main);">${escapeHtml(m.name || "Unnamed Adventurer")}</strong>
               <span style="font-size: 0.72rem; color: var(--text-dim); margin-left: 0.4rem;">${escapeHtml(charCls || "Adventurer")}</span>
             </div>
             <div style="font-size: 0.74rem; font-family: 'JetBrains Mono', monospace;">
-              <span style="color: #4ade80;">HP: ${hpCur}/${hpMax}</span> &bull; <span>AC: ${ac}</span>
+              <span style="color: var(--effect-positive);">HP: ${hpCur}/${hpMax}</span> &bull; <span>AC: ${ac}</span>
             </div>
           </div>
         `;
@@ -15626,7 +15626,7 @@ async function inspectAdminRoom(roomCode) {
     if (messages.length === 0) {
       html += `<p style="font-size:0.75rem; color:var(--text-muted); margin:0 0 0.5rem;">No chat messages recorded.</p>`;
     } else {
-      html += `<div style="display: flex; flex-direction: column; gap: 0.25rem; max-height: 140px; overflow-y: auto; background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 6px; font-size: 0.74rem;">`;
+      html += `<div style="display: flex; flex-direction: column; gap: 0.25rem; max-height: 140px; overflow-y: auto; background: var(--bg-input); border: 1px solid var(--border-subtle); padding: 0.5rem; border-radius: 6px; font-size: 0.74rem;">`;
       messages.slice(0, 10).forEach((msg) => {
         const time = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString() : "";
         html += `
@@ -15651,7 +15651,7 @@ async function inspectAdminRoom(roomCode) {
     content.innerHTML = html;
   } catch (err) {
     console.error("Inspect room error:", err);
-    content.innerHTML = `<div style="color: #f87171; padding: 0.5rem;">Failed to inspect room: ${escapeHtml(err.message)}</div>`;
+    content.innerHTML = `<div style="color: var(--effect-warning); padding: 0.5rem;">Failed to inspect room: ${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -15927,7 +15927,7 @@ function updateAdminNoticeUI(data) {
     remainStr = `${m}m ${s}s`;
   }
 
-  summaryEl.innerHTML = `<span style="color: #34d399; font-weight:700;">Active Top Banner (ends ${endDateStr} · ${remainStr} left):</span> "${escapeHtml((data.text || '').substring(0, 45))}${data.text && data.text.length > 45 ? '...' : ''}"`;
+  summaryEl.innerHTML = `<span style="color: var(--effect-positive); font-weight:700;">Active Top Banner (ends ${endDateStr} · ${remainStr} left):</span> "${escapeHtml((data.text || '').substring(0, 45))}${data.text && data.text.length > 45 ? '...' : ''}"`;
   if (clearBtn) clearBtn.style.display = "inline-block";
 }
 
@@ -20602,7 +20602,7 @@ function updateMapActiveTokensList() {
         <button type="button" class="btn btn-ghost btn-xs btn-focus" title="Focus Token">
           <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         </button>
-        <button type="button" class="btn btn-ghost btn-xs btn-del" style="color:#ef4444;" title="Delete" ${tok.isLocked ? "disabled" : ""}>&times;</button>
+        <button type="button" class="btn btn-ghost btn-xs btn-del" style="color: var(--effect-warning);" title="Delete" ${tok.isLocked ? "disabled" : ""}>&times;</button>
       </div>
     `;
 
