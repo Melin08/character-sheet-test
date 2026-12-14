@@ -1727,7 +1727,7 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   background: var(--bg-input);
   border: 2px solid var(--accent-gold);
   position: relative;
-  overflow: visible;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1756,6 +1756,8 @@ body.theme-amber .main-tab.active .tab-counter-pill {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: inherit;
+  display: block;
 }
 .avatar-placeholder {
   display: flex;
