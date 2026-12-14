@@ -12015,11 +12015,7 @@ body.theme-parchment .pact-slot-pip.active {
 .hero-wizard-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 0.38rem 0.72rem;
-  border-radius: 6px;
+  gap: 0.32rem;
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
