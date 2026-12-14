@@ -13930,3 +13930,318 @@ body.theme-parchment .global-site-notice-banner {
   color: var(--text-main);
   box-shadow: 0 4px 16px rgba(70, 42, 14, 0.14);
 }
+
+/* Admin All-Users Directory & Inspector Drawer */
+.admin-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-main);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-users-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.55rem;
+}
+
+.admin-users-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.admin-users-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(130px, 0.8fr) minmax(150px, 0.9fr);
+  gap: 0.45rem;
+}
+
+.admin-user-directory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 410px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.admin-dir-user-row {
+  cursor: pointer;
+}
+
+.admin-dir-user-row:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.admin-dir-user-row.is-inspecting {
+  border-color: var(--accent-gold);
+  background: var(--bg-card);
+}
+
+.admin-dir-user-row.is-banned {
+  border-left: 3px solid var(--effect-critical);
+}
+
+.admin-dir-row-statuses,
+.admin-user-badges-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+
+.admin-prov-google {
+  border-color: rgba(56, 189, 248, 0.4);
+  color: var(--accent-blue);
+}
+
+.admin-prov-email {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: var(--accent-emerald);
+}
+
+.admin-prov-guest {
+  color: var(--text-muted);
+}
+
+.admin-badge-flagged {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: var(--accent-gold);
+}
+
+.admin-badge-banned {
+  background: var(--effect-critical-bg);
+  border-color: var(--effect-critical);
+  color: var(--effect-warning);
+}
+
+.admin-user-detail-drawer {
+  background: var(--bg-card);
+  border: 1px solid var(--border-active);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-user-drawer-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.admin-user-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.admin-user-timeline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.45rem;
+}
+
+.admin-user-info-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.admin-user-info-box span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
+.admin-user-info-box strong {
+  font-size: 0.78rem;
+  color: var(--text-main);
+  word-break: break-all;
+}
+
+.admin-mono-val {
+  font-family: var(--font-mono);
+}
+
+.admin-user-mod-note {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  border-radius: 6px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.78rem;
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.admin-user-detail-block h5 {
+  margin: 0 0 0.35rem 0;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-gold);
+}
+
+.admin-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.admin-rooms-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.55rem;
+}
+
+.admin-rooms-split small {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.admin-room-chip {
+  font-family: var(--font-mono);
+  color: var(--accent-gold);
+  border-color: var(--border-medium);
+}
+
+.admin-muted-note {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.admin-user-chars-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.45rem;
+}
+
+.admin-user-char-card {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.admin-user-char-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.admin-user-char-head strong {
+  font-size: 0.8rem;
+  color: var(--text-main);
+}
+
+.admin-user-char-meta,
+.admin-user-char-time {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.admin-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.admin-page-info {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-page-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .admin-users-search-row {
+    grid-template-columns: 1fr;
+  }
+  .admin-users-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .admin-user-chars-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.theme-parchment .admin-nav-tabs {
+  background: var(--bg-input);
+  border-bottom-color: var(--border-medium);
+}
+
+body.theme-parchment .admin-tab-btn {
+  color: var(--text-muted);
+}
+
+body.theme-parchment .admin-tab-btn.active {
+  background: var(--bg-card);
+  color: var(--primary-red);
+  border-color: var(--border-active);
+}
+
+body.theme-parchment .admin-user-detail-drawer,
+body.theme-parchment .admin-user-card,
+body.theme-parchment .admin-user-info-box,
+body.theme-parchment .admin-user-char-card {
+  background: var(--bg-card);
+  border-color: var(--border-medium);
+  color: var(--text-main);
+}
+
+body.theme-parchment .admin-user-email {
+  color: var(--accent-blue);
+}
+
+body.theme-parchment .admin-user-info-box,
+body.theme-parchment .admin-user-char-card {
+  background: var(--bg-input);
+}
+
+body.theme-parchment .admin-filter-pill.active {
+  background: rgba(28, 94, 50, 0.14);
+  border-color: var(--effect-positive-border);
+  color: var(--effect-positive);
+}

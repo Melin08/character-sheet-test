@@ -3824,8 +3824,275 @@ async function flushOfflineSyncQueue() {
   }
 }
 
+const APP_SESSION_STARTED_AT = Date.now();
+let currentUserModeration = null;
+let selfModerationUnsubscribe = null;
+let lastProfileTelemetryPushAt = 0;
+
+function isCurrentUserBanned() {
+  return Boolean(currentUserModeration && currentUserModeration.isBanned);
+}
+
+function getUserTelemetryStorageKey(uid) {
+  return `codex_user_telemetry_v1_${uid || "anon"}`;
+}
+
+function readLocalUserTelemetry(uid) {
+  try {
+    const raw = localStorage.getItem(getUserTelemetryStorageKey(uid));
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeLocalUserTelemetry(uid, next) {
+  if (!uid) return;
+  try {
+    localStorage.setItem(getUserTelemetryStorageKey(uid), JSON.stringify(next || {}));
+  } catch (e) {}
+}
+
+function mergeUniqueTelemetryList(items, limit = 20) {
+  const out = [];
+  const seen = new Set();
+  (items || []).forEach((val) => {
+    const clean = String(val || "").trim();
+    if (!clean) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(clean);
+  });
+  return out.slice(0, limit);
+}
+
+function buildUserCharacterSummaries(roster) {
+  if (!roster || typeof roster !== "object") return [];
+  return Object.entries(roster).slice(0, 50).map(([id, charData]) => {
+    const f = charData?.fields || charData || {};
+    const name = stripRichHtmlToPlainText(f.charName || charData?.name || "Unnamed Adventurer").trim() || "Unnamed Adventurer";
+    const charClass = stripRichHtmlToPlainText(f.charClass || "").trim();
+    const charSubclass = stripRichHtmlToPlainText(f.charSubclass || "").trim();
+    const charRace = stripRichHtmlToPlainText(f.charRace || "").trim();
+    const level = Math.min(20, Math.max(1, parseInt(f.charLevel, 10) || 1));
+    const updatedAt = Number(charData?.updatedAt) || 0;
+    return {
+      id: String(id).slice(0, 64),
+      name: name.slice(0, 80),
+      charClass: charClass.slice(0, 60),
+      charSubclass: charSubclass.slice(0, 60),
+      charRace: charRace.slice(0, 60),
+      level,
+      updatedAt
+    };
+  });
+}
+
+function resolveAuthProviderLabel(user) {
+  if (!user || user.isAnonymous) return "anonymous";
+  const pid = (user.providerData || []).find((p) => p && p.providerId)?.providerId || "";
+  if (pid.includes("google")) return "google";
+  if (pid.includes("password")) return "password";
+  return pid ? pid.slice(0, 32) : "password";
+}
+
+function buildUserProfileTelemetryPayload(user, options = {}) {
+  if (!user?.uid) return null;
+  const now = Date.now();
+  const uid = user.uid.substring(0, 128);
+  const localTel = readLocalUserTelemetry(uid);
+  const remoteTel = options.remoteProfile && typeof options.remoteProfile === "object" ? options.remoteProfile : {};
+  const roster = options.roster || getRoster();
+  const summaries = buildUserCharacterSummaries(roster);
+
+  const candidateFirstSeen = [localTel.firstSeenAt, remoteTel.firstSeenAt]
+    .filter((v) => typeof v === "number" && v > 0);
+  const firstSeenAt = candidateFirstSeen.length > 0 ? Math.min(...candidateFirstSeen) : now;
+
+  let sessionCount = Math.max(Number(localTel.sessionCount) || 0, Number(remoteTel.sessionCount) || 0);
+  const sessMarkerKey = `codex_dir_sess_${uid}`;
+  if (sessionStorage.getItem(sessMarkerKey) !== "1") {
+    sessionCount = Math.max(1, sessionCount + 1);
+    try {
+      sessionStorage.setItem(sessMarkerKey, "1");
+    } catch (e) {}
+  } else if (sessionCount < 1) {
+    sessionCount = 1;
+  }
+
+  let loginCount = Math.max(Number(localTel.loginCount) || 0, Number(remoteTel.loginCount) || 0);
+  if (options.incrementLogin && !user.isAnonymous) {
+    loginCount += 1;
+  } else if (!user.isAnonymous && loginCount === 0) {
+    loginCount = 1;
+  }
+
+  const device = getDeviceDescription().substring(0, 100);
+  const deviceHistory = mergeUniqueTelemetryList([
+    device,
+    ...(Array.isArray(localTel.deviceHistory) ? localTel.deviceHistory : []),
+    ...(Array.isArray(remoteTel.deviceHistory) ? remoteTel.deviceHistory : [])
+  ], 10);
+
+  const activeRoomClean = String(connectedCampaignRoom || activeDMRoomCode || "").trim().toUpperCase().slice(0, 64);
+  const recentRooms = mergeUniqueTelemetryList([
+    options.markJoinedRoom,
+    options.markDmRoom,
+    activeRoomClean,
+    ...getRecentRooms(),
+    ...(Array.isArray(localTel.recentRooms) ? localTel.recentRooms : []),
+    ...(Array.isArray(remoteTel.recentRooms) ? remoteTel.recentRooms : [])
+  ], 20);
+
+  const dmRooms = mergeUniqueTelemetryList([
+    options.markDmRoom,
+    activeDMRoomCode,
+    ...getCreatedRooms(),
+    ...(Array.isArray(localTel.dmRooms) ? localTel.dmRooms : []),
+    ...(Array.isArray(remoteTel.dmRooms) ? remoteTel.dmRooms : [])
+  ], 20);
+
+  const activeCharName = getPlainTextFieldValue(document.getElementById("charName"));
+  const email = user.isAnonymous ? "" : String(user.email || localTel.email || remoteTel.email || "").trim().slice(0, 160);
+  const displayName = String(
+    user.displayName ||
+    activeCharName ||
+    remoteTel.displayName ||
+    localTel.displayName ||
+    (email ? email.split("@")[0] : "Guest Adventurer")
+  ).trim().slice(0, 120);
+
+  const payload = {
+    uid,
+    displayName: displayName || "Adventurer",
+    email,
+    authProvider: resolveAuthProviderLabel(user),
+    firstSeenAt,
+    lastSeenAt: now,
+    sessionCount,
+    loginCount,
+    device,
+    deviceHistory,
+    activeRoom: activeRoomClean,
+    recentRooms,
+    dmRooms,
+    charCount: summaries.length,
+    characterSummaries: summaries,
+    updatedAt: now
+  };
+
+  writeLocalUserTelemetry(uid, payload);
+  return payload;
+}
+
+async function syncUserTelemetryToCloud(options = {}) {
+  if (!db || !navigator.onLine) return;
+  const user = auth?.currentUser || currentUser;
+  if (!user?.uid) return;
+  if (isCurrentUserBanned()) return;
+
+  const now = Date.now();
+  if (!options.force && now - lastProfileTelemetryPushAt < 45000) return;
+  lastProfileTelemetryPushAt = now;
+
+  try {
+    const profile = buildUserProfileTelemetryPayload(user, options);
+    if (!profile) return;
+    await db.collection("users").doc(user.uid).set({
+      profile,
+      updatedAt: now
+    }, { mergeFields: ["profile", "updatedAt"] });
+  } catch (err) {
+    // Non-blocking background user directory telemetry
+  }
+}
+
+function applyUserModerationState(moderation, uid) {
+  currentUserModeration = moderation && typeof moderation === "object" ? moderation : null;
+  if (!currentUserModeration) return;
+
+  const revokedAt = Number(currentUserModeration.revokedAt) || 0;
+  if (revokedAt > APP_SESSION_STARTED_AT && sessionStorage.getItem("codex_revoked_handled") !== String(revokedAt)) {
+    try {
+      sessionStorage.setItem("codex_revoked_handled", String(revokedAt));
+    } catch (e) {}
+    if (connectedCampaignRoom && typeof leaveCampaignRoom === "function") {
+      leaveCampaignRoom().catch(() => {});
+    }
+    if (db && currentSessionId) {
+      db.collection("active_sessions").doc(currentSessionId).delete().catch(() => {});
+    }
+    if (auth?.currentUser && !auth.currentUser.isAnonymous && typeof auth.signOut === "function") {
+      auth.signOut().catch(() => {});
+    }
+    showStatus("Your session was ended by an administrator.", 5500);
+    return;
+  }
+
+  if (currentUserModeration.isBanned) {
+    const reason = String(currentUserModeration.banReason || "Your account has been restricted by an administrator.").trim();
+    if (typeof renderGlobalSiteNoticeBanner === "function") {
+      renderGlobalSiteNoticeBanner({
+        id: `ban_${uid || "user"}_${currentUserModeration.bannedAt || 1}`,
+        tag: "Account Restricted",
+        style: "warning",
+        text: reason,
+        durationSeconds: 86400,
+        expiresAt: Date.now() + 86400000
+      }, 86400000);
+    }
+    showStatus(`Account Restricted: ${reason}`, 6000);
+    return;
+  }
+
+  const notice = currentUserModeration.notice;
+  if (notice && notice.id && notice.text) {
+    const dismissed = localStorage.getItem("dismissed_user_notice_" + notice.id) || sessionStorage.getItem("dismissed_notice_" + notice.id);
+    if (!dismissed && typeof renderGlobalSiteNoticeBanner === "function") {
+      const expiresAt = (Number(notice.sentAt) || Date.now()) + (7 * 86400000);
+      if (expiresAt > Date.now()) {
+        activeTopNoticeData = {
+          id: notice.id,
+          isTargetedUserNotice: true,
+          tag: "Admin Message",
+          style: "system",
+          text: notice.text,
+          durationSeconds: Math.round((expiresAt - Date.now()) / 1000),
+          expiresAt
+        };
+        renderGlobalSiteNoticeBanner(activeTopNoticeData, expiresAt - Date.now());
+      }
+    }
+  }
+}
+
+function stopSelfModerationListener() {
+  if (selfModerationUnsubscribe) {
+    selfModerationUnsubscribe();
+    selfModerationUnsubscribe = null;
+  }
+}
+
+function startSelfModerationListener(uid) {
+  stopSelfModerationListener();
+  if (!db || !uid) return;
+  try {
+    selfModerationUnsubscribe = db.collection("users").doc(uid).onSnapshot((docSnap) => {
+      if (!docSnap.exists) return;
+      const d = docSnap.data() || {};
+      if (d.moderation) {
+        applyUserModerationState(d.moderation, uid);
+      } else {
+        currentUserModeration = null;
+      }
+    }, () => {});
+  } catch (e) {}
+}
+
 async function syncToLiveCampaign(charData) {
-  if (!connectedCampaignRoom || !charData) return;
+  if (!connectedCampaignRoom || !charData || isCurrentUserBanned()) return;
   // If the user is currently hosting this room as the DM, do not sync character as a player
   if (activeDMRoomCode && activeDMRoomCode === connectedCampaignRoom) return;
 
@@ -3836,6 +4103,7 @@ async function syncToLiveCampaign(charData) {
 
   try {
     await ensureAuthenticated();
+    if (isCurrentUserBanned()) return;
     const payload = extractFullCharacterPayload(charData);
     await db.collection("campaigns").doc(connectedCampaignRoom).collection("members").doc(activeCharId).set(payload, { merge: true });
     removeOfflineSyncEntry(connectedCampaignRoom, activeCharId);
@@ -3846,13 +4114,18 @@ async function syncToLiveCampaign(charData) {
 }
 
 async function syncRosterToCloud(roster) {
-  if (!currentUser || !db) return;
+  if (!currentUser || !db || isCurrentUserBanned()) return;
   try {
-    // Write full canonical roster snapshot without merge so deleted characters are removed cleanly
+    const now = Date.now();
+    const safeRoster = roster || {};
+    const profile = buildUserProfileTelemetryPayload(currentUser, { roster: safeRoster });
+    lastProfileTelemetryPushAt = now;
+    // Write canonical roster + piggybacked profile without overwriting admin moderation fields
     await db.collection("users").doc(currentUser.uid).set({
-      roster: roster || {},
-      updatedAt: Date.now()
-    });
+      roster: safeRoster,
+      profile,
+      updatedAt: now
+    }, { mergeFields: ["roster", "profile", "updatedAt"] });
   } catch (err) {
     console.error("Cloud sync failed:", err);
   }
@@ -4557,40 +4830,71 @@ if (auth) {
       sendSessionHeartbeat(true);
     }
 
-    if (user && !user.isAnonymous && db) {
-      try {
-        const doc = await db.collection("users").doc(user.uid).get();
-        if (doc.exists && doc.data()?.roster) {
-          const localRoster = getRoster();
-          const remoteRoster = doc.data().roster;
-          const merged = { ...localRoster };
-          let localIsNewer = false;
+    if (user && db) {
+      let remoteProfile = null;
+      if (user.isAnonymous) {
+        try {
+          const anonDoc = await db.collection("users").doc(user.uid).get();
+          if (anonDoc.exists) {
+            const anonData = anonDoc.data() || {};
+            remoteProfile = anonData.profile || null;
+            if (anonData.moderation) applyUserModerationState(anonData.moderation, user.uid);
+          }
+        } catch (_) {}
+        startSelfModerationListener(user.uid);
+        const localRoster = getRoster();
+        syncUserTelemetryToCloud({ force: true, remoteProfile, roster: localRoster });
+      } else {
+        try {
+          const doc = await db.collection("users").doc(user.uid).get();
+          const remoteData = doc.exists ? (doc.data() || {}) : {};
+          remoteProfile = remoteData.profile || null;
+          if (remoteData.moderation) applyUserModerationState(remoteData.moderation, user.uid);
+          startSelfModerationListener(user.uid);
 
-          Object.keys(remoteRoster).forEach((id) => {
-            const localChar = localRoster[id];
-            const remoteChar = remoteRoster[id];
-            if (!localChar || (remoteChar.updatedAt || 0) >= (localChar.updatedAt || 0)) {
-              merged[id] = remoteChar;
+          if (doc.exists && remoteData.roster) {
+            const localRoster = getRoster();
+            const remoteRoster = remoteData.roster;
+            const merged = { ...localRoster };
+            let localIsNewer = false;
+
+            Object.keys(remoteRoster).forEach((id) => {
+              const localChar = localRoster[id];
+              const remoteChar = remoteRoster[id];
+              if (!localChar || (remoteChar.updatedAt || 0) >= (localChar.updatedAt || 0)) {
+                merged[id] = remoteChar;
+              } else {
+                localIsNewer = true;
+              }
+            });
+
+            Object.keys(localRoster).forEach((id) => {
+              if (!remoteRoster[id]) localIsNewer = true;
+            });
+
+            localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(merged));
+            if (localIsNewer) {
+              syncRosterToCloud(merged);
             } else {
-              localIsNewer = true;
+              syncUserTelemetryToCloud({ force: true, remoteProfile, roster: merged });
             }
-          });
-
-          Object.keys(localRoster).forEach((id) => {
-            if (!remoteRoster[id]) localIsNewer = true;
-          });
-
-          localStorage.setItem(ROSTER_STORAGE_KEY, JSON.stringify(merged));
-          if (localIsNewer) syncRosterToCloud(merged);
-          loadSheet();
-          showStatus("Cloud Synced");
-        } else {
-          const localRoster = getRoster();
-          if (Object.keys(localRoster).length > 0) syncRosterToCloud(localRoster);
+            loadSheet();
+            showStatus("Cloud Synced");
+          } else {
+            const localRoster = getRoster();
+            if (Object.keys(localRoster).length > 0) {
+              syncRosterToCloud(localRoster);
+            } else {
+              syncUserTelemetryToCloud({ force: true, remoteProfile, roster: localRoster });
+            }
+          }
+        } catch (err) {
+          console.error("Cloud sync load error:", err);
         }
-      } catch (err) {
-        console.error("Cloud sync load error:", err);
       }
+    } else {
+      stopSelfModerationListener();
+      currentUserModeration = null;
     }
   });
 }
@@ -5858,6 +6162,9 @@ async function joinCampaignRoom(roomCode) {
   connectedCampaignRoom = cleanCode;
   localStorage.setItem(CAMPAIGN_ROOM_KEY, connectedCampaignRoom);
   addRecentRoom(cleanCode);
+  if (typeof syncUserTelemetryToCloud === "function") {
+    syncUserTelemetryToCloud({ force: true, markJoinedRoom: cleanCode });
+  }
 
   updatePartyStatusUI();
 
@@ -6418,6 +6725,9 @@ async function startDMLiveListener(roomCode, isNewlyCreated = false) {
   activeDMRoomCode = cleanCode;
   localStorage.setItem(DM_ROOM_KEY, activeDMRoomCode);
   addRecentRoom(activeDMRoomCode);
+  if (typeof syncUserTelemetryToCloud === "function") {
+    syncUserTelemetryToCloud({ force: true, markDmRoom: activeDMRoomCode });
+  }
   updatePartyStatusUI();
   startPartyChatListener(activeDMRoomCode);
   startPartyHandoutsListener(activeDMRoomCode);
@@ -9458,6 +9768,7 @@ document.addEventListener("click", async (e) => {
     if (!email || !pass) return setAuthError("Please enter your email and password.");
     try {
       await auth.signInWithEmailAndPassword(email, pass);
+      syncUserTelemetryToCloud({ force: true, incrementLogin: true });
       showStatus("Logged In!");
       document.getElementById("authModal")?.classList.remove("open");
     } catch (err) {
@@ -9473,6 +9784,7 @@ document.addEventListener("click", async (e) => {
     if (!email || !pass) return setAuthError("Please enter an email and password.");
     try {
       await auth.createUserWithEmailAndPassword(email, pass);
+      syncUserTelemetryToCloud({ force: true, incrementLogin: true });
       showStatus("Account Created!");
       document.getElementById("authModal")?.classList.remove("open");
     } catch (err) {
@@ -9485,6 +9797,7 @@ document.addEventListener("click", async (e) => {
     if (!auth) return setAuthError("Firebase is not initialized.");
     try {
       await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      syncUserTelemetryToCloud({ force: true, incrementLogin: true });
       showStatus("Logged In!");
       document.getElementById("authModal")?.classList.remove("open");
     } catch (err) {
@@ -10226,6 +10539,84 @@ document.addEventListener("click", async (e) => {
   }
   if (e.target.id === "adminQuickExportDumpBtn" || e.target.id === "adminFullDumpBtn") {
     exportMasterJsonDump();
+    return;
+  }
+  if (e.target.id === "adminUsersRefreshBtn") {
+    loadAdminUserDirectory({ reset: true, backfill: true });
+    return;
+  }
+  if (e.target.id === "adminExportUsersCsvBtn") {
+    exportAdminUserDirectory("csv");
+    return;
+  }
+  if (e.target.id === "adminExportUsersJsonBtn") {
+    exportAdminUserDirectory("json");
+    return;
+  }
+  const userDirFilterBtn = e.target.closest("[data-user-dir-filter]");
+  if (userDirFilterBtn) {
+    document.querySelectorAll("[data-user-dir-filter]").forEach((b) => b.classList.remove("active"));
+    userDirFilterBtn.classList.add("active");
+    activeUserDirFilter = userDirFilterBtn.dataset.userDirFilter || "all";
+    adminDirPage = 1;
+    renderAdminUsersDirectory();
+    return;
+  }
+  if (e.target.id === "adminCloseUserDrawerBtn" || e.target.closest("#adminCloseUserDrawerBtn")) {
+    closeAdminUserDrawer();
+    return;
+  }
+  if (e.target.id === "adminUsersPrevPageBtn") {
+    if (adminDirPage > 1) {
+      adminDirPage -= 1;
+      renderAdminUsersDirectory();
+    }
+    return;
+  }
+  if (e.target.id === "adminUsersNextPageBtn") {
+    const maxPages = Math.max(1, Math.ceil((adminDirFilteredRecords.length || 0) / ADMIN_USERS_PAGE_SIZE));
+    if (adminDirPage < maxPages) {
+      adminDirPage += 1;
+      renderAdminUsersDirectory();
+    }
+    return;
+  }
+  if (e.target.id === "adminUsersLoadMoreBtn") {
+    loadAdminUserDirectory({ loadMore: true });
+    return;
+  }
+  const dirRow = e.target.closest(".admin-dir-user-row");
+  if (dirRow && dirRow.dataset.dirUid) {
+    openAdminUserDrawer(dirRow.dataset.dirUid);
+    return;
+  }
+  if (e.target.id === "adminUserCopyUidBtn" && adminDirSelectedUid) {
+    navigator.clipboard?.writeText(adminDirSelectedUid).then(() => showStatus("Copied user UID.")).catch(() => {});
+    return;
+  }
+  if (e.target.id === "adminUserCopyEmailBtn" && adminDirSelectedUid) {
+    const rec = adminDirRecordsByUid.get(adminDirSelectedUid);
+    if (rec?.email) {
+      navigator.clipboard?.writeText(rec.email).then(() => showStatus(`Copied ${rec.email}`)).catch(() => {});
+    } else {
+      showStatus("This account has no email address (Guest).");
+    }
+    return;
+  }
+  if (e.target.id === "adminUserSendNoticeBtn" && adminDirSelectedUid) {
+    promptTargetedUserNotice(adminDirSelectedUid);
+    return;
+  }
+  if (e.target.id === "adminUserRevokeSessionBtn" && adminDirSelectedUid) {
+    revokeTargetUserSessions(adminDirSelectedUid);
+    return;
+  }
+  if (e.target.id === "adminUserFlagBtn" && adminDirSelectedUid) {
+    toggleTargetUserFlag(adminDirSelectedUid);
+    return;
+  }
+  if (e.target.id === "adminUserBanBtn" && adminDirSelectedUid) {
+    toggleTargetUserBan(adminDirSelectedUid);
     return;
   }
   // Handout & Admin email controls enforced via server-side Custom Claims
@@ -14671,10 +15062,14 @@ function getDeviceDescription() {
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
   const os = /Macintosh|Mac OS X/i.test(ua) ? "Mac" :
     (/Windows/i.test(ua) ? "Windows" :
-    (/Linux/i.test(ua) ? "Linux" :
     (/iPhone|iPad|iPod/i.test(ua) ? "iOS" :
-    (/Android/i.test(ua) ? "Android" : "Device"))));
-  return `${isMobile ? "Mobile" : "Desktop"} (${os})`;
+    (/Android/i.test(ua) ? "Android" :
+    (/Linux/i.test(ua) ? "Linux" : "Device"))));
+  const browser = /Edg\//i.test(ua) ? "Edge" :
+    (/Firefox\//i.test(ua) ? "Firefox" :
+    (/Chrome\/|CriOS/i.test(ua) ? "Chrome" :
+    (/Safari\//i.test(ua) ? "Safari" : "Browser")));
+  return `${isMobile ? "Mobile" : "Desktop"} (${os} • ${browser})`;
 }
 
 async function sendSessionHeartbeat(force = false) {
@@ -14704,6 +15099,7 @@ async function sendSessionHeartbeat(force = false) {
     };
 
     await db.collection("active_sessions").doc(currentSessionId).set(sessionPayload, { merge: true });
+    syncUserTelemetryToCloud({ force: false });
   } catch (err) {
     // Non-blocking background heartbeat
   }
@@ -14919,6 +15315,9 @@ function switchAdminTab(tabId) {
   if (tabId === "adminTabCampaigns") {
     stopAdminPresenceListener();
     loadAdminCampaigns();
+  } else if (tabId === "adminTabUsers") {
+    startAdminPresenceListener();
+    loadAdminUserDirectory({ reset: adminDirRecordsByUid.size === 0 });
   } else if (tabId === "adminTabOverview") {
     loadAdminOverview();
     startAdminPresenceListener();
@@ -15468,6 +15867,9 @@ function dismissGlobalSiteNotice(remember = true) {
   if (remember && activeTopNoticeData && activeTopNoticeData.id) {
     try {
       sessionStorage.setItem("dismissed_notice_" + activeTopNoticeData.id, "true");
+      if (activeTopNoticeData.isTargetedUserNotice) {
+        localStorage.setItem("dismissed_user_notice_" + activeTopNoticeData.id, "true");
+      }
     } catch (e) {}
   }
 }
@@ -15966,7 +16368,756 @@ function initAdminPanel() {
     dispenserForm.addEventListener("submit", spawnAdminItem);
   }
 
+  let dirSearchTimer = null;
+  const searchInput = document.getElementById("adminUserSearchInput");
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      if (dirSearchTimer) clearTimeout(dirSearchTimer);
+      dirSearchTimer = setTimeout(() => {
+        adminUserSearchQuery = searchInput.value.trim().toLowerCase();
+        adminDirPage = 1;
+        renderAdminUsersDirectory();
+      }, 120);
+    });
+  }
+
+  const roomFilterInput = document.getElementById("adminUserRoomFilter");
+  if (roomFilterInput) {
+    roomFilterInput.addEventListener("input", () => {
+      if (dirSearchTimer) clearTimeout(dirSearchTimer);
+      dirSearchTimer = setTimeout(() => {
+        adminUserRoomQuery = roomFilterInput.value.trim().toLowerCase();
+        adminDirPage = 1;
+        renderAdminUsersDirectory();
+      }, 120);
+    });
+  }
+
+  const sortSelect = document.getElementById("adminUserSortSelect");
+  if (sortSelect) {
+    sortSelect.addEventListener("change", () => {
+      adminUserSortMode = sortSelect.value || "lastSeenDesc";
+      adminDirPage = 1;
+      renderAdminUsersDirectory();
+    });
+  }
+
+  const dirListEl = document.getElementById("adminUsersDirectoryList");
+  if (dirListEl) {
+    dirListEl.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const row = e.target.closest(".admin-dir-user-row");
+      if (row && row.dataset.dirUid) {
+        e.preventDefault();
+        openAdminUserDrawer(row.dataset.dirUid);
+      }
+    });
+  }
+
   renderAdminEmailsList();
+}
+
+const ADMIN_USERS_PAGE_SIZE = 25;
+let adminDirRecordsByUid = new Map();
+let adminDirFilteredRecords = [];
+let adminDirPage = 1;
+let adminDirLastDoc = null;
+let adminDirHasMore = false;
+let adminDirLoading = false;
+let adminDirSelectedUid = null;
+let adminDirActiveRoomsCount = 0;
+let activeUserDirFilter = "all";
+let adminUserSearchQuery = "";
+let adminUserRoomQuery = "";
+let adminUserSortMode = "lastSeenDesc";
+
+function formatAdminTimestamp(ms, includeRelative = true) {
+  const num = Number(ms) || 0;
+  if (!num) return "Unknown";
+  const d = new Date(num);
+  const abs = `${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  if (!includeRelative) return abs;
+  const diffMin = Math.max(0, Math.round((Date.now() - num) / 60000));
+  if (diffMin < 1) return `${abs} (Just now)`;
+  if (diffMin < 60) return `${abs} (${diffMin}m ago)`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 48) return `${abs} (${diffHr}h ago)`;
+  const diffDays = Math.round(diffHr / 24);
+  return `${abs} (${diffDays}d ago)`;
+}
+
+function extractCharactersForDirectory(rawData) {
+  const roster = rawData?.roster && typeof rawData.roster === "object" ? rawData.roster : null;
+  if (roster && Object.keys(roster).length > 0) {
+    return buildUserCharacterSummaries(roster);
+  }
+  const profChars = Array.isArray(rawData?.profile?.characterSummaries) ? rawData.profile.characterSummaries : [];
+  return profChars.map((c) => ({
+    id: String(c?.id || ""),
+    name: String(c?.name || "Unnamed Adventurer"),
+    charClass: String(c?.charClass || ""),
+    charSubclass: String(c?.charSubclass || ""),
+    charRace: String(c?.charRace || ""),
+    level: Math.min(20, Math.max(1, parseInt(c?.level, 10) || 1)),
+    updatedAt: Number(c?.updatedAt) || 0
+  }));
+}
+
+function normalizeDirectoryUserRecord(uid, rawData, onlineSessionsByUid, dmRoomsByUid) {
+  const profile = rawData?.profile && typeof rawData.profile === "object" ? rawData.profile : {};
+  const moderation = rawData?.moderation && typeof rawData.moderation === "object" ? rawData.moderation : {};
+  const chars = extractCharactersForDirectory(rawData);
+  const liveSessions = onlineSessionsByUid.get(uid) || [];
+  const isOnline = liveSessions.length > 0;
+
+  const latestChar = chars.reduce((best, c) => ((c.updatedAt || 0) > (best?.updatedAt || 0) ? c : best), chars[0] || null);
+  const latestLive = liveSessions[0] || null;
+  const charTimestamps = chars.map((c) => Number(c.updatedAt) || 0).filter((t) => t > 0);
+  const earliestCharTs = charTimestamps.length ? Math.min(...charTimestamps) : 0;
+  const latestCharTs = charTimestamps.length ? Math.max(...charTimestamps) : 0;
+
+  const email = String(profile.email || "").trim();
+  const authProvider = String(profile.authProvider || (email ? "password" : "anonymous"));
+  const isGuest = authProvider === "anonymous" && !email;
+
+  const lastSeenAt = Math.max(
+    Number(profile.lastSeenAt) || 0,
+    Number(rawData?.updatedAt) || 0,
+    latestCharTs,
+    Number(latestLive?.lastSeen) || 0
+  );
+  const firstSeenAtCandidates = [
+    Number(profile.firstSeenAt) || 0,
+    earliestCharTs,
+    Number(rawData?.updatedAt) || 0,
+    lastSeenAt
+  ].filter((t) => t > 0);
+  const firstSeenAt = firstSeenAtCandidates.length ? Math.min(...firstSeenAtCandidates) : lastSeenAt;
+
+  const dmRooms = mergeUniqueTelemetryList([
+    ...(Array.isArray(profile.dmRooms) ? profile.dmRooms : []),
+    ...(dmRoomsByUid.get(uid) || [])
+  ], 25);
+
+  const recentRooms = mergeUniqueTelemetryList([
+    latestLive?.activeRoom && latestLive.activeRoom !== "Solo Sheet" ? latestLive.activeRoom : "",
+    profile.activeRoom || "",
+    ...(Array.isArray(profile.recentRooms) ? profile.recentRooms : []),
+    ...dmRooms
+  ], 25);
+
+  const deviceHistory = mergeUniqueTelemetryList([
+    latestLive?.device || "",
+    profile.device || "",
+    ...(Array.isArray(profile.deviceHistory) ? profile.deviceHistory : [])
+  ], 12);
+
+  const displayName = String(
+    profile.displayName ||
+    latestLive?.displayName ||
+    latestChar?.name ||
+    (email ? email.split("@")[0] : (chars.length > 0 ? "Saved Adventurer" : "Guest Adventurer"))
+  ).trim();
+
+  const charCount = Math.max(chars.length, Number(profile.charCount) || 0);
+  const sessionCount = Math.max(Number(profile.sessionCount) || 0, isOnline ? 1 : (chars.length > 0 ? 1 : 0));
+
+  return {
+    uid,
+    displayName,
+    email,
+    authProvider,
+    isGuest,
+    firstSeenAt,
+    lastSeenAt,
+    sessionCount,
+    loginCount: Number(profile.loginCount) || (isGuest ? 0 : 1),
+    device: deviceHistory[0] || "Unknown Device",
+    deviceHistory,
+    activeRoom: latestLive?.activeRoom || profile.activeRoom || "",
+    recentRooms,
+    dmRooms,
+    charCount,
+    characters: chars,
+    moderation,
+    isOnline,
+    activeSessions: liveSessions,
+    needsBackfill: !rawData?.profile && Boolean(rawData)
+  };
+}
+
+async function backfillDirectoryProfiles(recordsToBackfill) {
+  if (!db || !isAdminSession() || !Array.isArray(recordsToBackfill) || recordsToBackfill.length === 0) return 0;
+  const targets = recordsToBackfill.slice(0, 25);
+  let updated = 0;
+  try {
+    const batch = db.batch();
+    targets.forEach((rec) => {
+      const ref = db.collection("users").doc(rec.uid);
+      batch.set(ref, {
+        profile: {
+          uid: rec.uid,
+          displayName: rec.displayName.slice(0, 120),
+          email: rec.email.slice(0, 160),
+          authProvider: rec.authProvider,
+          firstSeenAt: rec.firstSeenAt || Date.now(),
+          lastSeenAt: rec.lastSeenAt || Date.now(),
+          sessionCount: rec.sessionCount || 1,
+          loginCount: rec.loginCount || 0,
+          device: rec.device.slice(0, 120),
+          deviceHistory: rec.deviceHistory.slice(0, 10),
+          activeRoom: String(rec.activeRoom || "").slice(0, 64),
+          recentRooms: rec.recentRooms.slice(0, 20),
+          dmRooms: rec.dmRooms.slice(0, 20),
+          charCount: rec.charCount,
+          characterSummaries: rec.characters.slice(0, 50),
+          updatedAt: Date.now()
+        }
+      }, { mergeFields: ["profile"] });
+      updated += 1;
+    });
+    await batch.commit();
+  } catch (err) {
+    console.warn("Directory backfill skipped:", err);
+    return 0;
+  }
+  return updated;
+}
+
+async function loadAdminUserDirectory({ reset = false, loadMore = false, backfill = false } = {}) {
+  if (!db || !isAdminSession() || adminDirLoading) return;
+  const listEl = document.getElementById("adminUsersDirectoryList");
+
+  if (reset) {
+    adminDirRecordsByUid = new Map();
+    adminDirLastDoc = null;
+    adminDirHasMore = false;
+    adminDirPage = 1;
+  }
+
+  adminDirLoading = true;
+  if (listEl && adminDirRecordsByUid.size === 0) {
+    listEl.innerHTML = `<div class="admin-empty-notice">Querying persistent user directory...</div>`;
+  }
+
+  try {
+    const onlineSessionsByUid = new Map();
+    (adminActivePresenceSessions || []).forEach((s) => {
+      if (!s?.uid) return;
+      if (!onlineSessionsByUid.has(s.uid)) onlineSessionsByUid.set(s.uid, []);
+      onlineSessionsByUid.get(s.uid).push(s);
+    });
+
+    if (onlineSessionsByUid.size === 0) {
+      try {
+        const activeSnap = await db.collection("active_sessions").limit(200).get();
+        const cutoff = Date.now() - (3.5 * 60 * 1000);
+        activeSnap.forEach((doc) => {
+          const d = doc.data() || {};
+          if ((d.lastSeen || 0) >= cutoff && d.uid) {
+            if (!onlineSessionsByUid.has(d.uid)) onlineSessionsByUid.set(d.uid, []);
+            onlineSessionsByUid.get(d.uid).push({
+              id: doc.id,
+              sessionId: doc.id,
+              uid: d.uid,
+              displayName: d.displayName || d.activeCharName || "Adventurer",
+              activeCharName: d.activeCharName || "",
+              device: d.device || "Device",
+              activeRoom: d.activeRoom === "Solo Sheet" ? "" : (d.activeRoom || ""),
+              lastSeen: d.lastSeen || 0
+            });
+          }
+        });
+      } catch (_) {}
+    }
+
+    const dmRoomsByUid = new Map();
+    try {
+      const purged = getPurgedRooms();
+      const campSnap = await db.collection("campaigns").limit(100).get();
+      let liveRoomCount = 0;
+      campSnap.forEach((doc) => {
+        const code = String(doc.id || "").trim().toUpperCase();
+        if (!code || code === "CODEX_SHARE" || purged.has(code)) return;
+        liveRoomCount += 1;
+        const creator = doc.data()?.creatorUid;
+        if (creator) {
+          if (!dmRoomsByUid.has(creator)) dmRoomsByUid.set(creator, []);
+          dmRoomsByUid.get(creator).push(code);
+        }
+      });
+      adminDirActiveRoomsCount = liveRoomCount;
+    } catch (_) {}
+
+    let usersQuery = db.collection("users").limit(100);
+    if (loadMore && adminDirLastDoc) {
+      usersQuery = db.collection("users").startAfter(adminDirLastDoc).limit(100);
+    }
+
+    const usersSnap = await usersQuery.get();
+    adminDirHasMore = usersSnap.docs.length >= 100;
+    if (usersSnap.docs.length > 0) {
+      adminDirLastDoc = usersSnap.docs[usersSnap.docs.length - 1];
+    }
+
+    const backfillQueue = [];
+    usersSnap.forEach((doc) => {
+      const data = doc.data() || {};
+      const rec = normalizeDirectoryUserRecord(doc.id, data, onlineSessionsByUid, dmRoomsByUid);
+      adminDirRecordsByUid.set(doc.id, rec);
+      if (rec.needsBackfill) backfillQueue.push(rec);
+    });
+
+    onlineSessionsByUid.forEach((sessList, uid) => {
+      if (!adminDirRecordsByUid.has(uid)) {
+        adminDirRecordsByUid.set(uid, normalizeDirectoryUserRecord(uid, null, onlineSessionsByUid, dmRoomsByUid));
+      }
+    });
+
+    if (backfill && backfillQueue.length > 0) {
+      const backfilled = await backfillDirectoryProfiles(backfillQueue);
+      if (backfilled > 0) {
+        backfillQueue.slice(0, backfilled).forEach((r) => { r.needsBackfill = false; });
+        showStatus(`Synced directory & backfilled ${backfilled} legacy user roster(s).`, 3600);
+      } else {
+        showStatus("Persistent user directory synced.", 2800);
+      }
+    } else if (reset) {
+      showStatus(`Loaded ${adminDirRecordsByUid.size} user record(s).`, 2400);
+    }
+
+    renderAdminUsersDirectory();
+    if (adminDirSelectedUid && adminDirRecordsByUid.has(adminDirSelectedUid)) {
+      openAdminUserDrawer(adminDirSelectedUid);
+    }
+  } catch (err) {
+    console.error("Failed loading user directory:", err);
+    if (listEl) {
+      listEl.innerHTML = `<div class="admin-empty-notice" style="color: var(--effect-warning);">Could not load user directory: ${escapeHtml(err.message || "Permission error")}</div>`;
+    }
+  } finally {
+    adminDirLoading = false;
+  }
+}
+
+function renderAdminUsersDirectory() {
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const weekMs = 7 * dayMs;
+  const all = Array.from(adminDirRecordsByUid.values());
+
+  const activeTodayCount = all.filter((u) => (u.lastSeenAt || 0) >= now - dayMs).length;
+  const activeWeekCount = all.filter((u) => (u.lastSeenAt || 0) >= now - weekMs).length;
+  const totalCharsCount = all.reduce((sum, u) => sum + (u.charCount || 0), 0);
+
+  const setText = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(val);
+  };
+  setText("adminTabUsersBadge", all.length);
+  setText("adminUsersStatTotal", `${all.length}${adminDirHasMore ? "+" : ""}`);
+  setText("adminUsersStatToday", activeTodayCount);
+  setText("adminUsersStatWeek", activeWeekCount);
+  setText("adminUsersStatChars", totalCharsCount);
+  setText("adminUsersStatRooms", adminDirActiveRoomsCount);
+
+  const onlineList = all.filter((u) => u.isOnline);
+  const returningList = all.filter((u) => (u.sessionCount || 0) >= 2 || (u.loginCount || 0) >= 2);
+  const authList = all.filter((u) => !u.isGuest);
+  const guestList = all.filter((u) => u.isGuest);
+  const modList = all.filter((u) => u.moderation?.isFlagged || u.moderation?.isBanned);
+
+  setText("adminDirCountAll", all.length);
+  setText("adminDirCountOnline", onlineList.length);
+  setText("adminDirCountReturning", returningList.length);
+  setText("adminDirCountAuth", authList.length);
+  setText("adminDirCountGuest", guestList.length);
+  setText("adminDirCountMod", modList.length);
+
+  let working = all;
+  if (activeUserDirFilter === "online") working = onlineList;
+  else if (activeUserDirFilter === "returning") working = returningList;
+  else if (activeUserDirFilter === "auth") working = authList;
+  else if (activeUserDirFilter === "guest") working = guestList;
+  else if (activeUserDirFilter === "moderated") working = modList;
+
+  if (adminUserSearchQuery) {
+    working = working.filter((u) => {
+      const charNames = u.characters.map((c) => `${c.name} ${c.charClass} ${c.charRace}`).join(" ");
+      const hay = `${u.uid} ${u.displayName} ${u.email} ${u.authProvider} ${u.deviceHistory.join(" ")} ${u.recentRooms.join(" ")} ${charNames}`.toLowerCase();
+      return hay.includes(adminUserSearchQuery);
+    });
+  }
+
+  if (adminUserRoomQuery) {
+    working = working.filter((u) =>
+      u.recentRooms.some((r) => r.toLowerCase().includes(adminUserRoomQuery)) ||
+      (u.activeRoom || "").toLowerCase().includes(adminUserRoomQuery)
+    );
+  }
+
+  working = [...working].sort((a, b) => {
+    if (adminUserSortMode === "firstSeenDesc") return (b.firstSeenAt || 0) - (a.firstSeenAt || 0);
+    if (adminUserSortMode === "sessionsDesc") return (b.sessionCount || 0) - (a.sessionCount || 0);
+    if (adminUserSortMode === "charsDesc") return (b.charCount || 0) - (a.charCount || 0);
+    if (adminUserSortMode === "nameAsc") return (a.displayName || "").localeCompare(b.displayName || "");
+    return (b.lastSeenAt || 0) - (a.lastSeenAt || 0);
+  });
+
+  adminDirFilteredRecords = working;
+
+  const listEl = document.getElementById("adminUsersDirectoryList");
+  const pagBar = document.getElementById("adminUsersPaginationBar");
+  const pageInfo = document.getElementById("adminUsersPageInfo");
+  const prevBtn = document.getElementById("adminUsersPrevPageBtn");
+  const nextBtn = document.getElementById("adminUsersNextPageBtn");
+  const loadMoreBtn = document.getElementById("adminUsersLoadMoreBtn");
+
+  if (!listEl) return;
+
+  if (working.length === 0) {
+    listEl.innerHTML = `<div class="admin-empty-notice">No users match your current search or filter.</div>`;
+    setElVisible(pagBar, adminDirHasMore, "flex");
+    if (loadMoreBtn) setElVisible(loadMoreBtn, adminDirHasMore, "inline-flex");
+    if (pageInfo) pageInfo.textContent = "0 matching users";
+    return;
+  }
+
+  const totalPages = Math.max(1, Math.ceil(working.length / ADMIN_USERS_PAGE_SIZE));
+  if (adminDirPage > totalPages) adminDirPage = totalPages;
+  const startIdx = (adminDirPage - 1) * ADMIN_USERS_PAGE_SIZE;
+  const pageRows = working.slice(startIdx, startIdx + ADMIN_USERS_PAGE_SIZE);
+
+  listEl.innerHTML = pageRows.map((u) => {
+    const providerBadge = u.authProvider === "google"
+      ? `<span class="admin-badge-pill admin-prov-google">Google</span>`
+      : (u.isGuest
+        ? `<span class="admin-badge-pill admin-prov-guest">Guest</span>`
+        : `<span class="admin-badge-pill admin-prov-email">Email</span>`);
+    const modBadges = [
+      u.moderation?.isBanned ? `<span class="admin-badge-pill admin-badge-banned">Banned</span>` : "",
+      u.moderation?.isFlagged ? `<span class="admin-badge-pill admin-badge-flagged">Flagged</span>` : "",
+      u.isOnline ? `<span class="admin-user-status active-now">Online</span>` : `<span class="admin-user-status idle-now">${escapeHtml(formatAdminTimestamp(u.lastSeenAt, true).split("(").pop()?.replace(")", "") || "Offline")}</span>`
+    ].filter(Boolean).join("");
+    const roomsPreview = u.recentRooms.slice(0, 3).join(", ") || "Solo Sheet";
+    const isInspecting = adminDirSelectedUid === u.uid;
+
+    return `
+      <div class="admin-user-card admin-dir-user-row ${isInspecting ? "is-inspecting" : ""} ${u.moderation?.isBanned ? "is-banned" : ""}" data-dir-uid="${escapeHtml(u.uid)}" role="button" tabindex="0" aria-label="Inspect user ${escapeHtml(u.displayName)}">
+        <div class="admin-user-main">
+          <div class="admin-user-email-row">
+            <span class="admin-user-char">${escapeHtml(u.displayName)}</span>
+            ${u.email ? `<span class="admin-user-email">${escapeHtml(u.email)}</span>` : ""}
+            ${providerBadge}
+            <span class="admin-badge-pill">${escapeHtml(u.uid.slice(0, 8))}</span>
+          </div>
+          <div class="admin-user-details">
+            <span><strong>${u.charCount}</strong> char${u.charCount === 1 ? "" : "s"}</span>
+            <span class="admin-user-sep">&bull;</span>
+            <span><strong>${u.sessionCount}</strong> session${u.sessionCount === 1 ? "" : "s"}</span>
+            <span class="admin-user-sep">&bull;</span>
+            <span class="admin-user-room">Rooms: ${escapeHtml(roomsPreview)}</span>
+          </div>
+        </div>
+        <div class="admin-user-meta">
+          <span class="admin-user-device">${escapeHtml(u.device)}</span>
+          <div class="admin-dir-row-statuses">${modBadges}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  if (pagBar) setElVisible(pagBar, working.length > ADMIN_USERS_PAGE_SIZE || adminDirHasMore, "flex");
+  if (pageInfo) pageInfo.textContent = `Showing ${startIdx + 1}–${startIdx + pageRows.length} of ${working.length} (Page ${adminDirPage}/${totalPages})`;
+  if (prevBtn) prevBtn.disabled = adminDirPage <= 1;
+  if (nextBtn) nextBtn.disabled = adminDirPage >= totalPages;
+  if (loadMoreBtn) setElVisible(loadMoreBtn, adminDirHasMore, "inline-flex");
+}
+
+function closeAdminUserDrawer() {
+  adminDirSelectedUid = null;
+  const drawer = document.getElementById("adminUserDetailDrawer");
+  if (drawer) setElVisible(drawer, false);
+  document.querySelectorAll(".admin-dir-user-row.is-inspecting").forEach((r) => r.classList.remove("is-inspecting"));
+}
+
+function openAdminUserDrawer(uid) {
+  const rec = adminDirRecordsByUid.get(uid);
+  const drawer = document.getElementById("adminUserDetailDrawer");
+  const titleEl = document.getElementById("adminUserDrawerTitle");
+  const badgesEl = document.getElementById("adminUserDrawerStatusBadges");
+  const contentEl = document.getElementById("adminUserDrawerContent");
+  if (!rec || !drawer || !contentEl) return;
+
+  adminDirSelectedUid = uid;
+  document.querySelectorAll(".admin-dir-user-row").forEach((r) => {
+    r.classList.toggle("is-inspecting", r.dataset.dirUid === uid);
+  });
+
+  if (titleEl) titleEl.textContent = `${rec.displayName}${rec.email ? ` (${rec.email})` : ""}`;
+  if (badgesEl) {
+    badgesEl.innerHTML = [
+      rec.isOnline ? `<span class="admin-user-status active-now">Online Now</span>` : `<span class="admin-user-status idle-now">Offline</span>`,
+      `<span class="admin-badge-pill">${escapeHtml(rec.authProvider)}</span>`,
+      rec.moderation?.isFlagged ? `<span class="admin-badge-pill admin-badge-flagged">Flagged</span>` : "",
+      rec.moderation?.isBanned ? `<span class="admin-badge-pill admin-badge-banned">Banned</span>` : ""
+    ].filter(Boolean).join("");
+  }
+
+  const deviceChips = rec.deviceHistory.length
+    ? rec.deviceHistory.map((d) => `<span class="admin-badge-pill">${escapeHtml(d)}</span>`).join("")
+    : `<span class="admin-muted-note">No device history recorded yet.</span>`;
+
+  const joinedRoomChips = rec.recentRooms.length
+    ? rec.recentRooms.map((r) => `<span class="admin-badge-pill admin-room-chip">${escapeHtml(r)}</span>`).join("")
+    : `<span class="admin-muted-note">None</span>`;
+
+  const dmRoomChips = rec.dmRooms.length
+    ? rec.dmRooms.map((r) => `<span class="admin-badge-pill admin-room-chip">${escapeHtml(r)}</span>`).join("")
+    : `<span class="admin-muted-note">None</span>`;
+
+  const charsHtml = rec.characters.length
+    ? rec.characters.map((c) => `
+      <div class="admin-user-char-card">
+        <div class="admin-user-char-head">
+          <strong>${escapeHtml(c.name)}</strong>
+          <span class="admin-badge-pill">Lvl ${c.level || 1}</span>
+        </div>
+        <div class="admin-user-char-meta">${escapeHtml([c.charRace, c.charSubclass, c.charClass].filter(Boolean).join(" • ") || "Class not set")}</div>
+        <div class="admin-user-char-time">Updated: ${escapeHtml(formatAdminTimestamp(c.updatedAt, false))}</div>
+      </div>
+    `).join("")
+    : `<div class="admin-empty-notice">No saved characters in this user's roster.</div>`;
+
+  contentEl.innerHTML = `
+    <div class="admin-user-drawer-actions">
+      <button type="button" class="btn btn-outline btn-xs" id="adminUserCopyUidBtn">Copy UID</button>
+      ${rec.email ? `<button type="button" class="btn btn-outline btn-xs" id="adminUserCopyEmailBtn">Copy Email</button>` : ""}
+      <button type="button" class="btn btn-primary btn-xs" id="adminUserSendNoticeBtn">Send Targeted Notice</button>
+      <button type="button" class="btn btn-outline btn-xs" id="adminUserRevokeSessionBtn">Revoke Active Session</button>
+      <button type="button" class="btn btn-outline btn-xs" id="adminUserFlagBtn">${rec.moderation?.isFlagged ? "Unflag Account" : "Flag Account"}</button>
+      <button type="button" class="btn btn-danger-ghost btn-xs" id="adminUserBanBtn">${rec.moderation?.isBanned ? "Unban Account" : "Ban Account"}</button>
+    </div>
+
+    <div class="admin-user-timeline-grid">
+      <div class="admin-user-info-box"><span>UID</span><strong class="admin-mono-val">${escapeHtml(rec.uid)}</strong></div>
+      <div class="admin-user-info-box"><span>First Seen</span><strong>${escapeHtml(formatAdminTimestamp(rec.firstSeenAt, false))}</strong></div>
+      <div class="admin-user-info-box"><span>Last Seen</span><strong>${escapeHtml(formatAdminTimestamp(rec.lastSeenAt, true))}</strong></div>
+      <div class="admin-user-info-box"><span>Sessions / Logins</span><strong>${rec.sessionCount} sessions &bull; ${rec.loginCount} logins</strong></div>
+    </div>
+
+    ${rec.moderation?.notice?.text ? `
+      <div class="admin-user-mod-note">
+        <strong>Last Targeted Notice (${escapeHtml(formatAdminTimestamp(rec.moderation.notice.sentAt, false))}):</strong>
+        <span>${escapeHtml(rec.moderation.notice.text)}</span>
+      </div>
+    ` : ""}
+
+    <div class="admin-user-detail-block">
+      <h5>Device &amp; Browser History</h5>
+      <div class="admin-chip-wrap">${deviceChips}</div>
+    </div>
+
+    <div class="admin-user-detail-block">
+      <h5>Joined / Active Rooms &amp; Hosted DM Rooms</h5>
+      <div class="admin-rooms-split">
+        <div><small>Joined Rooms:</small> <div class="admin-chip-wrap">${joinedRoomChips}</div></div>
+        <div><small>DM Rooms:</small> <div class="admin-chip-wrap">${dmRoomChips}</div></div>
+      </div>
+    </div>
+
+    <div class="admin-user-detail-block">
+      <h5>Saved Characters (${rec.characters.length})</h5>
+      <div class="admin-user-chars-grid">${charsHtml}</div>
+    </div>
+  `;
+
+  setElVisible(drawer, true, "flex");
+  drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function updateTargetUserModeration(uid, patch) {
+  if (!db || !isAdminSession() || !uid) return false;
+  try {
+    const rec = adminDirRecordsByUid.get(uid);
+    const nextMod = { ...(rec?.moderation || {}), ...patch, updatedAt: Date.now() };
+    await db.collection("users").doc(uid).set({ moderation: nextMod }, { mergeFields: ["moderation"] });
+    if (rec) {
+      rec.moderation = nextMod;
+      renderAdminUsersDirectory();
+      if (adminDirSelectedUid === uid) openAdminUserDrawer(uid);
+    }
+    return true;
+  } catch (err) {
+    console.error("Failed updating user moderation:", err);
+    showStatus(`Moderation update failed: ${err.message || "Permission error"}`, 4000);
+    return false;
+  }
+}
+
+function promptTargetedUserNotice(uid) {
+  const rec = adminDirRecordsByUid.get(uid);
+  openConfirmModal({
+    title: `Send Notice to ${rec?.displayName || uid.slice(0, 8)}`,
+    message: "Enter a direct admin message to display as a banner to this user:",
+    inputPlaceholder: "Type message for this user...",
+    confirmLabel: "Send Notice",
+    onConfirm: async (val) => {
+      const clean = String(val || "").trim();
+      if (!clean) return;
+      const ok = await updateTargetUserModeration(uid, {
+        notice: {
+          id: `un_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          text: clean.slice(0, 500),
+          sentAt: Date.now(),
+          sentBy: auth?.currentUser?.email || "Admin"
+        }
+      });
+      if (ok) showStatus(`Sent targeted notice to ${rec?.displayName || "user"}.`);
+    }
+  });
+}
+
+function revokeTargetUserSessions(uid) {
+  const rec = adminDirRecordsByUid.get(uid);
+  openConfirmModal({
+    title: "Revoke Active Session",
+    message: `Force-disconnect active sessions for ${rec?.displayName || uid}? They will be signed out of active room connections.`,
+    confirmLabel: "Revoke Session",
+    onConfirm: async () => {
+      try {
+        if (db && Array.isArray(rec?.activeSessions)) {
+          await Promise.all(rec.activeSessions.map((s) =>
+            db.collection("active_sessions").doc(s.sessionId || s.id).delete().catch(() => {})
+          ));
+        }
+        const ok = await updateTargetUserModeration(uid, { revokedAt: Date.now() });
+        if (ok) {
+          if (rec) {
+            rec.isOnline = false;
+            rec.activeSessions = [];
+          }
+          renderAdminUsersDirectory();
+          if (adminDirSelectedUid === uid) openAdminUserDrawer(uid);
+          showStatus("Active session(s) revoked.");
+        }
+      } catch (err) {
+        showStatus(`Could not revoke session: ${err.message}`, 4000);
+      }
+    }
+  });
+}
+
+async function toggleTargetUserFlag(uid) {
+  const rec = adminDirRecordsByUid.get(uid);
+  const nextFlagged = !rec?.moderation?.isFlagged;
+  const ok = await updateTargetUserModeration(uid, { isFlagged: nextFlagged, flaggedAt: Date.now() });
+  if (ok) showStatus(nextFlagged ? "Account flagged for review." : "Account flag removed.");
+}
+
+function toggleTargetUserBan(uid) {
+  const rec = adminDirRecordsByUid.get(uid);
+  const nextBanned = !rec?.moderation?.isBanned;
+  if (!nextBanned) {
+    updateTargetUserModeration(uid, { isBanned: false, unbannedAt: Date.now() }).then((ok) => {
+      if (ok) showStatus("Account ban lifted.");
+    });
+    return;
+  }
+  openConfirmModal({
+    title: `Ban Account: ${rec?.displayName || uid.slice(0, 8)}`,
+    message: "Optional reason shown to this user (restricts cloud sync and live party access):",
+    inputPlaceholder: "e.g. Disruptive behavior or spam",
+    confirmLabel: "Ban Account",
+    onConfirm: async (reason) => {
+      const ok = await updateTargetUserModeration(uid, {
+        isBanned: true,
+        banReason: String(reason || "Account restricted by administrator.").trim().slice(0, 240),
+        bannedAt: Date.now()
+      });
+      if (ok) showStatus("Account banned.");
+    }
+  });
+}
+
+function escapeCsvCell(val) {
+  let s = String(val ?? "");
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function exportAdminUserDirectory(format = "csv") {
+  const rows = adminDirFilteredRecords.length > 0
+    ? adminDirFilteredRecords
+    : Array.from(adminDirRecordsByUid.values());
+  if (rows.length === 0) {
+    showStatus("No directory users loaded to export.");
+    return;
+  }
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  if (format === "json") {
+    const jsonPayload = rows.map((u) => ({
+      uid: u.uid,
+      displayName: u.displayName,
+      email: u.email,
+      authProvider: u.authProvider,
+      firstSeenAt: u.firstSeenAt,
+      lastSeenAt: u.lastSeenAt,
+      sessionCount: u.sessionCount,
+      loginCount: u.loginCount,
+      deviceHistory: u.deviceHistory,
+      recentRooms: u.recentRooms,
+      dmRooms: u.dmRooms,
+      charCount: u.charCount,
+      characters: u.characters,
+      moderation: u.moderation
+    }));
+    const blob = new Blob([JSON.stringify(jsonPayload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `codex_users_${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showStatus(`Exported ${rows.length} user(s) to JSON.`);
+    return;
+  }
+
+  const headers = ["UID", "Display Name", "Email", "Provider", "Status", "First Seen", "Last Seen", "Sessions", "Logins", "Characters", "Rooms", "DM Rooms", "Latest Device", "Flagged", "Banned"];
+  const csvLines = [headers.map(escapeCsvCell).join(",")];
+  rows.forEach((u) => {
+    csvLines.push([
+      u.uid,
+      u.displayName,
+      u.email,
+      u.authProvider,
+      u.isOnline ? "Online" : "Offline",
+      u.firstSeenAt ? new Date(u.firstSeenAt).toISOString() : "",
+      u.lastSeenAt ? new Date(u.lastSeenAt).toISOString() : "",
+      u.sessionCount,
+      u.loginCount,
+      u.charCount,
+      u.recentRooms.join(" | "),
+      u.dmRooms.join(" | "),
+      u.device,
+      Boolean(u.moderation?.isFlagged),
+      Boolean(u.moderation?.isBanned)
+    ].map(escapeCsvCell).join(","));
+  });
+
+  const blob = new Blob([csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `codex_users_${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showStatus(`Exported ${rows.length} user(s) to CSV.`);
 }
 
 /* MODERN VIRTUAL TABLETOP (MAP) ENGINE — Native Owlbear-style Battlemap with Fog of War, Tokens, Status Rings, — Mount Attachments, Drawings, Measurement, Notes, Dice Tray & Initiative */

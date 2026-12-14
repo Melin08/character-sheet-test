@@ -3163,6 +3163,10 @@
         <button type="button" class="admin-tab-btn active" data-tab="adminTabOverview">
           <span>Overview</span>
         </button>
+        <button type="button" class="admin-tab-btn" data-tab="adminTabUsers">
+          <span>All Users</span>
+          <span class="admin-tab-count" id="adminTabUsersBadge">0</span>
+        </button>
         <button type="button" class="admin-tab-btn" data-tab="adminTabCampaigns">
           <span>Campaign Rooms</span>
         </button>
@@ -3249,6 +3253,100 @@
           <div class="admin-quick-actions-bar">
             <button type="button" class="btn btn-primary btn-sm" id="adminQuickScanRoomsBtn">Scan Active Campaign Rooms</button>
             <button type="button" class="btn btn-outline btn-sm" id="adminQuickExportDumpBtn">Download Complete JSON Backup</button>
+          </div>
+        </div>
+
+        <!-- 1B. Persistent All-Users Directory & Inspector Tab -->
+        <div id="adminTabUsers" class="admin-tab-pane">
+          <div class="admin-section-header">
+            <div>
+              <h4 style="margin: 0; font-size: 0.95rem;">Persistent User Directory</h4>
+              <p style="margin: 2px 0 0; font-size: 0.76rem; color: var(--text-muted);">Every registered player, guest visitor, room host, and saved roster tracked across sessions.</p>
+            </div>
+            <div style="display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap;">
+              <button type="button" class="btn btn-outline btn-xs" id="adminUsersRefreshBtn">Sync / Backfill</button>
+              <button type="button" class="btn btn-outline btn-xs" id="adminExportUsersCsvBtn">Export CSV</button>
+              <button type="button" class="btn btn-outline btn-xs" id="adminExportUsersJsonBtn">Export JSON</button>
+            </div>
+          </div>
+
+          <!-- High-Level Summary Stats -->
+          <div class="admin-users-stats-grid">
+            <div class="admin-stat-card admin-stat-highlight">
+              <span class="admin-stat-label">Unique Users Ever</span>
+              <span class="admin-stat-value" id="adminUsersStatTotal">0</span>
+              <span class="admin-stat-sub" id="adminUsersStatTotalSub">Directory records</span>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Active Today (24h)</span>
+              <span class="admin-stat-value" id="adminUsersStatToday">0</span>
+              <span class="admin-stat-sub">Last 24 hours</span>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Active This Week</span>
+              <span class="admin-stat-value" id="adminUsersStatWeek">0</span>
+              <span class="admin-stat-sub">Last 7 days</span>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Characters Created</span>
+              <span class="admin-stat-value" id="adminUsersStatChars">0</span>
+              <span class="admin-stat-sub">Across all rosters</span>
+            </div>
+            <div class="admin-stat-card">
+              <span class="admin-stat-label">Active Rooms</span>
+              <span class="admin-stat-value" id="adminUsersStatRooms">0</span>
+              <span class="admin-stat-sub">Live campaign rooms</span>
+            </div>
+          </div>
+
+          <!-- Search, Filter & Sort Controls -->
+          <div class="admin-users-toolbar">
+            <div class="admin-users-search-row">
+              <input type="text" id="adminUserSearchInput" class="handout-form-input admin-user-search-input" placeholder="Search name, email, UID, character, device, or room..." autocomplete="off" />
+              <input type="text" id="adminUserRoomFilter" class="handout-form-input admin-user-room-input" placeholder="Filter Room (e.g. REALM-)" autocomplete="off" />
+              <select id="adminUserSortSelect" class="handout-form-input admin-user-sort-select" aria-label="Sort user directory">
+                <option value="lastSeenDesc">Sort: Last Seen</option>
+                <option value="firstSeenDesc">Sort: First Seen</option>
+                <option value="sessionsDesc">Sort: Session Count</option>
+                <option value="charsDesc">Sort: Character Count</option>
+                <option value="nameAsc">Sort: Name (A–Z)</option>
+              </select>
+            </div>
+            <div class="admin-presence-filters" id="adminUserDirFilters">
+              <button type="button" class="admin-filter-pill active" data-user-dir-filter="all">All (<span id="adminDirCountAll">0</span>)</button>
+              <button type="button" class="admin-filter-pill" data-user-dir-filter="online">Online Now (<span id="adminDirCountOnline">0</span>)</button>
+              <button type="button" class="admin-filter-pill" data-user-dir-filter="returning">Returning (<span id="adminDirCountReturning">0</span>)</button>
+              <button type="button" class="admin-filter-pill" data-user-dir-filter="auth">Google / Email (<span id="adminDirCountAuth">0</span>)</button>
+              <button type="button" class="admin-filter-pill" data-user-dir-filter="guest">Guest / Anon (<span id="adminDirCountGuest">0</span>)</button>
+              <button type="button" class="admin-filter-pill" data-user-dir-filter="moderated">Flagged / Banned (<span id="adminDirCountMod">0</span>)</button>
+            </div>
+          </div>
+
+          <!-- User Detail Drawer -->
+          <div id="adminUserDetailDrawer" class="admin-user-detail-drawer is-hidden" aria-live="polite">
+            <div class="admin-drawer-header">
+              <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <strong id="adminUserDrawerTitle">User Inspector</strong>
+                <span id="adminUserDrawerStatusBadges" class="admin-user-badges-inline"></span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs" id="adminCloseUserDrawerBtn" aria-label="Close user detail drawer">&times;</button>
+            </div>
+            <div id="adminUserDrawerContent" class="admin-user-drawer-content"></div>
+          </div>
+
+          <!-- User Directory Table / Card List -->
+          <div id="adminUsersDirectoryList" class="admin-user-directory-list">
+            <div class="admin-empty-notice">Open this tab or click "Sync / Backfill" to load the persistent user directory.</div>
+          </div>
+
+          <!-- Pagination & Lazy Load Controls -->
+          <div id="adminUsersPaginationBar" class="admin-pagination-bar is-hidden">
+            <span id="adminUsersPageInfo" class="admin-page-info">Showing 0–0 of 0</span>
+            <div class="admin-page-controls">
+              <button type="button" class="btn btn-outline btn-xs" id="adminUsersPrevPageBtn">Prev</button>
+              <button type="button" class="btn btn-outline btn-xs" id="adminUsersNextPageBtn">Next</button>
+              <button type="button" class="btn btn-primary btn-xs is-hidden" id="adminUsersLoadMoreBtn">Load More from Cloud</button>
+            </div>
           </div>
         </div>
 

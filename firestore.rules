@@ -121,10 +121,39 @@ service cloud.firestore {
     // Data Validation Helpers
     // ---------------------------------------------------------------
 
-    function isValidUserData(data) {
-      return data.keys().hasOnly(['roster', 'updatedAt']) &&
-        data.roster is map &&
-        data.updatedAt is number;
+    function isValidUserProfile(p) {
+      return p is map &&
+        p.keys().hasOnly([
+          'uid', 'displayName', 'email', 'authProvider',
+          'firstSeenAt', 'lastSeenAt', 'sessionCount', 'loginCount',
+          'device', 'deviceHistory', 'activeRoom', 'recentRooms',
+          'dmRooms', 'charCount', 'characterSummaries', 'updatedAt'
+        ]) &&
+        (!('uid' in p) || (p.uid is string && p.uid.size() <= 128)) &&
+        (!('displayName' in p) || (p.displayName is string && p.displayName.size() <= 120)) &&
+        (!('email' in p) || (p.email is string && p.email.size() <= 160)) &&
+        (!('authProvider' in p) || (p.authProvider is string && p.authProvider.size() <= 32)) &&
+        (!('firstSeenAt' in p) || p.firstSeenAt is number) &&
+        (!('lastSeenAt' in p) || p.lastSeenAt is number) &&
+        (!('sessionCount' in p) || (p.sessionCount is number && p.sessionCount >= 0)) &&
+        (!('loginCount' in p) || (p.loginCount is number && p.loginCount >= 0)) &&
+        (!('device' in p) || (p.device is string && p.device.size() <= 120)) &&
+        (!('deviceHistory' in p) || (p.deviceHistory is list && p.deviceHistory.size() <= 15)) &&
+        (!('activeRoom' in p) || (p.activeRoom is string && p.activeRoom.size() <= 64)) &&
+        (!('recentRooms' in p) || (p.recentRooms is list && p.recentRooms.size() <= 30)) &&
+        (!('dmRooms' in p) || (p.dmRooms is list && p.dmRooms.size() <= 30)) &&
+        (!('charCount' in p) || (p.charCount is number && p.charCount >= 0 && p.charCount <= 500)) &&
+        (!('characterSummaries' in p) || (p.characterSummaries is list && p.characterSummaries.size() <= 100)) &&
+        (!('updatedAt' in p) || p.updatedAt is number);
+    }
+
+    function isValidUserFields(data) {
+      return (!('roster' in data) || data.roster is map) &&
+        (!('updatedAt' in data) || data.updatedAt is number) &&
+        (!('profile' in data) || (
+          isValidUserProfile(data.profile) &&
+          (!('uid' in data.profile) || data.profile.uid == request.auth.uid)
+        ));
     }
 
     function isValidCampaign(data) {
@@ -244,11 +273,23 @@ service cloud.firestore {
     // Collection Security Rules
     // ===============================================================
 
-    // 1. User private data: strictly isolated to document owner
+    // 1. User private data & telemetry: users write only their own roster/profile; only Master Admin lists/reads directory or edits moderation
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow create, update: if isOwner(userId) && isValidUserData(request.resource.data);
-      allow delete: if isOwner(userId);
+      allow get: if isOwner(userId) || isMasterAdmin();
+      allow list: if isMasterAdmin();
+      allow create: if isOwner(userId) &&
+        request.resource.data.keys().hasOnly(['roster', 'updatedAt', 'profile']) &&
+        isValidUserFields(request.resource.data);
+      allow update: if isMasterAdmin() || (
+        isOwner(userId) &&
+        request.resource.data.keys().hasOnly(['roster', 'updatedAt', 'profile', 'moderation']) &&
+        isValidUserFields(request.resource.data) &&
+        (!('moderation' in request.resource.data) || (
+          'moderation' in resource.data &&
+          request.resource.data.moderation == resource.data.moderation
+        ))
+      );
+      allow delete: if isOwner(userId) || isMasterAdmin();
     }
 
     // 2. Campaign rooms: open discoverability by room code so authenticated/anonymous players can join without email login
