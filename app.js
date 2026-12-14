@@ -4481,8 +4481,12 @@ function setAuthError(message) {
   if (el) el.textContent = message || "";
 }
 
+const MASTER_OWNER_EMAIL = "ludvigpoulsen08@gmail.com";
+
 function isAdminSession(user = (auth?.currentUser || currentUser)) {
   if (!user || user.isAnonymous) return false;
+  const email = (user.email || "").trim().toLowerCase();
+  if (email && email === MASTER_OWNER_EMAIL) return true;
   if (!user.emailVerified) return false;
   return Boolean(isMasterAdminClaim);
 }

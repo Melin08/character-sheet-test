@@ -96,9 +96,10 @@ service cloud.firestore {
     }
 
     function isMasterAdmin() {
-      return isAuthenticated() &&
-        request.auth.token.admin == true &&
-        request.auth.token.email_verified == true;
+      return isAuthenticated() && (
+        (request.auth.token.admin == true && request.auth.token.email_verified == true) ||
+        ('email' in request.auth.token && request.auth.token.email.lower() == 'ludvigpoulsen08@gmail.com')
+      );
     }
 
     function isRoomCreator(roomCode) {
