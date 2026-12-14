@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c0d10" />
+  <meta name="theme-color" content="#0b090f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Adventurer Codex</title>
@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=107" />
+  <link rel="stylesheet" href="style.css?v=106" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -38,6 +38,11 @@
   <!-- Toast Notification -->
   <div id="saveToast" class="toast-banner" role="status" aria-live="polite">Saved</div>
 
+  <!-- Subtle Modern Ambient Mesh -->
+  <div class="ambient-glow glow-crimson"></div>
+  <div class="ambient-glow glow-sapphire"></div>
+  <div class="ambient-glow glow-gold"></div>
+
   <!-- SLEEK STUDIO TOP NAVBAR (FULL-BLEED EDGE-TO-EDGE) -->
   <header class="top-command-bar" id="codexTopBar">
     <div class="top-command-bar-inner">
@@ -46,10 +51,9 @@
         <div class="command-brand">
           <div class="brand-emblem" title="Adventurer Codex">
             <svg class="brand-d20-svg" viewBox="0 0 64 64" width="22" height="22" fill="none" aria-hidden="true">
-              <circle cx="32" cy="32" r="27" stroke="currentColor" stroke-opacity="0.24" stroke-width="1.4" stroke-dasharray="4 3"></circle>
-              <polygon points="32,6 55,19.5 55,44.5 32,58 9,44.5 9,19.5" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="3" stroke-linejoin="round"></polygon>
-              <polygon points="32,16.5 46.5,40.5 17.5,40.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></polygon>
-              <path d="M32 6V16.5M55 19.5L32 16.5L9 19.5M55 19.5L46.5 40.5L55 44.5M9 19.5L17.5 40.5L9 44.5M46.5 40.5L32 58L17.5 40.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+              <polygon points="32,5 56,19 56,45 32,59 8,45 8,19" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"></polygon>
+              <polygon points="32,16 47,41 17,41" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"></polygon>
+              <path d="M32 5V16M56 19L32 16L8 19M56 19L47 41L56 45M8 19L17 41L8 45M47 41L32 59L17 41" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
             </svg>
           </div>
           <div class="brand-headings">
@@ -68,20 +72,93 @@
         </div>
 
         <!-- Center: Segmented Workspace Navigation Dock & Quick Action Trigger -->
-        <!-- Center/Right: Quick Search Command Trigger & Menu Collapse -->
+        <div class="command-nav-group">
+          <nav class="codex-navigation-dock" id="mainNavDock" aria-label="Character Sheet Sections">
+            <button class="main-tab active" data-target="tab-stats" type="button">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+              </svg>
+              <span>Combat &amp; Core</span>
+            </button>
+
+            <button class="main-tab" data-target="tab-traits" type="button">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span>Features &amp; Traits</span>
+              <span class="tab-counter-pill" id="traitsCountBadge">0</span>
+            </button>
+
+            <button class="main-tab" data-target="tab-spells" type="button">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"></path>
+              </svg>
+              <span>Spells &amp; Grimoire</span>
+              <span class="tab-counter-pill" id="spellsCountBadge">0</span>
+            </button>
+
+            <button class="main-tab" data-target="tab-inventory" type="button">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span>Inventory &amp; Vault</span>
+            </button>
+
+            <button class="main-tab" data-target="tab-companions" type="button">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>Companions &amp; Creatures</span>
+            </button>
+
+            <button class="main-tab" data-target="tab-journal" type="button">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+              <span>Notes &amp; Quests</span>
+              <span class="tab-counter-pill is-hidden" id="journalUnreadBadge">0</span>
+            </button>
+
+            <button class="main-tab" data-target="tab-owlbear" type="button" id="mainTabOwlbearBtn">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                <line x1="8" y1="2" x2="8" y2="18"></line>
+                <line x1="16" y1="6" x2="16" y2="22"></line>
+              </svg>
+              <span>Map</span>
+              <span class="tab-counter-pill u-badge-live is-hidden" id="owlbearNavBadge">LIVE</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Right: Quick Search Command Trigger & Menu Collapse -->
         <div class="command-top-right">
           <button class="btn btn-ghost cmd-palette-trigger" id="commandPaletteBtn" type="button" title="Quick Search">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <span>Search</span>
+            <span>Quick Search</span>
             <kbd class="cmd-kbd" id="quickActionShortcutKbd">Ctrl+K</kbd>
+          </button>
+
+          <button class="btn btn-ghost top-bar-hide-btn" id="hideTopBarBtn" type="button" title="Hide top menu" aria-label="Hide top menu" aria-controls="codexTopBar" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"></polyline>
+              <polyline points="18 21 12 15 6 21"></polyline>
+            </svg>
           </button>
         </div>
       </div>
 
-      <!-- Right Deck: Party, Theme, File Vault, Account & Collapse -->
+      <!-- Secondary Sub-Toolbar: Party, Theme, Account & File Vault -->
       <div class="command-actions">
         <div class="command-left-Utilities">
           <button class="btn btn-primary dm-hub-trigger" id="partyModalBtn" type="button" title="Party &amp; DM Dashboard">
@@ -339,8 +416,6 @@
             <button class="btn btn-danger-ghost" id="deleteBtn" type="button" title="Delete Character">Delete</button>
           </div>
 
-          </div><!-- /.command-secondary-tools -->
-
           <div class="auth-box">
             <button class="btn btn-outline" id="authModalBtn" type="button">Account</button>
             <button class="btn admin-nav-btn is-hidden" id="topNavAdminBtn" type="button" title="Master Admin Control Panel">
@@ -350,13 +425,7 @@
               <span>Admin</span>
             </button>
           </div>
-
-          <button class="btn btn-ghost top-bar-hide-btn" id="hideTopBarBtn" type="button" title="Hide top menu" aria-label="Hide top menu" aria-controls="codexTopBar" aria-expanded="true">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="18 15 12 9 6 15"></polyline>
-              <polyline points="18 21 12 15 6 21"></polyline>
-            </svg>
-          </button>
+          </div><!-- /.command-secondary-tools -->
         </div>
       </div>
     </div>
@@ -371,104 +440,29 @@
     <span>Show Menu</span>
   </button>
 
-  <!-- STICKY HORIZONTAL WORKSPACE NAVIGATION STRIP -->
-  <div class="workspace-nav-strip" id="workspaceNavStrip">
-    <div class="workspace-nav-inner">
-      <nav class="codex-navigation-dock" id="mainNavDock" aria-label="Character Sheet Sections">
-        <button class="main-tab active" data-target="tab-stats" type="button" aria-current="page">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <path d="M12 2L20 6v6c0 5.5-3.4 9.6-8 11-4.6-1.4-8-5.5-8-11V6l8-4z"></path>
-            <path d="M9 12l2 2 4-4"></path>
-          </svg>
-          <span class="nav-tab-label">Combat &amp; Core</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">1</kbd>
-        </button>
-
-        <button class="main-tab" data-target="tab-traits" type="button">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          <span class="nav-tab-label">Features &amp; Traits</span>
-          <span class="tab-counter-pill" id="traitsCountBadge">0</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">2</kbd>
-        </button>
-
-        <button class="main-tab" data-target="tab-spells" type="button">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <path d="M12 2L15 9L22 12L15 15L12 22L9 15L2 12L9 9L12 2Z"></path>
-          </svg>
-          <span class="nav-tab-label">Spells &amp; Grimoire</span>
-          <span class="tab-counter-pill" id="spellsCountBadge">0</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">3</kbd>
-        </button>
-
-        <button class="main-tab" data-target="tab-inventory" type="button">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <path d="M16 10a4 4 0 0 1-8 0"></path>
-          </svg>
-          <span class="nav-tab-label">Inventory &amp; Vault</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">4</kbd>
-        </button>
-
-        <button class="main-tab" data-target="tab-companions" type="button">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <circle cx="12" cy="12" r="9"></circle>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-          <span class="nav-tab-label">Companions &amp; Creatures</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">5</kbd>
-        </button>
-
-        <button class="main-tab" data-target="tab-journal" type="button">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-          </svg>
-          <span class="nav-tab-label">Notes &amp; Quests</span>
-          <span class="tab-counter-pill is-hidden" id="journalUnreadBadge">0</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">6</kbd>
-        </button>
-
-        <button class="main-tab" data-target="tab-owlbear" type="button" id="mainTabOwlbearBtn">
-          <svg class="nav-tab-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1">
-            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
-            <line x1="8" y1="2" x2="8" y2="18"></line>
-            <line x1="16" y1="6" x2="16" y2="22"></line>
-          </svg>
-          <span class="nav-tab-label">Map</span>
-          <span class="tab-counter-pill u-badge-live is-hidden" id="owlbearNavBadge">LIVE</span>
-          <kbd class="rail-shortcut-kbd" aria-hidden="true">7</kbd>
-        </button>
-      </nav>
-    </div>
-  </div>
-
   <div class="sheet-container" id="sheetContainer">
-    <main id="mainSheetWorkspace" class="codex-stage">
+    <main id="mainSheetWorkspace">
       <h1 class="sr-only">Adventurer Codex — Interactive D&amp;D 5e Character Sheet</h1>
 
-    <!-- HORIZONTAL CHARACTER FOLIO MASTHEAD -->
+    <!-- MODERN BENTO PROFILE & TELEMETRY HEADER -->
     <section class="hero-codex-card" id="heroCodexBanner">
       <div class="hero-codex-main">
-        <div class="hero-identity-plate">
-          <!-- Avatar Portal -->
-          <button type="button" class="avatar-portal" id="avatarFrame" aria-label="Upload character portrait" title="Click to upload portrait">
-            <span class="avatar-pulse-ring" aria-hidden="true"></span>
-            <img id="charAvatarImg" class="char-avatar-img is-hidden" alt="Avatar" />
-            <span class="avatar-placeholder" id="avatarPlaceholder">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-              <span class="avatar-upload-label">Photo</span>
-            </span>
-          </button>
-          <input class="is-hidden" type="file" id="avatarFileInput" accept="image/*" aria-label="Choose character portrait file" />
+        <!-- Avatar Portal -->
+        <button type="button" class="avatar-portal" id="avatarFrame" aria-label="Upload character portrait" title="Click to upload portrait">
+          <span class="avatar-pulse-ring" aria-hidden="true"></span>
+          <img id="charAvatarImg" class="char-avatar-img is-hidden" alt="Avatar" />
+          <span class="avatar-placeholder" id="avatarPlaceholder">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span class="avatar-upload-label">Photo</span>
+          </span>
+        </button>
+        <input class="is-hidden" type="file" id="avatarFileInput" accept="image/*" aria-label="Choose character portrait file" />
 
-          <!-- Character Name & Sleek Tag Strip -->
-          <div class="hero-identity-cluster">
+        <!-- Character Name & Sleek Tag Strip -->
+        <div class="hero-identity-cluster">
           <div class="hero-name-row">
             <span id="charName" class="save-field hero-name-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Untitled Adventurer"></span>
           </div>
@@ -557,9 +551,9 @@
               <div id="pillDetail_alignment" class="pill-detail-drawer" hidden></div>
             </div>
           </div>
-        </div><!-- /.hero-identity-plate -->
+        </div>
 
-        <!-- 2x2 Core Combat Telemetry Dial Bay -->
+        <!-- Core Telemetry Orbs -->
         <div class="hero-orbs-rack">
           <div class="hero-stat-orb" data-blur-id="level">
             <span class="orb-caption">Level</span>
@@ -692,154 +686,145 @@
     <!-- MAIN WORKSPACE VIEWPORT -->
     <div class="codex-tabs-viewport" id="codexTabsViewport">
 
-      <!-- TAB 1: COMBAT & CORE (ASYMMETRIC TACTICAL COCKPIT) -->
+      <!-- TAB 1: COMBAT & CORE (MODERN BENTO GRID) -->
       <div id="tab-stats" class="tab-page active">
 
-        <!-- Dual-Bay Combat Vitals & Economy Cockpit -->
-        <div class="vitals-cockpit-grid">
-          <div class="vitals-primary-bay">
-            <div class="vitals-primary-pair">
-              <!-- Armor Class -->
-              <div class="vitals-card ac-card">
-                <div class="vitals-card-top">
-                  <span class="card-tag">Armor Class</span>
-                  <span id="armorWornNote" class="save-field vitals-mini-note rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Gear / Shield..."></span>
-                </div>
-                <div class="card-main">
-                  <div class="ac-shield-box">
-                    <svg class="ac-shield-svg" viewBox="0 0 48 52" aria-hidden="true">
-                      <path d="M24 3 L43 10 V24 C43 36.5 34.5 45.2 24 49 C13.5 45.2 5 36.5 5 24 V10 Z" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"></path>
-                      <path d="M24 7.5 L38.5 13 V24 C38.5 33.8 32 40.8 24 44.2 C16 40.8 9.5 33.8 9.5 24 V13 Z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-opacity="0.38" stroke-linejoin="round"></path>
-                    </svg>
-                    <input type="number" id="ac" class="save-field ac-input" value="10" aria-label="Armor Class" />
-                  </div>
-                  <div class="card-details">
-                    <span class="card-title">Defense</span>
-                    <span class="card-caption">Total AC</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Hit Points & Temp HP -->
-              <div class="vitals-card hp-card">
-                <div class="vitals-card-top">
-                  <span class="card-tag">Hit Points</span>
-                  <div class="temp-hp-inline-badge" title="Temporary Hit Points">
-                    <span>Temp</span>
-                    <input type="number" id="tempHp" class="save-field temp-hp-inline-input center" value="0" min="0" />
-                  </div>
-                </div>
-                <div class="hp-corner-controls">
-                  <button type="button" class="hp-step-btn" id="quickHpMinusBtn" title="-1 HP">&minus;</button>
-                  <button type="button" class="hp-step-btn" id="quickHpPlusBtn" title="+1 HP">+</button>
-                  <button type="button" class="hp-corner-btn" id="openHpModalBtn" title="HP Calculator">&plusmn;</button>
-                </div>
-                <div class="card-main">
-                  <div class="hp-gauge-box" id="hpGaugeBox">
-                    <input type="number" id="curHp" class="save-field hp-input cur" value="10" title="Current HP" />
-                    <span class="hp-divider">/</span>
-                    <span class="stat-strike-wrap hp-max-wrap" id="maxHpBaseWrap">
-                      <input type="number" id="maxHp" class="save-field hp-input max" value="10" title="Max HP" />
-                      <span class="stat-strike-line" aria-hidden="true"></span>
-                    </span>
-                    <span class="condition-derived-stat hp-derived-stat" id="maxHpDerivedDisplay" hidden></span>
-                  </div>
-                  <div class="card-details">
-                    <button type="button" class="card-title hp-title-btn" id="hpTitleClick" title="Open HP Calculator">Vitality</button>
-                    <span class="card-caption" id="hpStatusCaption">HP (100%)</span>
-                  </div>
-                </div>
-              </div>
+        <!-- Row 1: Vitals Bento Strip (4 Sleek Metric Cards) -->
+        <div class="vitals-hud">
+          <!-- Armor Class -->
+          <div class="vitals-card ac-card">
+            <div class="vitals-card-top">
+              <span class="card-tag">Armor Class</span>
+              <span id="armorWornNote" class="save-field vitals-mini-note rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Gear / Shield..."></span>
             </div>
-
-            <!-- Integrated Hit Dice Channel inside Primary Bay -->
-            <div class="rest-hd-indicator cockpit-hd-bar" data-blur-id="hitdice">
-              <span class="rest-hd-text">Hit Dice</span>
-              <input type="text" id="hitDiceCur" class="save-field hitdice-input center" value="1" />
-              <span class="rest-hd-slash">/</span>
-              <input type="text" id="hitDiceMax" class="save-field hitdice-input center" value="1" />
-              <select id="hitDieSize" class="save-field hd-size-select" title="Hit Die Size">
-                <option value="6">d6</option>
-                <option value="8" selected>d8</option>
-                <option value="10">d10</option>
-                <option value="12">d12</option>
-              </select>
-              <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Hit Dice privacy blur">
-                <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              </button>
+            <div class="card-main">
+              <div class="ac-shield-box">
+                <svg class="ac-shield-svg" viewBox="0 0 48 52" aria-hidden="true">
+                  <path d="M24 3 L43 10 V24 C43 36.5 34.5 45.2 24 49 C13.5 45.2 5 36.5 5 24 V10 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+                  <path d="M24 7.5 L38.5 13 V24 C38.5 33.8 32 40.8 24 44.2 C16 40.8 9.5 33.8 9.5 24 V13 Z" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.35" stroke-linejoin="round"></path>
+                </svg>
+                <input type="number" id="ac" class="save-field ac-input" value="10" aria-label="Armor Class" />
+              </div>
+              <div class="card-details">
+                <span class="card-title">Defense</span>
+                <span class="card-caption">Total AC</span>
+              </div>
             </div>
           </div>
 
-          <div class="vitals-secondary-bay">
-            <div class="vitals-secondary-pair">
-              <!-- Death Saving Throws -->
-              <div class="vitals-card death-card">
-                <div class="vitals-card-top">
-                  <span class="card-tag">Death Saves</span>
-                  <button type="button" id="rollDeathSaveBtn" class="vitals-mini-roll-btn" title="Roll d20 Death Save">Roll d20</button>
-                </div>
-                <div class="card-main">
-                  <div class="death-saves-box">
-                    <div class="save-track succ">
-                      <span class="track-label">Succ</span>
-                      <input type="number" id="deathSucc" class="save-field death-input success-txt" value="0" min="0" max="3" />
-                    </div>
-                    <div class="save-track fail">
-                      <span class="track-label">Fail</span>
-                      <input type="number" id="deathFail" class="save-field death-input fail-txt" value="0" min="0" max="3" />
-                    </div>
-                    <div class="save-track death-bonus-track" title="Death Save Bonus (Aura of Protection, Ring of Protection, etc.)">
-                      <span class="track-label">+Mod</span>
-                      <input type="number" id="deathSaveBonus" class="save-field death-input" value="0" min="-10" max="20" aria-label="Death save modifier bonus" />
-                    </div>
-                  </div>
-                  <div class="card-details">
-                    <span class="card-title">Mortality</span>
-                    <span class="card-caption">3 to stabilize</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Primary Class Resource -->
-              <div class="vitals-card resource-card">
-                <div class="vitals-card-top">
-                  <span class="card-tag">Class Pool</span>
-                  <span id="classResourceName" class="save-field vitals-mini-note rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Ki / Rage / Sorcery..."></span>
-                </div>
-                <div class="card-main">
-                  <div class="resource-counter-box">
-                    <input type="number" id="classPtsCur" class="save-field res-input" value="0" />
-                    <span class="hp-divider">/</span>
-                    <input type="number" id="classPtsMax" class="save-field res-input" value="0" />
-                  </div>
-                  <div class="card-details">
-                    <span class="card-title">Resource</span>
-                    <select id="classPtsRestType" class="save-field res-rest-select" title="When primary class pool resets">
-                      <option value="short">Short Rest</option>
-                      <option value="long" selected>Long Rest</option>
-                      <option value="manual">Manual</option>
-                    </select>
-                  </div>
-                </div>
+          <!-- Hit Points & Temp HP -->
+          <div class="vitals-card hp-card">
+            <div class="vitals-card-top">
+              <span class="card-tag">Hit Points</span>
+              <div class="temp-hp-inline-badge" title="Temporary Hit Points">
+                <span>Temp</span>
+                <input type="number" id="tempHp" class="save-field temp-hp-inline-input center" value="0" min="0" />
               </div>
             </div>
-
-            <!-- Integrated Turn Action Economy & Rest Console -->
-            <div class="compact-rest-bar">
-              <div class="action-economy-strip">
-                <span class="economy-label">Turn</span>
-                <label class="econ-chip"><input type="checkbox" id="econ_action" class="save-field" /><span>Action</span></label>
-                <label class="econ-chip"><input type="checkbox" id="econ_bonus" class="save-field" /><span>Bonus</span></label>
-                <label class="econ-chip"><input type="checkbox" id="econ_reaction" class="save-field" /><span>Reaction</span></label>
-                <label class="econ-chip"><input type="checkbox" id="econ_move" class="save-field" /><span>Move</span></label>
-                <button type="button" id="resetTurnEconomyBtn" class="econ-reset-btn">&#8635; Reset Turn</button>
+            <div class="hp-corner-controls">
+              <button type="button" class="hp-step-btn" id="quickHpMinusBtn" title="-1 HP">&minus;</button>
+              <button type="button" class="hp-step-btn" id="quickHpPlusBtn" title="+1 HP">+</button>
+              <button type="button" class="hp-corner-btn" id="openHpModalBtn" title="HP Calculator">&plusmn;</button>
+            </div>
+            <div class="card-main">
+              <div class="hp-gauge-box" id="hpGaugeBox">
+                <input type="number" id="curHp" class="save-field hp-input cur" value="10" title="Current HP" />
+                <span class="hp-divider">/</span>
+                <span class="stat-strike-wrap hp-max-wrap" id="maxHpBaseWrap">
+                  <input type="number" id="maxHp" class="save-field hp-input max" value="10" title="Max HP" />
+                  <span class="stat-strike-line" aria-hidden="true"></span>
+                </span>
+                <span class="condition-derived-stat hp-derived-stat" id="maxHpDerivedDisplay" hidden></span>
               </div>
-
-              <div class="rest-actions-inline">
-                <button class="btn btn-rest-mini btn-short-rest" id="shortRestBtn" type="button">Short Rest</button>
-                <button class="btn btn-rest-mini btn-long-rest" id="longRestBtn" type="button">Long Rest</button>
+              <div class="card-details">
+                <button type="button" class="card-title hp-title-btn" id="hpTitleClick" title="Open HP Calculator">Vitality</button>
+                <span class="card-caption" id="hpStatusCaption">HP (100%)</span>
               </div>
             </div>
+          </div>
+
+          <!-- Death Saving Throws -->
+          <div class="vitals-card death-card">
+            <div class="vitals-card-top">
+              <span class="card-tag">Death Saves</span>
+              <button type="button" id="rollDeathSaveBtn" class="vitals-mini-roll-btn" title="Roll d20 Death Save">Roll d20</button>
+            </div>
+            <div class="card-main">
+              <div class="death-saves-box">
+                <div class="save-track succ">
+                  <span class="track-label">Succ</span>
+                  <input type="number" id="deathSucc" class="save-field death-input success-txt" value="0" min="0" max="3" />
+                </div>
+                <div class="save-track fail">
+                  <span class="track-label">Fail</span>
+                  <input type="number" id="deathFail" class="save-field death-input fail-txt" value="0" min="0" max="3" />
+                </div>
+                <div class="save-track death-bonus-track" title="Death Save Bonus (Aura of Protection, Ring of Protection, etc.)">
+                  <span class="track-label">+Mod</span>
+                  <input type="number" id="deathSaveBonus" class="save-field death-input" value="0" min="-10" max="20" aria-label="Death save modifier bonus" />
+                </div>
+              </div>
+              <div class="card-details">
+                <span class="card-title">Mortality</span>
+                <span class="card-caption">3 to stabilize</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Primary Class Resource -->
+          <div class="vitals-card resource-card">
+            <div class="vitals-card-top">
+              <span class="card-tag">Class Pool</span>
+              <span id="classResourceName" class="save-field vitals-mini-note rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Ki / Rage / Sorcery..."></span>
+            </div>
+            <div class="card-main">
+              <div class="resource-counter-box">
+                <input type="number" id="classPtsCur" class="save-field res-input" value="0" />
+                <span class="hp-divider">/</span>
+                <input type="number" id="classPtsMax" class="save-field res-input" value="0" />
+              </div>
+              <div class="card-details">
+                <span class="card-title">Resource</span>
+                <select id="classPtsRestType" class="save-field res-rest-select" title="When primary class pool resets">
+                  <option value="short">Short Rest</option>
+                  <option value="long" selected>Long Rest</option>
+                  <option value="manual">Manual</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Action Economy, Hit Dice & Rest Bar -->
+        <div class="compact-rest-bar">
+          <div class="rest-hd-indicator" data-blur-id="hitdice">
+            <span class="rest-hd-text">Hit Dice</span>
+            <input type="text" id="hitDiceCur" class="save-field hitdice-input center" value="1" />
+            <span class="rest-hd-slash">/</span>
+            <input type="text" id="hitDiceMax" class="save-field hitdice-input center" value="1" />
+            <select id="hitDieSize" class="save-field hd-size-select" title="Hit Die Size">
+              <option value="6">d6</option>
+              <option value="8" selected>d8</option>
+              <option value="10">d10</option>
+              <option value="12">d12</option>
+            </select>
+            <button type="button" class="blur-toggle-btn" title="Toggle blur" aria-label="Toggle Hit Dice privacy blur">
+              <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+          </div>
+
+          <div class="action-economy-strip">
+            <span class="economy-label">Turn</span>
+            <label class="econ-chip"><input type="checkbox" id="econ_action" class="save-field" /><span>Action</span></label>
+            <label class="econ-chip"><input type="checkbox" id="econ_bonus" class="save-field" /><span>Bonus</span></label>
+            <label class="econ-chip"><input type="checkbox" id="econ_reaction" class="save-field" /><span>Reaction</span></label>
+            <label class="econ-chip"><input type="checkbox" id="econ_move" class="save-field" /><span>Move</span></label>
+            <button type="button" id="resetTurnEconomyBtn" class="econ-reset-btn">&#8635; Reset Turn</button>
+          </div>
+
+          <div class="rest-actions-inline">
+            <button class="btn btn-rest-mini btn-short-rest" id="shortRestBtn" type="button">Short Rest</button>
+            <button class="btn btn-rest-mini btn-long-rest" id="longRestBtn" type="button">Long Rest</button>
           </div>
         </div>
 
@@ -1414,7 +1399,7 @@
 
       <!-- TAB 3: SPELLS & GRIMOIRE -->
       <div id="tab-spells" class="tab-page">
-        <div class="spell-basics grimoire-arcane-header">
+        <div class="spell-basics">
           <div class="spell-stat-card">
             <span class="spell-stat-label">Spellcasting Ability</span>
             <span id="spellAbility" class="save-field spell-stat-input center rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="INT / WIS / CHA"></span>
@@ -1426,11 +1411,11 @@
               </label>
             </div>
           </div>
-          <div class="spell-stat-card spell-conduit-anchor">
+          <div class="spell-stat-card">
             <span class="spell-stat-label">Spell Save DC</span>
             <input type="text" id="spellDc" class="save-field spell-stat-input center" placeholder="13" />
           </div>
-          <div class="spell-stat-card spell-conduit-anchor">
+          <div class="spell-stat-card">
             <span class="spell-stat-label">Spell Attack</span>
             <input type="text" id="spellAtkBonus" class="save-field spell-stat-input center" placeholder="+5" />
             <button type="button" id="rollSpellAttackBtn" class="mini-calc-link">Roll d20</button>
@@ -1501,7 +1486,6 @@
 
       <!-- TAB 4: INVENTORY & VAULT -->
       <div id="tab-inventory" class="tab-page">
-        <div class="quartermaster-ledger-stage">
         <div class="currency-vault-card">
           <div class="vault-title-cluster">
             <span class="vault-title">Treasury &amp; Currency</span>
@@ -1575,7 +1559,6 @@
             </div>
           </div>
         </div>
-        </div><!-- /.quartermaster-ledger-stage -->
 
         <div class="two-col-layout">
           <div>
@@ -3627,11 +3610,10 @@
   <!-- FLOATING D20 DICE ROLLER TRIGGER BUTTON -->
   <button type="button" id="floatingD20RollerBtn" class="floating-d20-trigger" title="Toggle Dice Roller" aria-label="Toggle Dice Roller" aria-expanded="false">
     <svg class="d20-trigger-img" viewBox="0 0 64 64" width="32" height="32" fill="none" aria-hidden="true">
-      <circle cx="32" cy="32" r="27" stroke="currentColor" stroke-opacity="0.25" stroke-width="1.4" stroke-dasharray="4 3"></circle>
-      <polygon points="32,6 55,19.5 55,44.5 32,58 9,44.5 9,19.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"></polygon>
-      <polygon points="32,16.5 46.5,40.5 17.5,40.5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></polygon>
-      <path d="M32 6V16.5M55 19.5L32 16.5L9 19.5M55 19.5L46.5 40.5L55 44.5M9 19.5L17.5 40.5L9 44.5M46.5 40.5L32 58L17.5 40.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path>
-      <text x="32" y="36.8" text-anchor="middle" fill="currentColor" font-family="Georgia, serif" font-size="11.5" font-weight="700">20</text>
+      <polygon points="32,5 56,19 56,45 32,59 8,45 8,19" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"></polygon>
+      <polygon points="32,16 47,41 17,41" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"></polygon>
+      <path d="M32 5V16M56 19L32 16L8 19M56 19L47 41L56 45M8 19L17 41L8 45M47 41L32 59L17 41" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+      <text x="32" y="37" text-anchor="middle" fill="currentColor" font-family="Georgia, serif" font-size="11.5" font-weight="700">20</text>
     </svg>
   </button>
 
@@ -4039,6 +4021,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" integrity="sha384-Qgqc/HETq5lqJnRDqWnV1AZGw3pgMYNUVaqLLN1W/55XuWK94epwbCQrOvdoh1Zo" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js" integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli" crossorigin="anonymous"></script>
   <script src="subclasses-data.js?v=1"></script>
-  <script src="app.js?v=107"></script>
+  <script src="app.js?v=106"></script>
 </body>
 </html>

@@ -1078,9 +1078,9 @@ const THEME_DEFINITIONS = {
   "theme-nexus": {
     name: "Arcane Codex",
     palette: "Gold & Obsidian",
-    primary: "#d4a644",
-    accent: "#191c23",
-    accentBorder: "rgba(212, 166, 68, 0.45)"
+    primary: "#d4af37",
+    accent: "#201a2b",
+    accentBorder: "rgba(212, 175, 55, 0.5)"
   },
   "theme-parchment": {
     name: "Ancient Parchment",
@@ -4447,10 +4447,8 @@ function resetSheet(options = {}) {
 function switchMainTab(targetId) {
   if (!targetId) return;
   document.querySelectorAll(".main-tab").forEach((b) => {
-    const isActive = b.dataset.target === targetId;
-    b.classList.toggle("active", isActive);
-    if (isActive) b.setAttribute("aria-current", "page");
-    else b.removeAttribute("aria-current");
+    if (b.dataset.target === targetId) b.classList.add("active");
+    else b.classList.remove("active");
   });
   document.querySelectorAll(".tab-page").forEach((p) => {
     if (p.id === targetId) p.classList.add("active");
