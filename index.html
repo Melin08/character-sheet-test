@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=107" />
+  <link rel="stylesheet" href="style.css?v=112" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -38,7 +38,8 @@
   <!-- Toast Notification -->
   <div id="saveToast" class="toast-banner" role="status" aria-live="polite">Saved</div>
 
-  <!-- Subtle Modern Ambient Mesh -->
+  <!-- Subtle Modern Ambient Mesh & Studio FX Layer -->
+  <div id="codexAmbientLayer" class="codex-ambient-layer" aria-hidden="true"></div>
   <div class="ambient-glow glow-crimson"></div>
   <div class="ambient-glow glow-sapphire"></div>
   <div class="ambient-glow glow-gold"></div>
@@ -313,6 +314,17 @@
                 </div>
                 <svg class="theme-check-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
               </button>
+
+              <div class="theme-menu-divider" role="separator"></div>
+              <button type="button" class="theme-menu-item theme-studio-launch-btn" id="openAppearanceStudioBtn" role="menuitem">
+                <span class="theme-menu-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6Z"></path></svg>
+                </span>
+                <div class="theme-menu-text">
+                  <span class="theme-menu-title">Appearance Studio</span>
+                  <span class="theme-menu-palette">Custom Colors, Buttons &amp; FX</span>
+                </div>
+              </button>
             </div>
             <select id="themeSelect" class="theme-select-native-sr" aria-label="Select Theme">
               <option value="theme-nexus" selected>Arcane Codex (Gold &amp; Obsidian)</option>
@@ -446,9 +458,11 @@
 
     <!-- MODERN BENTO PROFILE & TELEMETRY HEADER -->
     <section class="hero-codex-card" id="heroCodexBanner">
+      <div id="heroBannerBackdrop" class="hero-banner-backdrop" aria-hidden="true"></div>
       <div class="hero-codex-main">
         <!-- Avatar Portal -->
-        <button type="button" class="avatar-portal" id="avatarFrame" aria-label="Upload character portrait" title="Click to upload portrait">
+        <button type="button" class="avatar-portal" id="avatarFrame" data-portrait-frame="gothic-arch" aria-label="Upload character portrait" title="Click to upload portrait">
+          <span class="avatar-frame-ornament" aria-hidden="true"></span>
           <span class="avatar-pulse-ring" aria-hidden="true"></span>
           <img id="charAvatarImg" class="char-avatar-img is-hidden" alt="Avatar" />
           <span class="avatar-placeholder" id="avatarPlaceholder">
@@ -699,9 +713,12 @@
             </div>
             <div class="card-main">
               <div class="ac-shield-box">
-                <svg class="ac-shield-svg" viewBox="0 0 48 52" aria-hidden="true">
-                  <path d="M24 3 L43 10 V24 C43 36.5 34.5 45.2 24 49 C13.5 45.2 5 36.5 5 24 V10 Z" fill="currentColor" fill-opacity="0.08" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
-                  <path d="M24 7.5 L38.5 13 V24 C38.5 33.8 32 40.8 24 44.2 C16 40.8 9.5 33.8 9.5 24 V13 Z" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.35" stroke-linejoin="round"></path>
+                <svg class="ac-shield-svg" viewBox="0 0 48 54" aria-hidden="true">
+                  <path d="M24 2.5 L44 9.5 V25 C44 38 35 46.8 24 51.2 C13 46.8 4 38 4 25 V9.5 Z" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
+                  <path d="M24 6.5 L39.5 12 V24.5 C39.5 34.8 32.5 42.2 24 46 C15.5 42.2 8.5 34.8 8.5 24.5 V12 Z" fill="none" stroke="currentColor" stroke-width="1" stroke-opacity="0.45" stroke-linejoin="round"></path>
+                  <path d="M24 7 V46 M8.5 20 H39.5" stroke="currentColor" stroke-width="0.75" stroke-opacity="0.18"></path>
+                  <circle cx="11" cy="13.5" r="1" fill="currentColor" fill-opacity="0.55"></circle>
+                  <circle cx="37" cy="13.5" r="1" fill="currentColor" fill-opacity="0.55"></circle>
                 </svg>
                 <input type="number" id="ac" class="save-field ac-input" value="10" aria-label="Armor Class" />
               </div>
@@ -741,6 +758,10 @@
                 <span class="card-caption" id="hpStatusCaption">HP (100%)</span>
               </div>
             </div>
+            <div class="vital-liquid-track" id="hpCardFillTrack" aria-hidden="true">
+              <div class="vital-liquid-fill hp-fill" id="hpCardFillBar" style="width:100%;"></div>
+              <div class="vital-liquid-temp hp-temp-fill" id="hpCardTempFillBar" style="width:0%;"></div>
+            </div>
           </div>
 
           <!-- Death Saving Throws -->
@@ -752,16 +773,18 @@
             <div class="card-main">
               <div class="death-saves-box">
                 <div class="save-track succ">
-                  <span class="track-label">Succ</span>
+                  <span class="track-label death-track-label">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                    <span>Succ</span>
+                  </span>
                   <input type="number" id="deathSucc" class="save-field death-input success-txt" value="0" min="0" max="3" />
                 </div>
                 <div class="save-track fail">
-                  <span class="track-label">Fail</span>
+                  <span class="track-label death-track-label">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"></circle><circle cx="15" cy="12" r="1"></circle><path d="M8 20v2h8v-2"></path><path d="m12.5 17-.5-1-.5 1h1z"></path><path d="M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20"></path></svg>
+                    <span>Fail</span>
+                  </span>
                   <input type="number" id="deathFail" class="save-field death-input fail-txt" value="0" min="0" max="3" />
-                </div>
-                <div class="save-track death-bonus-track" title="Death Save Bonus (Aura of Protection, Ring of Protection, etc.)">
-                  <span class="track-label">+Mod</span>
-                  <input type="number" id="deathSaveBonus" class="save-field death-input" value="0" min="-10" max="20" aria-label="Death save modifier bonus" />
                 </div>
               </div>
               <div class="card-details">
@@ -791,6 +814,9 @@
                   <option value="manual">Manual</option>
                 </select>
               </div>
+            </div>
+            <div class="vital-liquid-track resource-liquid-track" id="resCardFillTrack" aria-hidden="true">
+              <div class="vital-liquid-fill resource-fill" id="resCardFillBar" style="width:0%;"></div>
             </div>
           </div>
         </div>
@@ -1009,8 +1035,21 @@
             </div>
           </div>
 
-          <!-- Center / Right Bento: Weapons, Custom Trackers & Conditions -->
+          <!-- Center / Right Bento: Quick Actions, Weapons, Custom Trackers & Conditions -->
           <div class="right-pane">
+            <div class="quick-actions-panel" id="quickActionsSection">
+              <div class="conditions-header-bar">
+                <div class="conditions-title-wrap">
+                  <span class="tactical-title">Quick Actions &amp; Macros</span>
+                </div>
+                <div class="qa-header-controls">
+                  <button type="button" class="btn btn-ghost btn-xs" id="manageQuickActionsBtn" title="Reorder, edit or remove custom quick buttons">Edit</button>
+                  <button type="button" class="btn btn-gold-subtle btn-xs" id="addQuickActionBtn">+ Action</button>
+                </div>
+              </div>
+              <div id="quickActionsBar" class="quick-actions-bar"></div>
+            </div>
+
             <div class="pane-header flex-header">
               <h2 class="section-title">Weapons Arsenal</h2>
               <div style="display:flex; gap:0.4rem; align-items:center;">
@@ -1139,7 +1178,7 @@
           <div class="pane-header flex-header">
             <h2 class="section-title">Skills</h2>
             <div class="skills-legend">
-              <input type="text" id="quickSkillSearch" class="skill-quick-search" placeholder="Search skills..." autocomplete="off" />
+              <input type="search" id="quickSkillSearch" class="skill-quick-search" placeholder="Search skills..." autocomplete="off" />
               <button type="button" id="filterProficientSkillsBtn" class="btn btn-ghost btn-xs">Proficient</button>
               <label class="legend-item jack-toggle" title="Add half proficiency bonus to non-proficient skills">
                 <input type="checkbox" id="jackOfAllTradesCb" class="save-field" />
@@ -1385,7 +1424,7 @@
             <span class="section-subtitle">Manage class powers, racial traits, and feats</span>
           </div>
           <div class="traits-toolbar-actions">
-            <input type="text" id="filterTraitsInput" class="spell-filter-input" placeholder="Search your abilities..." />
+            <input type="search" id="filterTraitsInput" class="spell-filter-input" placeholder="Search your abilities..." />
             <button class="btn btn-ghost btn-xs" id="toggleAllTraitsBtn" type="button" title="Expand or collapse all abilities">Expand All</button>
             <button class="btn btn-add-trait" id="addTraitBtn" type="button">+ Add Ability</button>
           </div>
@@ -1469,7 +1508,7 @@
             <h3 class="section-title">Grimoire &amp; Known Spells</h3>
           </div>
           <div class="spell-filter-wrap">
-            <input type="text" id="filterSpellbookInput" class="spell-filter-input" placeholder="Search known spells..." />
+            <input type="search" id="filterSpellbookInput" class="spell-filter-input" placeholder="Search known spells..." />
           </div>
           <button class="btn btn-ghost btn-xs" id="toggleAllSpellsBtn" type="button" title="Expand or collapse all spells">Expand All</button>
           <button class="btn btn-add-spell" id="addSpellBtn" type="button">+ Add Spell</button>
@@ -1575,7 +1614,7 @@
           <div>
             <div class="pane-header flex-header inv-header-bar">
               <h2 class="section-title">Equipment &amp; Backpack</h2>
-              <input type="text" id="filterInventoryInput" class="spell-filter-input inv-filter-input" placeholder="Filter items..." />
+              <input type="search" id="filterInventoryInput" class="spell-filter-input inv-filter-input" placeholder="Filter items..." />
               <button type="button" class="btn btn-gold-subtle btn-xs" id="openGearCompendiumInvBtn" title="Browse official 5e armor, shields, tools, packs &amp; gear">5e Gear</button>
               <button type="button" class="btn btn-outline btn-xs" id="addInventoryItemBtn">+ Add Item</button>
             </div>
@@ -2320,7 +2359,7 @@
                 <!-- PANE 2: TOKENS DOCK -->
                 <div class="vtt-drawer-pane is-hidden" id="vttDrawerPaneTokens">
                   <div class="vtt-drawer-section">
-                    <input type="text" id="vttTokenSearchInput" class="vtt-drawer-input" placeholder="Search NPCs, monsters, props..." style="margin-bottom:0.45rem;" />
+                    <input type="search" id="vttTokenSearchInput" class="vtt-drawer-input" placeholder="Search NPCs, monsters, props..." style="margin-bottom:0.45rem;" />
                     <div class="map-tok-filter-bar">
                       <button type="button" class="map-tok-cat-pill active" data-tok-cat="all">All</button>
                       <button type="button" class="map-tok-cat-pill" data-tok-cat="character">NPCs</button>
@@ -3098,7 +3137,7 @@
         <button id="closeSpellModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="spellSearchInput" placeholder="Search 300+ SRD spells (e.g. Fireball, Cure Wounds, Shield)..." autocomplete="off" />
+        <input type="search" id="spellSearchInput" placeholder="Search 300+ SRD spells (e.g. Fireball, Cure Wounds, Shield)..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomSpellBtn">+ Custom Spell</button>
       </div>
       <div id="spellApiList" class="modal-list"></div>
@@ -3113,7 +3152,7 @@
         <button id="closeTraitModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="traitSearchInput" placeholder="Search abilities, traits, feats, styles &amp; invocations..." autocomplete="off" />
+        <input type="search" id="traitSearchInput" placeholder="Search abilities, traits, feats, styles &amp; invocations..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomTraitBtn">+ Custom Ability</button>
       </div>
       <div id="traitApiList" class="modal-list"></div>
@@ -3128,7 +3167,7 @@
         <button id="closeGearCompendiumModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="gearCompendiumSearchInput" placeholder="Search weapons, armor, artisan's tools, potions, packs..." autocomplete="off" />
+        <input type="search" id="gearCompendiumSearchInput" placeholder="Search weapons, armor, artisan's tools, potions, packs..." autocomplete="off" />
       </div>
       <div class="category-filter-pills" id="gearCompendiumCatBar" style="margin-bottom:0.65rem;">
         <button type="button" class="cat-pill active" data-gear-cat="all">All</button>
@@ -3150,6 +3189,249 @@
         <button id="closeRulesReferenceModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div id="rulesReferenceContent" class="modal-list" style="max-height:70vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Appearance & Customization Studio Modal -->
+  <div id="appearanceStudioModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="appearanceStudioTitle">
+    <div class="modal-box appearance-studio-box">
+      <div class="modal-header">
+        <h3 id="appearanceStudioTitle">Appearance &amp; Customization Studio</h3>
+        <button id="closeAppearanceStudioModal" class="modal-close-btn" type="button" aria-label="Close studio">&times;</button>
+      </div>
+      <div class="studio-scope-bar">
+        <div class="studio-scope-tabs" role="group" aria-label="Customization scope">
+          <button type="button" class="studio-scope-btn active" id="studioScopeAccountBtn" data-scope="account">Account Default</button>
+          <button type="button" class="studio-scope-btn" id="studioScopeCharBtn" data-scope="character">This Character Only</button>
+        </div>
+        <span class="studio-scope-hint" id="studioScopeStatusText">Applies to all characters unless overridden</span>
+      </div>
+      <div class="studio-nav-tabs" id="studioNavTabs" role="tablist">
+        <button type="button" class="studio-tab active" data-studio-tab="palette" role="tab" aria-selected="true">Themes &amp; Palette</button>
+        <button type="button" class="studio-tab" data-studio-tab="surfaces" role="tab" aria-selected="false">Surfaces &amp; Buttons</button>
+        <button type="button" class="studio-tab" data-studio-tab="typography" role="tab" aria-selected="false">Typography &amp; Layout</button>
+        <button type="button" class="studio-tab" data-studio-tab="identity" role="tab" aria-selected="false">Portrait &amp; Banner</button>
+      </div>
+      <div class="studio-body">
+        <!-- Tab 1: Themes & Custom Palette -->
+        <div class="studio-panel active" data-studio-panel="palette">
+          <div class="studio-section-label">Preset Themes (9)</div>
+          <div class="studio-theme-grid" id="studioThemeGrid"></div>
+
+          <div class="studio-section-head">
+            <span class="studio-section-label">Custom Color Overrides</span>
+            <span class="studio-contrast-pill" id="studioContrastBadge" title="Automatic foreground contrast ratio against primary color">FG Contrast: Auto</span>
+          </div>
+          <div class="studio-color-grid">
+            <label class="studio-color-cell"><span>Page Canvas</span><div class="studio-color-ctrl"><input type="color" id="custColBgDeep" value="#0b090f" /><code id="custHexBgDeep">Preset</code></div></label>
+            <label class="studio-color-cell"><span>Card Surface</span><div class="studio-color-ctrl"><input type="color" id="custColBgCard" value="#181320" /><code id="custHexBgCard">Preset</code></div></label>
+            <label class="studio-color-cell"><span>Primary Accent</span><div class="studio-color-ctrl"><input type="color" id="custColPrimary" value="#c59b27" /><code id="custHexPrimary">Preset</code></div></label>
+            <label class="studio-color-cell"><span>Gold / Highlight</span><div class="studio-color-ctrl"><input type="color" id="custColAccentGold" value="#f59e0b" /><code id="custHexAccentGold">Preset</code></div></label>
+            <label class="studio-color-cell"><span>Primary Text</span><div class="studio-color-ctrl"><input type="color" id="custColTextMain" value="#fcf8f0" /><code id="custHexTextMain">Preset</code></div></label>
+            <label class="studio-color-cell"><span>Active Border</span><div class="studio-color-ctrl"><input type="color" id="custColBorderActive" value="#d4af37" /><code id="custHexBorderActive">Preset</code></div></label>
+          </div>
+          <div class="studio-action-row">
+            <button type="button" class="btn btn-gold-subtle btn-xs" id="studioResetColorsBtn">Clear Color Overrides</button>
+            <button type="button" class="btn btn-outline btn-xs" id="studioExportThemeBtn">Export JSON</button>
+            <button type="button" class="btn btn-outline btn-xs" id="studioImportThemeBtn">Import JSON</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Surfaces, Buttons & Ambient FX -->
+        <div class="studio-panel" data-studio-panel="surfaces">
+          <div class="studio-section-label">Card Materiality &amp; Texture</div>
+          <div class="studio-option-grid" id="studioSurfaceGrid">
+            <button type="button" class="studio-opt-card" data-surface-val="obsidian"><strong>Arcane Obsidian</strong><small>Specular rim &amp; deep grain</small></button>
+            <button type="button" class="studio-opt-card" data-surface-val="glass"><strong>Frosted Glass</strong><small>Luminous translucent edge</small></button>
+            <button type="button" class="studio-opt-card" data-surface-val="vellum"><strong>Aged Vellum</strong><small>Fine paper grain &amp; double rule</small></button>
+            <button type="button" class="studio-opt-card" data-surface-val="metal"><strong>Hammered Metal</strong><small>Brushed sheen &amp; rivets</small></button>
+            <button type="button" class="studio-opt-card" data-surface-val="flat"><strong>Minimal Flat</strong><small>Clean 1px architectural lines</small></button>
+          </div>
+
+          <div class="studio-section-label">Button Style Architecture</div>
+          <div class="studio-option-grid" id="studioBtnStyleGrid">
+            <button type="button" class="studio-opt-card" data-btn-val="ornate"><strong>Ornate Beveled</strong><small>Gilded metallic rim &amp; sheen</small></button>
+            <button type="button" class="studio-opt-card" data-btn-val="arcane"><strong>Arcane Glow</strong><small>Luminous energy border</small></button>
+            <button type="button" class="studio-opt-card" data-btn-val="wax"><strong>Wax &amp; Ink</strong><small>Matte stamped tabletop seal</small></button>
+            <button type="button" class="studio-opt-card" data-btn-val="glass"><strong>Sleek Glass</strong><small>Frosted crisp studio pill</small></button>
+            <button type="button" class="studio-opt-card" data-btn-val="minimal"><strong>Minimal Studio</strong><small>Sharp zero-ornament flat</small></button>
+          </div>
+          <div class="studio-btn-preview-bar">
+            <span class="studio-preview-lbl">Live Preview:</span>
+            <button type="button" class="btn btn-primary btn-xs">Primary Action</button>
+            <button type="button" class="btn btn-gold-subtle btn-xs">Gold Trigger</button>
+            <button type="button" class="btn btn-outline btn-xs">Outline</button>
+            <button type="button" class="btn btn-ghost btn-xs">Ghost</button>
+            <button type="button" class="btn btn-danger btn-xs">Danger</button>
+          </div>
+
+          <div class="studio-section-label">Ambient Background Effect</div>
+          <div class="studio-option-grid" id="studioAmbientGrid">
+            <button type="button" class="studio-opt-card" data-ambient-val="off"><strong>Off</strong><small>Clean static canvas</small></button>
+            <button type="button" class="studio-opt-card" data-ambient-val="embers"><strong>Subtle Embers</strong><small>Warm drifting sparks</small></button>
+            <button type="button" class="studio-opt-card" data-ambient-val="arcane"><strong>Arcane Dust</strong><small>Soft astral motes</small></button>
+            <button type="button" class="studio-opt-card" data-ambient-val="starfield"><strong>Starfield</strong><small>Subtle celestial speckles</small></button>
+            <button type="button" class="studio-opt-card" data-ambient-val="parchment"><strong>Parchment Grain</strong><small>Warm vellum vignette</small></button>
+          </div>
+        </div>
+
+        <!-- Tab 3: Typography & Layout -->
+        <div class="studio-panel" data-studio-panel="typography">
+          <div class="studio-section-label">Font Pairing Preset</div>
+          <div class="studio-option-grid" id="studioFontGrid">
+            <button type="button" class="studio-opt-card" data-font-val="fantasy"><strong>High Fantasy Serif</strong><small>Cinzel display + Jakarta UI</small></button>
+            <button type="button" class="studio-opt-card" data-font-val="modern"><strong>Modern Clean</strong><small>Plus Jakarta Sans everywhere</small></button>
+            <button type="button" class="studio-opt-card" data-font-val="tome"><strong>Classic Tome</strong><small>Cormorant Garamond editorial</small></button>
+          </div>
+
+          <div class="studio-section-label">Sheet Spacing Density</div>
+          <div class="studio-option-grid" id="studioDensityGrid">
+            <button type="button" class="studio-opt-card" data-density-val="compact"><strong>Compact</strong><small>High-density battle view</small></button>
+            <button type="button" class="studio-opt-card" data-density-val="comfortable"><strong>Comfortable</strong><small>Balanced RPG rhythm</small></button>
+            <button type="button" class="studio-opt-card" data-density-val="spacious"><strong>Spacious</strong><small>Generous breathing room</small></button>
+          </div>
+
+          <div class="studio-slider-row">
+            <div class="studio-slider-head">
+              <span class="studio-section-label">Interface Text Scale</span>
+              <span class="studio-slider-val" id="studioFontScaleVal">100%</span>
+            </div>
+            <input type="range" id="studioFontScaleRange" min="88" max="118" step="2" value="100" aria-label="Interface text scale percentage" />
+          </div>
+        </div>
+
+        <!-- Tab 4: Portrait & Hero Banner Identity -->
+        <div class="studio-panel" data-studio-panel="identity">
+          <div class="studio-section-label">Portrait Frame Shape</div>
+          <div class="studio-option-grid" id="studioFrameGrid">
+            <button type="button" class="studio-opt-card" data-frame-val="gothic-arch"><strong>Gothic Arch</strong><small>Crest shield frame</small></button>
+            <button type="button" class="studio-opt-card" data-frame-val="gilded-circle"><strong>Gilded Circle</strong><small>Ornamental medallion</small></button>
+            <button type="button" class="studio-opt-card" data-frame-val="runic-hex"><strong>Runic Hex</strong><small>Arcane faceted seal</small></button>
+            <button type="button" class="studio-opt-card" data-frame-val="dragon-crest"><strong>Dragon Crest</strong><small>Spiked diamond bevel</small></button>
+            <button type="button" class="studio-opt-card" data-frame-val="clean"><strong>Clean Square</strong><small>Minimal sharp border</small></button>
+          </div>
+          <label class="studio-check-row">
+            <input type="checkbox" id="studioPortraitAuraCb" />
+            <span>Enable Class-Colored Portrait Aura Glow</span>
+          </label>
+
+          <div class="studio-section-label" style="margin-top:0.75rem;">Hero Header Banner Artwork</div>
+          <div class="studio-option-grid" id="studioBannerGrid">
+            <button type="button" class="studio-opt-card" data-banner-val="none"><strong>Theme Default</strong><small>Standard card finish</small></button>
+            <button type="button" class="studio-opt-card" data-banner-val="arcane-nebula"><strong>Arcane Nebula</strong><small>Indigo &amp; gold astral mist</small></button>
+            <button type="button" class="studio-opt-card" data-banner-val="dragon-embers"><strong>Dragon Embers</strong><small>Forged ember glow</small></button>
+            <button type="button" class="studio-opt-card" data-banner-val="crimson-velvet"><strong>Crimson Velvet</strong><small>Royal tapestry vignette</small></button>
+            <button type="button" class="studio-opt-card" data-banner-val="elven-canopy"><strong>Fey Canopy</strong><small>Emerald forest twilight</small></button>
+            <button type="button" class="studio-opt-card" data-banner-val="custom"><strong>Custom Image URL</strong><small>Paste artwork URL below</small></button>
+          </div>
+          <div class="studio-banner-custom-fields">
+            <label class="studio-input-group">
+              <span>Banner Image URL (HTTPS or data URL)</span>
+              <input type="url" id="studioBannerUrlInput" class="handout-form-input" placeholder="https://example.com/banner.jpg" />
+            </label>
+            <div class="studio-sliders-two-col">
+              <label class="studio-slider-row">
+                <div class="studio-slider-head"><span>Focal Point Y</span><span class="studio-slider-val" id="studioBannerPosYVal">50%</span></div>
+                <input type="range" id="studioBannerPosYRange" min="0" max="100" step="5" value="50" />
+              </label>
+              <label class="studio-slider-row">
+                <div class="studio-slider-head"><span>Dark/Light Scrim</span><span class="studio-slider-val" id="studioBannerScrimVal">55%</span></div>
+                <input type="range" id="studioBannerScrimRange" min="15" max="85" step="5" value="55" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rest-modal-footer">
+        <button type="button" class="btn btn-ghost" id="studioResetAllBtn">Reset Scope to Default</button>
+        <button type="button" class="btn btn-primary" id="closeAppearanceStudioDoneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Quick Action / Macro Modal -->
+  <div id="quickActionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickActionModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="quickActionModalTitle">Create Quick Action Button</h3>
+        <button id="closeQuickActionModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="qa-modal-body">
+        <div class="qa-form-row">
+          <label class="studio-input-group" style="flex:1;">
+            <span>Button Label</span>
+            <input type="text" id="qaLabelInput" class="handout-form-input" maxlength="40" placeholder="e.g. Sneak Attack, Second Wind, Smite..." />
+          </label>
+          <label class="studio-input-group" style="width:150px;">
+            <span>Button Tone</span>
+            <select id="qaColorSelect" class="handout-form-input">
+              <option value="gold">Gilded Gold</option>
+              <option value="crimson">Crimson Strike</option>
+              <option value="arcane">Arcane Violet</option>
+              <option value="emerald">Verdant Emerald</option>
+              <option value="steel">Cobalt Steel</option>
+              <option value="ghost">Subtle Outline</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="qa-form-group">
+          <span class="studio-section-label">Select RPG Icon</span>
+          <div id="qaIconPicker" class="qa-icon-picker"></div>
+        </div>
+
+        <label class="studio-input-group">
+          <span>Action Behavior</span>
+          <select id="qaTypeSelect" class="handout-form-input">
+            <option value="roll">Roll Dice / Formula Macro (e.g. 2d6 + @str + @prof)</option>
+            <option value="resource">Adjust Resource / Counter (Spend or Recover)</option>
+            <option value="condition">Toggle Condition (Blinded, Invisible, Prone, etc.)</option>
+            <option value="chat">Post Quick Party Chat Message / Emote</option>
+          </select>
+        </label>
+
+        <div id="qaConfigRoll" class="qa-config-pane">
+          <label class="studio-input-group">
+            <span>Dice Expression</span>
+            <input type="text" id="qaFormulaInput" class="handout-form-input" placeholder="e.g. 1d20 + @str + @prof or 3d6 + @spell" />
+          </label>
+          <p class="qa-macro-hint">Dynamic tokens: <code>@prof</code> <code>@lvl</code> <code>@str</code> <code>@dex</code> <code>@con</code> <code>@int</code> <code>@wis</code> <code>@cha</code> <code>@spell</code> <code>@dc</code></p>
+        </div>
+
+        <div id="qaConfigResource" class="qa-config-pane is-hidden">
+          <div class="qa-form-row">
+            <label class="studio-input-group" style="flex:1;">
+              <span>Target Resource</span>
+              <select id="qaResourceTarget" class="handout-form-input"></select>
+            </label>
+            <label class="studio-input-group" style="width:120px;">
+              <span>Change (+/-)</span>
+              <input type="number" id="qaResourceDelta" class="handout-form-input center" value="-1" min="-50" max="50" />
+            </label>
+          </div>
+        </div>
+
+        <div id="qaConfigCondition" class="qa-config-pane is-hidden">
+          <label class="studio-input-group">
+            <span>Condition to Toggle</span>
+            <select id="qaConditionTarget" class="handout-form-input"></select>
+          </label>
+        </div>
+
+        <div id="qaConfigChat" class="qa-config-pane is-hidden">
+          <label class="studio-input-group">
+            <span>Party Chat Message / Emote</span>
+            <textarea id="qaChatMessage" class="handout-form-input" rows="3" placeholder="e.g. raises a glowing shield and calls out the target!"></textarea>
+          </label>
+        </div>
+      </div>
+      <div class="rest-modal-footer">
+        <button type="button" class="btn btn-danger is-hidden" id="deleteQuickActionBtn">Delete</button>
+        <div style="display:flex; gap:0.5rem; margin-left:auto;">
+          <button type="button" class="btn btn-ghost" id="cancelQuickActionBtn">Cancel</button>
+          <button type="button" class="btn btn-primary" id="saveQuickActionBtn">Save Action</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3343,8 +3625,8 @@
           <!-- Search, Filter & Sort Controls -->
           <div class="admin-users-toolbar">
             <div class="admin-users-search-row">
-              <input type="text" id="adminUserSearchInput" class="handout-form-input admin-user-search-input" placeholder="Search name, email, UID, character, device, or room..." autocomplete="off" />
-              <input type="text" id="adminUserRoomFilter" class="handout-form-input admin-user-room-input" placeholder="Filter Room (e.g. REALM-)" autocomplete="off" />
+              <input type="search" id="adminUserSearchInput" class="handout-form-input admin-user-search-input" placeholder="Search name, email, UID, character, device, or room..." autocomplete="off" />
+              <input type="search" id="adminUserRoomFilter" class="handout-form-input admin-user-room-input" placeholder="Filter Room (e.g. REALM-)" autocomplete="off" />
               <select id="adminUserSortSelect" class="handout-form-input admin-user-sort-select" aria-label="Sort user directory">
                 <option value="lastSeenDesc">Sort: Last Seen</option>
                 <option value="firstSeenDesc">Sort: First Seen</option>
@@ -3788,7 +4070,7 @@
           <div class="handout-presets-wrap" id="handoutPresetsWrap">
             <div class="handout-presets-header">
               <span class="handout-presets-title">Quick Handouts:</span>
-              <input type="text" id="quickWeaponFilterInput" class="handout-preset-filter" placeholder="Filter weapons..." autocomplete="off" />
+              <input type="search" id="quickWeaponFilterInput" class="handout-preset-filter" placeholder="Filter weapons..." autocomplete="off" />
             </div>
             <div class="handout-presets-bar" id="handoutPresetsBar">
               <!-- Dynamically populated with Simple Weapons -->
@@ -4063,6 +4345,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js" integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli" crossorigin="anonymous"></script>
   <script src="subclasses-data.js?v=1"></script>
   <script src="rules5e-data.js?v=1"></script>
-  <script src="app.js?v=107"></script>
+  <script src="app.js?v=108"></script>
 </body>
 </html>

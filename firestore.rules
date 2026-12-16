@@ -150,6 +150,7 @@ service cloud.firestore {
     function isValidUserFields(data) {
       return (!('roster' in data) || data.roster is map) &&
         (!('updatedAt' in data) || data.updatedAt is number) &&
+        (!('appearance' in data) || (data.appearance is map && data.appearance.size() <= 40)) &&
         (!('profile' in data) || (
           isValidUserProfile(data.profile) &&
           (!('uid' in data.profile) || data.profile.uid == request.auth.uid)
@@ -278,11 +279,11 @@ service cloud.firestore {
       allow get: if isOwner(userId) || isMasterAdmin();
       allow list: if isMasterAdmin();
       allow create: if isOwner(userId) &&
-        request.resource.data.keys().hasOnly(['roster', 'updatedAt', 'profile']) &&
+        request.resource.data.keys().hasOnly(['roster', 'updatedAt', 'profile', 'appearance']) &&
         isValidUserFields(request.resource.data);
       allow update: if isMasterAdmin() || (
         isOwner(userId) &&
-        request.resource.data.keys().hasOnly(['roster', 'updatedAt', 'profile', 'moderation']) &&
+        request.resource.data.keys().hasOnly(['roster', 'updatedAt', 'profile', 'moderation', 'appearance']) &&
         isValidUserFields(request.resource.data) &&
         (!('moderation' in request.resource.data) || (
           'moderation' in resource.data &&

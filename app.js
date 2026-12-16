@@ -38,6 +38,7 @@ const AUTO_SHARE_ROLLS_KEY = "codex_auto_share_rolls_v1";
 const DICE_HIST_KEY_PREFIX = "codex_dice_hist_v1_";
 const OFFLINE_SYNC_QUEUE_KEY = "codex_offline_sync_queue_v1";
 const HANDOUTS_SEEN_KEY = "codex_handouts_seen_at_v1";
+const APPEARANCE_STORAGE_KEY = "codex_appearance_prefs_v1";
 
 let linkedPartyMapRoomId = "";
 let linkedPartyMapName = "";
@@ -77,6 +78,10 @@ let myBlurredPills = [];
 let myHandouts = [];
 let myClaimedHandoutIds = [];
 let myClassLevels = [];
+let myCharacterAppearance = null;
+let myQuickActions = [];
+let isEditingQuickActions = false;
+let editingQuickActionIndex = -1;
 let partyRoomHandouts = [];
 let activeHandoutFilter = "all";
 let currentExplainingCondition = null;
@@ -1248,6 +1253,9 @@ function applyTheme(themeName) {
   const sel = document.getElementById("themeSelect");
   if (sel && sel.value !== validTheme) sel.value = validTheme;
   updateCustomThemeUI(validTheme);
+  if (typeof syncBaseThemeIntoAppearance === "function") {
+    syncBaseThemeIntoAppearance(validTheme);
+  }
 }
 
 /* CORE CALCULATIONS & HUD UPDATES */
@@ -1291,10 +1299,14 @@ function updateHealthBars(effects = null) {
 
   const hpFill = document.getElementById("heroHpBarFill");
   const tempFill = document.getElementById("heroTempHpBarFill");
+  const hpCardFill = document.getElementById("hpCardFillBar");
+  const hpCardTempFill = document.getElementById("hpCardTempFillBar");
   const caption = document.getElementById("hpStatusCaption");
 
   if (hpFill) hpFill.style.width = `${hpPct}%`;
   if (tempFill) tempFill.style.width = `${tempPct}%`;
+  if (hpCardFill) hpCardFill.style.width = `${hpPct}%`;
+  if (hpCardTempFill) hpCardTempFill.style.width = `${tempPct}%`;
 
   if (caption) {
     if (curHp <= 0) caption.textContent = "Unconscious / Dying (0%)";
@@ -2399,6 +2411,17 @@ function recalculateAll() {
   updateConcentrationBanner();
   updateTabCounters();
   filterSkillsMatrix();
+
+  const resCur = Math.max(0, parseInt(document.getElementById("classPtsCur")?.value, 10) || 0);
+  const resMax = Math.max(0, parseInt(document.getElementById("classPtsMax")?.value, 10) || 0);
+  const resFillBar = document.getElementById("resCardFillBar");
+  if (resFillBar) {
+    resFillBar.style.width = resMax > 0 ? `${Math.min(100, Math.round((resCur / resMax) * 100))}%` : "0%";
+  }
+  const activeClassTxt = getPlainTextFieldValue(document.getElementById("charClass"));
+  if (typeof getClassAuraColor === "function") {
+    document.documentElement.style.setProperty("--class-aura-color", getClassAuraColor(activeClassTxt));
+  }
 }
 
 /* DYNAMIC SECTION RENDERERS */
@@ -4316,7 +4339,9 @@ function saveSheet(quiet = false) {
     classLevels: myClassLevels,
     blurredPills: myBlurredPills,
     handouts: myHandouts,
-    claimedHandouts: myClaimedHandoutIds
+    claimedHandouts: myClaimedHandoutIds,
+    appearance: myCharacterAppearance || null,
+    quickActions: Array.isArray(myQuickActions) ? myQuickActions : []
   };
 
   roster[activeCharId] = charRecord;
@@ -4418,6 +4443,8 @@ function applyCharacterData(charData) {
   myClassLevels = Array.isArray(charData.classLevels) ? charData.classLevels : [];
   myHandouts = charData.handouts || [];
   myClaimedHandoutIds = charData.claimedHandouts || [];
+  myCharacterAppearance = (charData.appearance && typeof charData.appearance === "object") ? charData.appearance : null;
+  myQuickActions = Array.isArray(charData.quickActions) ? charData.quickActions : [];
   myCharacterWeapons = charData.weapons && charData.weapons.length >= 2 ? charData.weapons : [
     { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" },
     { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" }
@@ -4434,6 +4461,10 @@ function applyCharacterData(charData) {
   renderConditionChips();
   renderBlurredPills();
   renderHandoutsGrid();
+  if (typeof renderQuickActions === "function") renderQuickActions();
+  if (typeof applyAppearancePrefs === "function" && typeof getEffectiveAppearancePrefs === "function") {
+    applyAppearancePrefs(getEffectiveAppearancePrefs());
+  }
   lastSyncedHitDiceLevel = Math.min(20, Math.max(1, parseInt(fields.charLevel, 10) || 1));
   isApplyingLoadedCharacter = false;
   recalculateAll();
@@ -4487,6 +4518,8 @@ function resetSheet(options = {}) {
   myClassLevels = [];
   myHandouts = [];
   myClaimedHandoutIds = [];
+  myCharacterAppearance = null;
+  myQuickActions = [];
   myCharacterWeapons = [
     { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" },
     { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" }
@@ -4507,6 +4540,10 @@ function resetSheet(options = {}) {
   renderConditionChips();
   renderBlurredPills();
   renderHandoutsGrid();
+  if (typeof renderQuickActions === "function") renderQuickActions();
+  if (typeof applyAppearancePrefs === "function" && typeof getEffectiveAppearancePrefs === "function") {
+    applyAppearancePrefs(getEffectiveAppearancePrefs());
+  }
   lastSyncedHitDiceLevel = 1;
   recalculateAll();
   if (!skipSave) {
@@ -4920,6 +4957,9 @@ if (auth) {
           const doc = await db.collection("users").doc(user.uid).get();
           const remoteData = doc.exists ? (doc.data() || {}) : {};
           remoteProfile = remoteData.profile || null;
+          if (remoteData.appearance && typeof hydrateRemoteAccountAppearance === "function") {
+            hydrateRemoteAccountAppearance(remoteData.appearance);
+          }
           if (remoteData.moderation) applyUserModerationState(remoteData.moderation, user.uid);
           startSelfModerationListener(user.uid);
 
@@ -5233,6 +5273,18 @@ function navigateToSearchedThing(item) {
     openRulesReferenceModal();
     return;
   }
+  if (item.action === "open-appearance-studio") {
+    if (typeof openAppearanceStudio === "function") openAppearanceStudio();
+    return;
+  }
+  if (item.action === "open-quick-action-modal") {
+    if (typeof openQuickActionModal === "function") openQuickActionModal(-1);
+    return;
+  }
+  if (item.action === "run-quick-action" && typeof executeQuickAction === "function") {
+    executeQuickAction(item.qaIndex);
+    return;
+  }
   if (item.action === "dice-roller") {
     if (typeof toggleDiceRoller === "function") toggleDiceRoller(true);
     const diceBar = document.getElementById("diceStationBar") || document.getElementById("floatingDiceBtn");
@@ -5424,8 +5476,24 @@ function buildQuickSearchIndex(query = "") {
     { title: `Background: ${cBg || "Background"}`, sub: "Character origin & background proficiencies", tag: "Identity", selector: "#charBackground", keywords: `background folk hero soldier noble criminal acolyte sage ${cBg}` },
     { title: `Alignment: ${cAlign || "Neutral"}`, sub: "Ethical and moral compass", tag: "Identity", selector: "#charAlignment", keywords: `alignment lawful good neutral chaotic evil ${cAlign}` },
     { title: `Experience Points: ${cXp || 0} XP`, sub: "Character XP progression", tag: "Identity", selector: "#charExp", keywords: `xp exp experience points level ${cXp}` },
-    { title: "Character Portrait / Avatar", sub: "Custom token image or character art URL", tag: "Identity", selector: "#avatarFrame", keywords: "avatar portrait image art token picture photo" }
+    { title: "Character Portrait / Avatar", sub: "Custom token image or character art URL", tag: "Identity", selector: "#avatarFrame", keywords: "avatar portrait image art token picture photo" },
+    { title: "Appearance & Customization Studio", sub: "Customize colors, button styles, card textures, typography, portrait frames & banners", tag: "Customize", action: "open-appearance-studio", keywords: "appearance studio theme custom colors buttons surfaces fonts density portrait banner fx" },
+    { title: "Create Quick Action / Macro Button", sub: "Build a custom dice formula macro, resource button, condition toggle or chat emote", tag: "Macro", action: "open-quick-action-modal", keywords: "quick action macro button custom roll dice formula" }
   );
+
+  if (Array.isArray(myQuickActions)) {
+    myQuickActions.forEach((qa, qaIdx) => {
+      if (!qa || !qa.label) return;
+      items.push({
+        title: `Quick Action: ${qa.label}`,
+        sub: qa.type === "roll" ? `Roll ${qa.formula || ""}` : `Custom ${qa.type} button`,
+        tag: "Macro",
+        action: "run-quick-action",
+        qaIndex: qaIdx,
+        keywords: `quick action macro button ${qa.label} ${qa.formula || ""}`
+      });
+    });
+  }
 
   // 3. CORE COMBAT VITALS
   const curHpVal = document.getElementById("curHp")?.value || "0";
@@ -8953,7 +9021,9 @@ function exportCharacterJson() {
     companions: myCompanions,
     conditions: myActiveConditions,
     classLevels: myClassLevels,
-    blurredPills: myBlurredPills
+    blurredPills: myBlurredPills,
+    appearance: myCharacterAppearance || null,
+    quickActions: Array.isArray(myQuickActions) ? myQuickActions : []
   };
   const blob = new Blob([JSON.stringify({ character: currentChar, allRoster: roster }, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -21805,10 +21875,958 @@ function initTopBarToggle() {
   setTopBarHidden(isHidden, { persist: false });
 }
 
+/* ==========================================================================
+   BESPOKE RPG SVG ICONOGRAPHY, APPEARANCE STUDIO & CUSTOM QUICK-ACTION MACROS
+   ========================================================================== */
+
+const CODEX_RPG_ICONS = {
+  sword: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5"></path><path d="m13 19 6-6"></path><path d="m16 16 4 4"></path><path d="m19 21 2-2"></path>',
+  axe: '<path d="m14 12-8.5 8.5a2.12 2.12 0 1 1-3-3L11 9"></path><path d="M15 13 9 7l4-4 6 6h3a8 8 0 0 1-7 7z"></path>',
+  dagger: '<path d="M19 5 5 19"></path><path d="M14 4l6 6-4 4-6-6Z"></path><path d="M3 21l4-4"></path>',
+  bow: '<path d="M4 20 20 4"></path><path d="M5 5c6 0 14 8 14 14"></path><path d="M15 4h5v5"></path>',
+  shield: '<path d="M12 2 20 5v6c0 5.5-3.4 9.7-8 11-4.6-1.3-8-5.5-8-11V5Z"></path>',
+  wand: '<path d="m15 4-1 1"></path><path d="m19 8 1-1"></path><path d="m3 21 9-9"></path><path d="m12 6 6 6"></path><path d="m8 3 1 2"></path>',
+  sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"></path>',
+  fire: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>',
+  cold: '<path d="M12 2v20"></path><path d="m17 5-5 4-5-4"></path><path d="m17 19-5-4-5 4"></path><path d="M2 12h20"></path><path d="m5 7 4 5-4 5"></path><path d="m19 7-4 5 4 5"></path>',
+  lightning: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>',
+  bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>',
+  acid: '<path d="M10 2v7.5L4.7 18.4A2 2 0 0 0 6.4 21h11.2a2 2 0 0 0 1.7-2.6L14 9.5V2"></path><path d="M8.5 2h7"></path><path d="M7 16h10"></path>',
+  poison: '<circle cx="12" cy="14" r="7"></circle><path d="M9 3h6l-1 4h-4Z"></path><path d="M9 14h6"></path>',
+  necrotic: '<circle cx="9" cy="11" r="1"></circle><circle cx="15" cy="11" r="1"></circle><path d="M8 19v2h8v-2"></path><path d="M16 19a2 2 0 0 0 1.5-3.2 7.5 7.5 0 1 0-11 0A2 2 0 0 0 8 19"></path>',
+  skull: '<circle cx="9" cy="11" r="1"></circle><circle cx="15" cy="11" r="1"></circle><path d="M8 19v2h8v-2"></path><path d="M16 19a2 2 0 0 0 1.5-3.2 7.5 7.5 0 1 0-11 0A2 2 0 0 0 8 19"></path>',
+  radiant: '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path>',
+  psychic: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7a5 5 0 0 1 5 5"></path><circle cx="12" cy="12" r="2"></circle>',
+  force: '<polygon points="12 2 20 7 20 17 12 22 4 17 4 7"></polygon><circle cx="12" cy="12" r="3"></circle>',
+  thunder: '<path d="M4 14.8A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"></path><path d="m13 12-3 5h4l-2 5"></path>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle>',
+  potion: '<path d="M10 2v5l-5 8a4 4 0 0 0 3.4 6h7.2a4 4 0 0 0 3.4-6l-5-8V2"></path><path d="M8.5 2h7"></path>',
+  dice: '<polygon points="12 2 21 7 21 17 12 22 3 17 3 7"></polygon><polygon points="12 7 17 16 7 16"></polygon>',
+  scroll: '<path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v2a1 1 0 0 1-2 0V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8"></path>',
+  crown: '<path d="m2 18 2-11 5 4 3-7 3 7 5-4 2 11Z"></path><path d="M4 21h16"></path>',
+  boot: '<path d="M7 3v11a2 2 0 0 1-2 2H4v4h16v-3a3 3 0 0 0-3-3h-4V3Z"></path>',
+  music: '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>',
+  paw: '<circle cx="11" cy="4" r="2"></circle><circle cx="18" cy="8" r="2"></circle><circle cx="4" cy="8" r="2"></circle><path d="M7 14c0-2 2-3.5 5-3.5S17 12 17 14c0 3-2 5-5 5s-5-2-5-5Z"></path>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>',
+  chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>',
+  blinded: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><line x1="3" y1="3" x2="21" y2="21"></line>',
+  charmed: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>',
+  deafened: '<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"></path><line x1="3" y1="3" x2="21" y2="21"></line>',
+  frightened: '<circle cx="12" cy="12" r="9"></circle><path d="M9 16c1.5-1.5 4.5-1.5 6 0"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line>',
+  grappled: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path>',
+  incapacitated: '<circle cx="12" cy="12" r="9"></circle><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>',
+  invisible: '<path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.2 3.2"></path><path d="M14.1 14.1A3 3 0 0 1 9.9 9.9"></path><path d="M2 12s3-6 7-7.4"></path>',
+  paralyzed: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon><line x1="3" y1="3" x2="21" y2="21"></line>',
+  petrified: '<polygon points="12 2 20 8 17 20 7 20 4 8"></polygon><path d="M8 10h8"></path>',
+  poisoned: '<circle cx="12" cy="14" r="7"></circle><path d="M9 3h6l-1 4h-4Z"></path>',
+  prone: '<path d="M4 18h16"></path><path d="m7 14 5-6 5 6"></path>',
+  restrained: '<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
+  stunned: '<path d="m12 2 2.4 7.2h7.6l-6 4.6 2.3 7.2-6.3-4.6-6.3 4.6 2.3-7.2-6-4.6h7.6Z"></path>',
+  unconscious: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path><path d="M16 5h4l-4 4h4"></path>'
+};
+
+const CODEX_QUICK_ACTION_ICON_KEYS = [
+  "sword", "axe", "dagger", "bow", "shield", "wand", "sparkles", "fire",
+  "cold", "lightning", "acid", "poison", "necrotic", "radiant", "psychic", "force",
+  "thunder", "heart", "skull", "eye", "potion", "dice", "scroll", "crown",
+  "boot", "music", "paw", "moon", "chat"
+];
+
+function getCodexIconSvg(iconKey, size = 14, extraClass = "") {
+  const path = CODEX_RPG_ICONS[iconKey] || CODEX_RPG_ICONS.dice;
+  const cls = extraClass ? ` class="${escapeHtml(extraClass)}"` : "";
+  return `<svg${cls} viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
+function getClassAuraColor(className = "") {
+  const c = String(className || "").toLowerCase();
+  if (c.includes("barbarian")) return "#ef4444";
+  if (c.includes("bard")) return "#ec4899";
+  if (c.includes("cleric")) return "#facc15";
+  if (c.includes("druid")) return "#22c55e";
+  if (c.includes("fighter")) return "#f97316";
+  if (c.includes("monk")) return "#06b6d4";
+  if (c.includes("paladin")) return "#fbbf24";
+  if (c.includes("ranger")) return "#10b981";
+  if (c.includes("rogue")) return "#94a3b8";
+  if (c.includes("sorcerer")) return "#a855f7";
+  if (c.includes("warlock")) return "#8b5cf6";
+  if (c.includes("wizard")) return "#38bdf8";
+  if (c.includes("artificer")) return "#14b8a6";
+  if (c.includes("blood")) return "#dc2626";
+  return "var(--accent-gold)";
+}
+
+function hydrateConditionChipIcons() {
+  document.querySelectorAll("#conditionChips .cond-chip").forEach((chip) => {
+    if (chip.querySelector(".cond-chip-svg")) return;
+    const cond = chip.dataset.cond;
+    if (!CODEX_RPG_ICONS[cond]) return;
+    chip.insertAdjacentHTML("afterbegin", getCodexIconSvg(cond, 12, "cond-chip-svg"));
+  });
+}
+
+function createDefaultAppearancePrefs() {
+  return {
+    baseTheme: "theme-nexus",
+    customColors: {
+      bgDeep: "",
+      bgCard: "",
+      primary: "",
+      accentGold: "",
+      textMain: "",
+      borderActive: ""
+    },
+    surfaceStyle: "obsidian",
+    btnStyle: "ornate",
+    fontPreset: "fantasy",
+    density: "comfortable",
+    fontScale: 1,
+    ambientFx: "off",
+    portraitFrame: "gothic-arch",
+    portraitAura: false,
+    heroBannerPreset: "none",
+    heroBannerUrl: "",
+    heroBannerPosY: 50,
+    heroBannerScrim: 0.55
+  };
+}
+
+function normalizeAppearancePrefs(raw) {
+  const def = createDefaultAppearancePrefs();
+  if (!raw || typeof raw !== "object") return def;
+  const cols = raw.customColors && typeof raw.customColors === "object" ? raw.customColors : {};
+  const hexSafe = (v) => (/^#[0-9a-fA-F]{6}$/.test(String(v || "").trim()) ? String(v).trim() : "");
+  return {
+    baseTheme: Object.keys(THEME_DEFINITIONS).includes(raw.baseTheme) ? raw.baseTheme : def.baseTheme,
+    customColors: {
+      bgDeep: hexSafe(cols.bgDeep),
+      bgCard: hexSafe(cols.bgCard),
+      primary: hexSafe(cols.primary),
+      accentGold: hexSafe(cols.accentGold),
+      textMain: hexSafe(cols.textMain),
+      borderActive: hexSafe(cols.borderActive)
+    },
+    surfaceStyle: ["obsidian", "glass", "vellum", "metal", "flat"].includes(raw.surfaceStyle) ? raw.surfaceStyle : def.surfaceStyle,
+    btnStyle: ["ornate", "arcane", "wax", "glass", "minimal"].includes(raw.btnStyle) ? raw.btnStyle : def.btnStyle,
+    fontPreset: ["fantasy", "modern", "tome"].includes(raw.fontPreset) ? raw.fontPreset : def.fontPreset,
+    density: ["compact", "comfortable", "spacious"].includes(raw.density) ? raw.density : def.density,
+    fontScale: Math.min(1.18, Math.max(0.88, parseFloat(raw.fontScale) || 1)),
+    ambientFx: ["off", "embers", "arcane", "starfield", "parchment"].includes(raw.ambientFx) ? raw.ambientFx : def.ambientFx,
+    portraitFrame: ["gothic-arch", "gilded-circle", "runic-hex", "dragon-crest", "clean"].includes(raw.portraitFrame) ? raw.portraitFrame : def.portraitFrame,
+    portraitAura: Boolean(raw.portraitAura),
+    heroBannerPreset: ["none", "arcane-nebula", "dragon-embers", "crimson-velvet", "elven-canopy", "custom"].includes(raw.heroBannerPreset) ? raw.heroBannerPreset : def.heroBannerPreset,
+    heroBannerUrl: String(raw.heroBannerUrl || "").slice(0, 1000),
+    heroBannerPosY: Math.min(100, Math.max(0, parseInt(raw.heroBannerPosY, 10) || 50)),
+    heroBannerScrim: Math.min(0.85, Math.max(0.15, parseFloat(raw.heroBannerScrim) || 0.55))
+  };
+}
+
+let accountAppearancePrefs = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || "null");
+    if (saved) return normalizeAppearancePrefs(saved);
+  } catch (e) {}
+  const initTheme = localStorage.getItem(THEME_STORAGE_KEY) || "theme-nexus";
+  return normalizeAppearancePrefs({ baseTheme: initTheme });
+})();
+
+let appearanceStudioScope = "account";
+let appearanceCloudSyncTimer = null;
+let isSyncingBaseThemeToAppearance = false;
+
+function getEffectiveAppearancePrefs() {
+  if (myCharacterAppearance && typeof myCharacterAppearance === "object") {
+    return normalizeAppearancePrefs({
+      ...accountAppearancePrefs,
+      ...myCharacterAppearance,
+      customColors: {
+        ...(accountAppearancePrefs.customColors || {}),
+        ...(myCharacterAppearance.customColors || {})
+      }
+    });
+  }
+  return normalizeAppearancePrefs(accountAppearancePrefs);
+}
+
+function getWorkingAppearancePrefs() {
+  if (appearanceStudioScope === "character") {
+    if (!myCharacterAppearance) myCharacterAppearance = normalizeAppearancePrefs(accountAppearancePrefs);
+    return myCharacterAppearance;
+  }
+  return accountAppearancePrefs;
+}
+
+function hexToRgbTuple(hex) {
+  const m = String(hex || "").trim().match(/^#([0-9a-fA-F]{6})$/);
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function relativeLuminance(rgb) {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function computeContrastSafeFg(hexColor) {
+  const rgb = hexToRgbTuple(hexColor);
+  if (!rgb) return { fg: "#0b090f", ratio: 10 };
+  const bgLum = relativeLuminance(rgb);
+  const darkLum = relativeLuminance([11, 9, 15]);
+  const whiteLum = 1;
+  const darkRatio = (Math.max(bgLum, darkLum) + 0.05) / (Math.min(bgLum, darkLum) + 0.05);
+  const lightRatio = (Math.max(bgLum, whiteLum) + 0.05) / (Math.min(bgLum, whiteLum) + 0.05);
+  return darkRatio >= lightRatio
+    ? { fg: "#0b090f", ratio: darkRatio }
+    : { fg: "#ffffff", ratio: lightRatio };
+}
+
+function shiftHexColor(hex, delta) {
+  const rgb = hexToRgbTuple(hex);
+  if (!rgb) return hex;
+  const clamp = (x) => Math.max(0, Math.min(255, Math.round(x)));
+  const [r, g, b] = rgb.map((c) => clamp(c + delta));
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function syncBaseThemeIntoAppearance(validTheme) {
+  if (isSyncingBaseThemeToAppearance) return;
+  if (myCharacterAppearance && typeof myCharacterAppearance === "object") {
+    myCharacterAppearance.baseTheme = validTheme;
+  } else {
+    accountAppearancePrefs.baseTheme = validTheme;
+    saveAccountAppearancePrefs();
+  }
+}
+
+function saveAccountAppearancePrefs() {
+  try {
+    localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(accountAppearancePrefs));
+  } catch (e) {}
+  if (currentUser && db && !isCurrentUserBanned()) {
+    if (appearanceCloudSyncTimer) clearTimeout(appearanceCloudSyncTimer);
+    appearanceCloudSyncTimer = setTimeout(async () => {
+      appearanceCloudSyncTimer = null;
+      try {
+        await db.collection("users").doc(currentUser.uid).set({
+          appearance: accountAppearancePrefs,
+          updatedAt: Date.now()
+        }, { mergeFields: ["appearance", "updatedAt"] });
+      } catch (err) {
+        console.warn("Appearance cloud sync skipped:", err?.message || err);
+      }
+    }, 500);
+  }
+}
+
+function hydrateRemoteAccountAppearance(remoteApp) {
+  if (!remoteApp || typeof remoteApp !== "object") return;
+  accountAppearancePrefs = normalizeAppearancePrefs(remoteApp);
+  try {
+    localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(accountAppearancePrefs));
+  } catch (e) {}
+  applyAppearancePrefs(getEffectiveAppearancePrefs());
+}
+
+function applyAppearancePrefs(prefsInput) {
+  const prefs = normalizeAppearancePrefs(prefsInput || getEffectiveAppearancePrefs());
+  isSyncingBaseThemeToAppearance = true;
+  applyTheme(prefs.baseTheme);
+  isSyncingBaseThemeToAppearance = false;
+
+  const rootStyle = document.documentElement.style;
+  const cols = prefs.customColors || {};
+
+  const setOrClear = (prop, val) => {
+    if (val) rootStyle.setProperty(prop, val);
+    else rootStyle.removeProperty(prop);
+  };
+
+  setOrClear("--bg-deep", cols.bgDeep);
+  document.body.style.backgroundColor = cols.bgDeep ? cols.bgDeep : "";
+  setOrClear("--bg-card", cols.bgCard);
+  if (cols.bgCard) {
+    const bgLum = relativeLuminance(hexToRgbTuple(cols.bgCard) || [24, 19, 32]);
+    const step = bgLum > 0.45 ? -10 : 8;
+    rootStyle.setProperty("--bg-surface", shiftHexColor(cols.bgCard, -step));
+    rootStyle.setProperty("--bg-input", shiftHexColor(cols.bgCard, step));
+    rootStyle.setProperty("--bg-hover", shiftHexColor(cols.bgCard, step * 2));
+    rootStyle.setProperty("--card-gradient", `linear-gradient(180deg, ${cols.bgCard} 0%, ${shiftHexColor(cols.bgCard, -step)} 100%)`);
+  } else {
+    ["--bg-surface", "--bg-input", "--bg-hover", "--card-gradient"].forEach((p) => rootStyle.removeProperty(p));
+  }
+
+  setOrClear("--primary-red", cols.primary);
+  if (cols.primary) {
+    const fgInfo = computeContrastSafeFg(cols.primary);
+    rootStyle.setProperty("--primary-fg", fgInfo.fg);
+    rootStyle.setProperty("--primary-red-hover", shiftHexColor(cols.primary, -18));
+  } else {
+    rootStyle.removeProperty("--primary-fg");
+    rootStyle.removeProperty("--primary-red-hover");
+  }
+
+  setOrClear("--accent-gold", cols.accentGold);
+  setOrClear("--text-main", cols.textMain);
+  setOrClear("--border-active", cols.borderActive);
+  if (cols.borderActive) {
+    rootStyle.setProperty("--border-medium", cols.borderActive);
+  } else {
+    rootStyle.removeProperty("--border-medium");
+  }
+
+  document.body.dataset.surfaceStyle = prefs.surfaceStyle;
+  document.body.dataset.btnStyle = prefs.btnStyle;
+  document.body.dataset.fontPreset = prefs.fontPreset;
+  document.body.dataset.density = prefs.density;
+  document.body.dataset.ambientFx = prefs.ambientFx;
+  rootStyle.setProperty("--codex-font-scale", String(prefs.fontScale || 1));
+
+  const avatarEl = document.getElementById("avatarFrame");
+  if (avatarEl) {
+    avatarEl.dataset.portraitFrame = prefs.portraitFrame;
+    avatarEl.dataset.portraitAura = prefs.portraitAura ? "true" : "false";
+  }
+  const activeClassTxt = getPlainTextFieldValue(document.getElementById("charClass"));
+  rootStyle.setProperty("--class-aura-color", getClassAuraColor(activeClassTxt));
+
+  const bannerEl = document.getElementById("heroBannerBackdrop");
+  if (bannerEl) {
+    bannerEl.dataset.banner = prefs.heroBannerPreset;
+    rootStyle.setProperty("--hero-banner-pos", `${prefs.heroBannerPosY}%`);
+    rootStyle.setProperty("--hero-banner-scrim", String(prefs.heroBannerScrim));
+    const safeUrl = sanitizeAvatarUrl(prefs.heroBannerUrl || "");
+    if (prefs.heroBannerPreset === "custom" && safeUrl) {
+      bannerEl.style.backgroundImage = `url("${safeUrl.replace(/"/g, '\\"')}")`;
+      bannerEl.classList.add("has-artwork");
+    } else if (prefs.heroBannerPreset !== "none" && prefs.heroBannerPreset !== "custom") {
+      bannerEl.style.backgroundImage = "";
+      bannerEl.classList.add("has-artwork");
+    } else {
+      bannerEl.style.backgroundImage = "";
+      bannerEl.classList.remove("has-artwork");
+    }
+  }
+}
+
+function persistStudioChanges() {
+  if (appearanceStudioScope === "character") {
+    applyAppearancePrefs(getEffectiveAppearancePrefs());
+    saveSheet(true);
+  } else {
+    saveAccountAppearancePrefs();
+    applyAppearancePrefs(getEffectiveAppearancePrefs());
+  }
+  renderAppearanceStudioControls();
+}
+
+function renderAppearanceStudioControls() {
+  const prefs = getWorkingAppearancePrefs();
+
+  document.querySelectorAll(".studio-scope-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.scope === appearanceStudioScope);
+  });
+  const scopeHint = document.getElementById("studioScopeStatusText");
+  if (scopeHint) {
+    scopeHint.textContent = appearanceStudioScope === "character"
+      ? "Saved onto this character sheet (synced with roster)"
+      : (myCharacterAppearance ? "Account default (this character currently has overrides)" : "Applied globally across your account");
+  }
+
+  const themeGrid = document.getElementById("studioThemeGrid");
+  if (themeGrid) {
+    themeGrid.innerHTML = Object.entries(THEME_DEFINITIONS).map(([id, meta]) => `
+      <button type="button" class="studio-theme-card ${prefs.baseTheme === id ? "active" : ""}" data-studio-theme="${id}">
+        <span class="theme-swatch" data-theme-swatch="${id}" aria-hidden="true">
+          <span class="theme-dot dot-primary"></span>
+          <span class="theme-dot dot-accent"></span>
+        </span>
+        <div>
+          <strong>${escapeHtml(meta.name)}</strong>
+          <small>${escapeHtml(meta.palette)}</small>
+        </div>
+      </button>
+    `).join("");
+  }
+
+  const cs = getComputedStyle(document.body);
+  const cols = prefs.customColors || {};
+  const mapCol = (inputId, hexId, val, cssVar) => {
+    const inp = document.getElementById(inputId);
+    const code = document.getElementById(hexId);
+    const fallback = cs.getPropertyValue(cssVar).trim();
+    const displayHex = val || (/^#[0-9a-fA-F]{6}$/.test(fallback) ? fallback : "#181320");
+    if (inp) inp.value = displayHex;
+    if (code) code.textContent = val || "Preset";
+  };
+  mapCol("custColBgDeep", "custHexBgDeep", cols.bgDeep, "--bg-deep");
+  mapCol("custColBgCard", "custHexBgCard", cols.bgCard, "--bg-card");
+  mapCol("custColPrimary", "custHexPrimary", cols.primary, "--primary-red");
+  mapCol("custColAccentGold", "custHexAccentGold", cols.accentGold, "--accent-gold");
+  mapCol("custColTextMain", "custHexTextMain", cols.textMain, "--text-main");
+  mapCol("custColBorderActive", "custHexBorderActive", cols.borderActive, "--border-active");
+
+  const contrastBadge = document.getElementById("studioContrastBadge");
+  if (contrastBadge) {
+    const primarySample = cols.primary || THEME_DEFINITIONS[prefs.baseTheme]?.primary || "#c59b27";
+    const info = computeContrastSafeFg(primarySample);
+    contrastBadge.textContent = `FG Contrast: ${info.ratio.toFixed(1)}:1 (${info.fg === "#0b090f" ? "Dark Ink" : "Light Ink"})`;
+  }
+
+  document.querySelectorAll("[data-surface-val]").forEach((b) => b.classList.toggle("active", b.dataset.surfaceVal === prefs.surfaceStyle));
+  document.querySelectorAll("[data-btn-val]").forEach((b) => b.classList.toggle("active", b.dataset.btnVal === prefs.btnStyle));
+  document.querySelectorAll("[data-ambient-val]").forEach((b) => b.classList.toggle("active", b.dataset.ambientVal === prefs.ambientFx));
+  document.querySelectorAll("[data-font-val]").forEach((b) => b.classList.toggle("active", b.dataset.fontVal === prefs.fontPreset));
+  document.querySelectorAll("[data-density-val]").forEach((b) => b.classList.toggle("active", b.dataset.densityVal === prefs.density));
+  document.querySelectorAll("[data-frame-val]").forEach((b) => b.classList.toggle("active", b.dataset.frameVal === prefs.portraitFrame));
+  document.querySelectorAll("[data-banner-val]").forEach((b) => b.classList.toggle("active", b.dataset.bannerVal === prefs.heroBannerPreset));
+
+  const scaleRange = document.getElementById("studioFontScaleRange");
+  const scaleVal = document.getElementById("studioFontScaleVal");
+  const pct = Math.round((prefs.fontScale || 1) * 100);
+  if (scaleRange) scaleRange.value = String(pct);
+  if (scaleVal) scaleVal.textContent = `${pct}%`;
+
+  const auraCb = document.getElementById("studioPortraitAuraCb");
+  if (auraCb) auraCb.checked = Boolean(prefs.portraitAura);
+
+  const bUrl = document.getElementById("studioBannerUrlInput");
+  const bPos = document.getElementById("studioBannerPosYRange");
+  const bPosVal = document.getElementById("studioBannerPosYVal");
+  const bScrim = document.getElementById("studioBannerScrimRange");
+  const bScrimVal = document.getElementById("studioBannerScrimVal");
+  if (bUrl && document.activeElement !== bUrl) bUrl.value = prefs.heroBannerUrl || "";
+  if (bPos) bPos.value = String(prefs.heroBannerPosY ?? 50);
+  if (bPosVal) bPosVal.textContent = `${prefs.heroBannerPosY ?? 50}%`;
+  const scrimPct = Math.round((prefs.heroBannerScrim ?? 0.55) * 100);
+  if (bScrim) bScrim.value = String(scrimPct);
+  if (bScrimVal) bScrimVal.textContent = `${scrimPct}%`;
+}
+
+function openAppearanceStudio() {
+  appearanceStudioScope = myCharacterAppearance ? "character" : "account";
+  renderAppearanceStudioControls();
+  document.getElementById("appearanceStudioModal")?.classList.add("open");
+}
+
+function renderQuickActions() {
+  const bar = document.getElementById("quickActionsBar");
+  const manageBtn = document.getElementById("manageQuickActionsBtn");
+  if (manageBtn) manageBtn.textContent = isEditingQuickActions ? "Done" : "Edit";
+  if (!bar) return;
+
+  if (!Array.isArray(myQuickActions) || myQuickActions.length === 0) {
+    bar.innerHTML = `<span class="quick-actions-empty">No quick buttons yet. Click "+ Action" to build custom dice macros (like <code>2d6+@str</code>), resource toggles, or chat emotes.</span>`;
+    return;
+  }
+
+  bar.innerHTML = myQuickActions.map((qa, idx) => {
+    const toneClass = `qa-tone-${qa.tone || "gold"}`;
+    const iconHtml = getCodexIconSvg(qa.icon || "dice", 14, "qa-btn-icon");
+    const editControls = isEditingQuickActions
+      ? `<span class="qa-edit-controls">
+           <button type="button" class="qa-mini-ctrl qa-move-left" data-qa-idx="${idx}" title="Move left" ${idx === 0 ? "disabled" : ""}>&lsaquo;</button>
+           <button type="button" class="qa-mini-ctrl qa-move-right" data-qa-idx="${idx}" title="Move right" ${idx === myQuickActions.length - 1 ? "disabled" : ""}>&rsaquo;</button>
+           <button type="button" class="qa-mini-ctrl qa-edit-btn" data-qa-idx="${idx}" title="Edit button">&#9998;</button>
+           <button type="button" class="qa-mini-ctrl del qa-del-btn" data-qa-idx="${idx}" title="Delete button">&times;</button>
+         </span>`
+      : "";
+    return `
+      <div class="qa-btn-wrap">
+        <button type="button" class="qa-btn ${toneClass}" data-qa-idx="${idx}" title="${escapeHtml(qa.type === "roll" ? (qa.formula || "") : (qa.label || ""))}">
+          ${iconHtml}
+          <span>${escapeHtml(qa.label || "Action")}</span>
+        </button>
+        ${editControls}
+      </div>
+    `;
+  }).join("");
+}
+
+function resolveMacroFormula(rawFormula) {
+  const level = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+  const prof = getProfBonus(level);
+  const { mod: spellMod } = getSpellcastingAbilityInfo();
+  const spellDc = parseInt(document.getElementById("spellDc")?.value, 10) || (8 + prof + spellMod);
+  const stats = {};
+  ["str", "dex", "con", "int", "wis", "cha"].forEach((s) => {
+    stats[s] = getModifier(parseInt(document.getElementById(`attr_${s}`)?.value, 10) || 10);
+  });
+
+  const tokenMap = {
+    "@prof": prof,
+    "@lvl": level,
+    "@str": stats.str,
+    "@dex": stats.dex,
+    "@con": stats.con,
+    "@int": stats.int,
+    "@wis": stats.wis,
+    "@cha": stats.cha,
+    "@spell": spellMod,
+    "@dc": spellDc
+  };
+
+  let expr = String(rawFormula || "");
+  Object.entries(tokenMap).forEach(([tok, val]) => {
+    expr = expr.replace(new RegExp(tok, "gi"), String(val));
+  });
+  return expr.replace(/\+\s*-/g, "-").replace(/-\s*-/g, "+").replace(/\+\s*\+/g, "+");
+}
+
+function executeQuickAction(idx) {
+  const qa = Array.isArray(myQuickActions) ? myQuickActions[idx] : null;
+  if (!qa) return;
+
+  if (qa.type === "roll") {
+    const resolved = resolveMacroFormula(qa.formula || "1d20");
+    if (!resolved.trim()) {
+      showStatus("Quick Action has an empty dice formula.");
+      return;
+    }
+    const res = rollCustomFormula(resolved, qa.label || "Macro");
+    if (res) {
+      const diceBar = document.getElementById("diceStationBar");
+      if (diceBar && !diceBar.classList.contains("open") && typeof toggleDiceRoller === "function") {
+        toggleDiceRoller(true);
+      }
+    }
+    return;
+  }
+
+  if (qa.type === "resource") {
+    const delta = parseInt(qa.delta, 10) || -1;
+    if (qa.resourceTarget === "__class_pool__") {
+      const curEl = document.getElementById("classPtsCur");
+      const maxVal = Math.max(0, parseInt(document.getElementById("classPtsMax")?.value, 10) || 0);
+      if (curEl) {
+        const curVal = parseInt(curEl.value, 10) || 0;
+        const nextVal = maxVal > 0 ? Math.min(maxVal, Math.max(0, curVal + delta)) : Math.max(0, curVal + delta);
+        if (nextVal === curVal && delta < 0 && curVal === 0) {
+          showStatus(`${getPlainTextFieldValue(document.getElementById("classResourceName")) || "Class Pool"} is empty (0 / ${maxVal}).`);
+          return;
+        }
+        curEl.value = nextVal;
+        recalculateAll();
+        saveSheet(false);
+        showStatus(`${qa.label}: ${nextVal} / ${maxVal}`);
+      }
+      return;
+    }
+    const targetName = String(qa.resourceTarget || "").toLowerCase();
+    const resItem = (myCustomResources || []).find((r) => stripRichHtmlToPlainText(r?.name || "").toLowerCase() === targetName);
+    if (!resItem) {
+      showStatus(`Resource "${qa.resourceTarget}" not found on sheet.`);
+      return;
+    }
+    const maxR = Math.max(0, parseInt(resItem.max, 10) || 0);
+    const curR = parseInt(resItem.cur, 10) || 0;
+    const nextR = maxR > 0 ? Math.min(maxR, Math.max(0, curR + delta)) : Math.max(0, curR + delta);
+    resItem.cur = nextR;
+    renderCustomResources();
+    saveSheet(false);
+    showStatus(`${stripRichHtmlToPlainText(resItem.name)}: ${nextR} / ${maxR}`);
+    return;
+  }
+
+  if (qa.type === "condition") {
+    const cond = qa.conditionTarget;
+    if (!cond) return;
+    const wasActive = myActiveConditions.includes(cond);
+    if (wasActive) {
+      myActiveConditions = myActiveConditions.filter((c) => c !== cond);
+    } else {
+      myActiveConditions.push(cond);
+      checkConditionAutoBreakConcentration(cond);
+    }
+    renderConditionChips();
+    refreshConditionEffects();
+    saveSheet(false);
+    const label = CONDITION_EFFECTS[cond]?.label || cond;
+    showStatus(`${label} ${wasActive ? "Removed" : "Applied"}`);
+    return;
+  }
+
+  if (qa.type === "chat") {
+    const msg = (qa.chatMessage || "").trim();
+    if (!msg) return;
+    const activeRoom = getActiveChatRoomCode();
+    if (db && activeRoom && typeof sendPartyChatMessage === "function") {
+      sendPartyChatMessage(msg, "chat").then(() => showStatus(`Posted "${qa.label}" to Party Chat`)).catch(() => {});
+    } else {
+      const charName = getPlainTextFieldValue(document.getElementById("charName")) || "Adventurer";
+      showStatus(`${charName}: ${msg}`, 4000);
+    }
+  }
+}
+
+function updateQuickActionModalTypeVisibility() {
+  const typeVal = document.getElementById("qaTypeSelect")?.value || "roll";
+  setElVisible(document.getElementById("qaConfigRoll"), typeVal === "roll");
+  setElVisible(document.getElementById("qaConfigResource"), typeVal === "resource");
+  setElVisible(document.getElementById("qaConfigCondition"), typeVal === "condition");
+  setElVisible(document.getElementById("qaConfigChat"), typeVal === "chat");
+}
+
+function openQuickActionModal(editIdx = -1) {
+  editingQuickActionIndex = editIdx;
+  const qa = (editIdx >= 0 && myQuickActions[editIdx]) ? myQuickActions[editIdx] : {
+    label: "",
+    icon: "sword",
+    tone: "gold",
+    type: "roll",
+    formula: "1d20 + @str + @prof",
+    resourceTarget: "__class_pool__",
+    delta: -1,
+    conditionTarget: "invisible",
+    chatMessage: ""
+  };
+
+  const titleEl = document.getElementById("quickActionModalTitle");
+  if (titleEl) titleEl.textContent = editIdx >= 0 ? "Edit Quick Action Button" : "Create Quick Action Button";
+
+  const lbl = document.getElementById("qaLabelInput");
+  const tone = document.getElementById("qaColorSelect");
+  const typ = document.getElementById("qaTypeSelect");
+  const form = document.getElementById("qaFormulaInput");
+  const delta = document.getElementById("qaResourceDelta");
+  const chat = document.getElementById("qaChatMessage");
+  const delBtn = document.getElementById("deleteQuickActionBtn");
+
+  if (lbl) lbl.value = qa.label || "";
+  if (tone) tone.value = qa.tone || "gold";
+  if (typ) typ.value = qa.type || "roll";
+  if (form) form.value = qa.formula || "";
+  if (delta) delta.value = String(qa.delta ?? -1);
+  if (chat) chat.value = qa.chatMessage || "";
+  setElVisible(delBtn, editIdx >= 0);
+
+  const iconBox = document.getElementById("qaIconPicker");
+  if (iconBox) {
+    const activeIcon = qa.icon || "sword";
+    iconBox.innerHTML = CODEX_QUICK_ACTION_ICON_KEYS.map((key) => `
+      <button type="button" class="qa-icon-opt ${key === activeIcon ? "active" : ""}" data-qa-icon="${key}" title="${escapeHtml(key)}" aria-label="Icon: ${escapeHtml(key)}">
+        ${getCodexIconSvg(key, 16)}
+      </button>
+    `).join("");
+  }
+
+  const resSelect = document.getElementById("qaResourceTarget");
+  if (resSelect) {
+    const poolName = getPlainTextFieldValue(document.getElementById("classResourceName")) || "Primary Class Pool";
+    const opts = [`<option value="__class_pool__">Class Pool (${escapeHtml(poolName)})</option>`];
+    (myCustomResources || []).forEach((r) => {
+      const rName = stripRichHtmlToPlainText(r?.name || "");
+      if (rName) opts.push(`<option value="${escapeHtml(rName)}">${escapeHtml(rName)}</option>`);
+    });
+    resSelect.innerHTML = opts.join("");
+    resSelect.value = qa.resourceTarget || "__class_pool__";
+  }
+
+  const condSelect = document.getElementById("qaConditionTarget");
+  if (condSelect) {
+    condSelect.innerHTML = Object.entries(CONDITION_EFFECTS)
+      .map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`)
+      .join("");
+    condSelect.value = qa.conditionTarget || "invisible";
+  }
+
+  updateQuickActionModalTypeVisibility();
+  document.getElementById("quickActionModal")?.classList.add("open");
+  setTimeout(() => lbl?.focus(), 50);
+}
+
+function saveQuickActionFromModal() {
+  const label = (document.getElementById("qaLabelInput")?.value || "").trim();
+  if (!label) {
+    showStatus("Please enter a button label.");
+    return;
+  }
+  const activeIconBtn = document.querySelector("#qaIconPicker .qa-icon-opt.active");
+  const entry = {
+    label: label.slice(0, 40),
+    tone: document.getElementById("qaColorSelect")?.value || "gold",
+    icon: activeIconBtn?.dataset.qaIcon || "dice",
+    type: document.getElementById("qaTypeSelect")?.value || "roll",
+    formula: (document.getElementById("qaFormulaInput")?.value || "").trim(),
+    resourceTarget: document.getElementById("qaResourceTarget")?.value || "__class_pool__",
+    delta: parseInt(document.getElementById("qaResourceDelta")?.value, 10) || -1,
+    conditionTarget: document.getElementById("qaConditionTarget")?.value || "invisible",
+    chatMessage: (document.getElementById("qaChatMessage")?.value || "").trim()
+  };
+  if (!Array.isArray(myQuickActions)) myQuickActions = [];
+  if (editingQuickActionIndex >= 0 && myQuickActions[editingQuickActionIndex]) {
+    myQuickActions[editingQuickActionIndex] = entry;
+  } else {
+    myQuickActions.push(entry);
+  }
+  renderQuickActions();
+  saveSheet(false);
+  closeModal("quickActionModal");
+  showStatus(`Saved Quick Action "${entry.label}"`);
+}
+
+function bindAppearanceStudioAndQuickActionEvents() {
+  if (window._codexStudioBound) return;
+  window._codexStudioBound = true;
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#openAppearanceStudioBtn")) {
+      document.getElementById("themeDropdownMenu")?.classList.remove("open");
+      document.getElementById("themeDropdownBtn")?.setAttribute("aria-expanded", "false");
+      openAppearanceStudio();
+      return;
+    }
+    if (e.target.id === "closeAppearanceStudioDoneBtn" || e.target.id === "closeAppearanceStudioModal") {
+      closeModal("appearanceStudioModal");
+      return;
+    }
+    const scopeBtn = e.target.closest(".studio-scope-btn");
+    if (scopeBtn) {
+      appearanceStudioScope = scopeBtn.dataset.scope === "character" ? "character" : "account";
+      renderAppearanceStudioControls();
+      return;
+    }
+    const stTab = e.target.closest("#studioNavTabs .studio-tab");
+    if (stTab) {
+      const targetTab = stTab.dataset.studioTab;
+      document.querySelectorAll("#studioNavTabs .studio-tab").forEach((t) => {
+        const active = t === stTab;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll("#appearanceStudioModal .studio-panel").forEach((p) => {
+        p.classList.toggle("active", p.dataset.studioPanel === targetTab);
+      });
+      return;
+    }
+    const themeCard = e.target.closest("[data-studio-theme]");
+    if (themeCard) {
+      getWorkingAppearancePrefs().baseTheme = themeCard.dataset.studioTheme;
+      persistStudioChanges();
+      return;
+    }
+    const surfCard = e.target.closest("[data-surface-val]");
+    if (surfCard) {
+      getWorkingAppearancePrefs().surfaceStyle = surfCard.dataset.surfaceVal;
+      persistStudioChanges();
+      return;
+    }
+    const btnStyleCard = e.target.closest("[data-btn-val]");
+    if (btnStyleCard) {
+      getWorkingAppearancePrefs().btnStyle = btnStyleCard.dataset.btnVal;
+      persistStudioChanges();
+      return;
+    }
+    const ambCard = e.target.closest("[data-ambient-val]");
+    if (ambCard) {
+      getWorkingAppearancePrefs().ambientFx = ambCard.dataset.ambientVal;
+      persistStudioChanges();
+      return;
+    }
+    const fontCard = e.target.closest("[data-font-val]");
+    if (fontCard) {
+      getWorkingAppearancePrefs().fontPreset = fontCard.dataset.fontVal;
+      persistStudioChanges();
+      return;
+    }
+    const densCard = e.target.closest("[data-density-val]");
+    if (densCard) {
+      getWorkingAppearancePrefs().density = densCard.dataset.densityVal;
+      persistStudioChanges();
+      return;
+    }
+    const frameCard = e.target.closest("[data-frame-val]");
+    if (frameCard) {
+      getWorkingAppearancePrefs().portraitFrame = frameCard.dataset.frameVal;
+      persistStudioChanges();
+      return;
+    }
+    const bannerCard = e.target.closest("[data-banner-val]");
+    if (bannerCard) {
+      getWorkingAppearancePrefs().heroBannerPreset = bannerCard.dataset.bannerVal;
+      persistStudioChanges();
+      return;
+    }
+    if (e.target.id === "studioResetColorsBtn") {
+      getWorkingAppearancePrefs().customColors = { bgDeep: "", bgCard: "", primary: "", accentGold: "", textMain: "", borderActive: "" };
+      persistStudioChanges();
+      showStatus("Custom color overrides cleared.");
+      return;
+    }
+    if (e.target.id === "studioResetAllBtn") {
+      if (appearanceStudioScope === "character") {
+        myCharacterAppearance = null;
+        applyAppearancePrefs(getEffectiveAppearancePrefs());
+        saveSheet(false);
+        renderAppearanceStudioControls();
+        showStatus("Cleared character-specific appearance overrides.");
+      } else {
+        accountAppearancePrefs = createDefaultAppearancePrefs();
+        saveAccountAppearancePrefs();
+        applyAppearancePrefs(getEffectiveAppearancePrefs());
+        renderAppearanceStudioControls();
+        showStatus("Reset account appearance to Arcane Codex defaults.");
+      }
+      return;
+    }
+    if (e.target.id === "studioExportThemeBtn") {
+      const json = JSON.stringify(getWorkingAppearancePrefs(), null, 2);
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(json).then(() => showStatus("Copied Theme JSON to clipboard!")).catch(() => showStatus("Theme JSON ready."));
+      } else {
+        showStatus("Theme JSON copied.");
+      }
+      return;
+    }
+    if (e.target.id === "studioImportThemeBtn") {
+      openConfirmModal({
+        title: "Import Theme JSON",
+        message: "Paste exported Appearance Studio JSON:",
+        confirmLabel: "Import",
+        showInput: true,
+        inputPlaceholder: '{"baseTheme":"theme-nexus",...}',
+        onConfirm: (rawJson) => {
+          try {
+            const parsed = JSON.parse(rawJson);
+            const clean = normalizeAppearancePrefs(parsed);
+            if (appearanceStudioScope === "character") myCharacterAppearance = clean;
+            else accountAppearancePrefs = clean;
+            persistStudioChanges();
+            showStatus("Imported Theme JSON!");
+          } catch (err) {
+            showStatus("Invalid Theme JSON format.", 3200);
+          }
+        }
+      });
+      return;
+    }
+    if (e.target.id === "addQuickActionBtn") {
+      openQuickActionModal(-1);
+      return;
+    }
+    if (e.target.id === "manageQuickActionsBtn") {
+      isEditingQuickActions = !isEditingQuickActions;
+      renderQuickActions();
+      return;
+    }
+    if (e.target.id === "cancelQuickActionBtn" || e.target.id === "closeQuickActionModal") {
+      closeModal("quickActionModal");
+      return;
+    }
+    if (e.target.id === "saveQuickActionBtn") {
+      saveQuickActionFromModal();
+      return;
+    }
+    if (e.target.id === "deleteQuickActionBtn") {
+      if (editingQuickActionIndex >= 0 && myQuickActions[editingQuickActionIndex]) {
+        myQuickActions.splice(editingQuickActionIndex, 1);
+        renderQuickActions();
+        saveSheet(false);
+        closeModal("quickActionModal");
+        showStatus("Deleted Quick Action");
+      }
+      return;
+    }
+    const iconOpt = e.target.closest("#qaIconPicker .qa-icon-opt");
+    if (iconOpt) {
+      document.querySelectorAll("#qaIconPicker .qa-icon-opt").forEach((b) => b.classList.remove("active"));
+      iconOpt.classList.add("active");
+      return;
+    }
+    const moveLeft = e.target.closest(".qa-move-left");
+    if (moveLeft) {
+      const idx = parseInt(moveLeft.dataset.qaIdx, 10);
+      if (idx > 0 && myQuickActions[idx]) {
+        [myQuickActions[idx - 1], myQuickActions[idx]] = [myQuickActions[idx], myQuickActions[idx - 1]];
+        renderQuickActions();
+        saveSheet(true);
+      }
+      return;
+    }
+    const moveRight = e.target.closest(".qa-move-right");
+    if (moveRight) {
+      const idx = parseInt(moveRight.dataset.qaIdx, 10);
+      if (idx < myQuickActions.length - 1 && myQuickActions[idx]) {
+        [myQuickActions[idx + 1], myQuickActions[idx]] = [myQuickActions[idx], myQuickActions[idx + 1]];
+        renderQuickActions();
+        saveSheet(true);
+      }
+      return;
+    }
+    const editBtn = e.target.closest(".qa-edit-btn");
+    if (editBtn) {
+      openQuickActionModal(parseInt(editBtn.dataset.qaIdx, 10));
+      return;
+    }
+    const delBtn = e.target.closest(".qa-del-btn");
+    if (delBtn) {
+      const idx = parseInt(delBtn.dataset.qaIdx, 10);
+      if (myQuickActions[idx]) {
+        myQuickActions.splice(idx, 1);
+        renderQuickActions();
+        saveSheet(false);
+      }
+      return;
+    }
+    const qaBtn = e.target.closest(".qa-btn");
+    if (qaBtn) {
+      executeQuickAction(parseInt(qaBtn.dataset.qaIdx, 10));
+      return;
+    }
+  });
+
+  const colorPairs = [
+    ["custColBgDeep", "bgDeep"],
+    ["custColBgCard", "bgCard"],
+    ["custColPrimary", "primary"],
+    ["custColAccentGold", "accentGold"],
+    ["custColTextMain", "textMain"],
+    ["custColBorderActive", "borderActive"]
+  ];
+  colorPairs.forEach(([id, key]) => {
+    document.getElementById(id)?.addEventListener("input", (e) => {
+      getWorkingAppearancePrefs().customColors[key] = e.target.value;
+      persistStudioChanges();
+    });
+  });
+
+  document.getElementById("studioFontScaleRange")?.addEventListener("input", (e) => {
+    getWorkingAppearancePrefs().fontScale = (parseInt(e.target.value, 10) || 100) / 100;
+    persistStudioChanges();
+  });
+  document.getElementById("studioPortraitAuraCb")?.addEventListener("change", (e) => {
+    getWorkingAppearancePrefs().portraitAura = e.target.checked;
+    persistStudioChanges();
+  });
+  document.getElementById("studioBannerUrlInput")?.addEventListener("input", (e) => {
+    const p = getWorkingAppearancePrefs();
+    p.heroBannerUrl = e.target.value.trim();
+    if (p.heroBannerUrl && p.heroBannerPreset !== "custom") p.heroBannerPreset = "custom";
+    persistStudioChanges();
+  });
+  document.getElementById("studioBannerPosYRange")?.addEventListener("input", (e) => {
+    getWorkingAppearancePrefs().heroBannerPosY = parseInt(e.target.value, 10) || 50;
+    persistStudioChanges();
+  });
+  document.getElementById("studioBannerScrimRange")?.addEventListener("input", (e) => {
+    getWorkingAppearancePrefs().heroBannerScrim = (parseInt(e.target.value, 10) || 55) / 100;
+    persistStudioChanges();
+  });
+  document.getElementById("qaTypeSelect")?.addEventListener("change", updateQuickActionModalTypeVisibility);
+}
+
 /* INITIALIZATION & URL INVITE LINK CHECK */
 
 detectOSAndSetShortcut();
-applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "theme-nexus");
+hydrateConditionChipIcons();
+bindAppearanceStudioAndQuickActionEvents();
+applyAppearancePrefs(getEffectiveAppearancePrefs());
+renderQuickActions();
 initTopBarToggle();
 document.addEventListener("input", (e) => {
   if (e.target && e.target.id === "shareCodeInput") {
