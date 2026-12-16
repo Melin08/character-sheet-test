@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=110" />
+  <link rel="stylesheet" href="style.css?v=112" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -786,10 +786,6 @@
                   </span>
                   <input type="number" id="deathFail" class="save-field death-input fail-txt" value="0" min="0" max="3" />
                 </div>
-                <div class="save-track death-bonus-track" title="Death Save Bonus (Aura of Protection, Ring of Protection, etc.)">
-                  <span class="track-label">+Mod</span>
-                  <input type="number" id="deathSaveBonus" class="save-field death-input" value="0" min="-10" max="20" aria-label="Death save modifier bonus" />
-                </div>
               </div>
               <div class="card-details">
                 <span class="card-title">Mortality</span>
@@ -1182,7 +1178,7 @@
           <div class="pane-header flex-header">
             <h2 class="section-title">Skills</h2>
             <div class="skills-legend">
-              <input type="text" id="quickSkillSearch" class="skill-quick-search" placeholder="Search skills..." autocomplete="off" />
+              <input type="search" id="quickSkillSearch" class="skill-quick-search" placeholder="Search skills..." autocomplete="off" />
               <button type="button" id="filterProficientSkillsBtn" class="btn btn-ghost btn-xs">Proficient</button>
               <label class="legend-item jack-toggle" title="Add half proficiency bonus to non-proficient skills">
                 <input type="checkbox" id="jackOfAllTradesCb" class="save-field" />
@@ -1428,7 +1424,7 @@
             <span class="section-subtitle">Manage class powers, racial traits, and feats</span>
           </div>
           <div class="traits-toolbar-actions">
-            <input type="text" id="filterTraitsInput" class="spell-filter-input" placeholder="Search your abilities..." />
+            <input type="search" id="filterTraitsInput" class="spell-filter-input" placeholder="Search your abilities..." />
             <button class="btn btn-ghost btn-xs" id="toggleAllTraitsBtn" type="button" title="Expand or collapse all abilities">Expand All</button>
             <button class="btn btn-add-trait" id="addTraitBtn" type="button">+ Add Ability</button>
           </div>
@@ -1512,7 +1508,7 @@
             <h3 class="section-title">Grimoire &amp; Known Spells</h3>
           </div>
           <div class="spell-filter-wrap">
-            <input type="text" id="filterSpellbookInput" class="spell-filter-input" placeholder="Search known spells..." />
+            <input type="search" id="filterSpellbookInput" class="spell-filter-input" placeholder="Search known spells..." />
           </div>
           <button class="btn btn-ghost btn-xs" id="toggleAllSpellsBtn" type="button" title="Expand or collapse all spells">Expand All</button>
           <button class="btn btn-add-spell" id="addSpellBtn" type="button">+ Add Spell</button>
@@ -1618,7 +1614,7 @@
           <div>
             <div class="pane-header flex-header inv-header-bar">
               <h2 class="section-title">Equipment &amp; Backpack</h2>
-              <input type="text" id="filterInventoryInput" class="spell-filter-input inv-filter-input" placeholder="Filter items..." />
+              <input type="search" id="filterInventoryInput" class="spell-filter-input inv-filter-input" placeholder="Filter items..." />
               <button type="button" class="btn btn-gold-subtle btn-xs" id="openGearCompendiumInvBtn" title="Browse official 5e armor, shields, tools, packs &amp; gear">5e Gear</button>
               <button type="button" class="btn btn-outline btn-xs" id="addInventoryItemBtn">+ Add Item</button>
             </div>
@@ -2363,7 +2359,7 @@
                 <!-- PANE 2: TOKENS DOCK -->
                 <div class="vtt-drawer-pane is-hidden" id="vttDrawerPaneTokens">
                   <div class="vtt-drawer-section">
-                    <input type="text" id="vttTokenSearchInput" class="vtt-drawer-input" placeholder="Search NPCs, monsters, props..." style="margin-bottom:0.45rem;" />
+                    <input type="search" id="vttTokenSearchInput" class="vtt-drawer-input" placeholder="Search NPCs, monsters, props..." style="margin-bottom:0.45rem;" />
                     <div class="map-tok-filter-bar">
                       <button type="button" class="map-tok-cat-pill active" data-tok-cat="all">All</button>
                       <button type="button" class="map-tok-cat-pill" data-tok-cat="character">NPCs</button>
@@ -3141,7 +3137,7 @@
         <button id="closeSpellModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="spellSearchInput" placeholder="Search 300+ SRD spells (e.g. Fireball, Cure Wounds, Shield)..." autocomplete="off" />
+        <input type="search" id="spellSearchInput" placeholder="Search 300+ SRD spells (e.g. Fireball, Cure Wounds, Shield)..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomSpellBtn">+ Custom Spell</button>
       </div>
       <div id="spellApiList" class="modal-list"></div>
@@ -3156,7 +3152,7 @@
         <button id="closeTraitModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="traitSearchInput" placeholder="Search abilities, traits, feats, styles &amp; invocations..." autocomplete="off" />
+        <input type="search" id="traitSearchInput" placeholder="Search abilities, traits, feats, styles &amp; invocations..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomTraitBtn">+ Custom Ability</button>
       </div>
       <div id="traitApiList" class="modal-list"></div>
@@ -3171,7 +3167,7 @@
         <button id="closeGearCompendiumModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="text" id="gearCompendiumSearchInput" placeholder="Search weapons, armor, artisan's tools, potions, packs..." autocomplete="off" />
+        <input type="search" id="gearCompendiumSearchInput" placeholder="Search weapons, armor, artisan's tools, potions, packs..." autocomplete="off" />
       </div>
       <div class="category-filter-pills" id="gearCompendiumCatBar" style="margin-bottom:0.65rem;">
         <button type="button" class="cat-pill active" data-gear-cat="all">All</button>
@@ -3629,8 +3625,8 @@
           <!-- Search, Filter & Sort Controls -->
           <div class="admin-users-toolbar">
             <div class="admin-users-search-row">
-              <input type="text" id="adminUserSearchInput" class="handout-form-input admin-user-search-input" placeholder="Search name, email, UID, character, device, or room..." autocomplete="off" />
-              <input type="text" id="adminUserRoomFilter" class="handout-form-input admin-user-room-input" placeholder="Filter Room (e.g. REALM-)" autocomplete="off" />
+              <input type="search" id="adminUserSearchInput" class="handout-form-input admin-user-search-input" placeholder="Search name, email, UID, character, device, or room..." autocomplete="off" />
+              <input type="search" id="adminUserRoomFilter" class="handout-form-input admin-user-room-input" placeholder="Filter Room (e.g. REALM-)" autocomplete="off" />
               <select id="adminUserSortSelect" class="handout-form-input admin-user-sort-select" aria-label="Sort user directory">
                 <option value="lastSeenDesc">Sort: Last Seen</option>
                 <option value="firstSeenDesc">Sort: First Seen</option>
@@ -4074,7 +4070,7 @@
           <div class="handout-presets-wrap" id="handoutPresetsWrap">
             <div class="handout-presets-header">
               <span class="handout-presets-title">Quick Handouts:</span>
-              <input type="text" id="quickWeaponFilterInput" class="handout-preset-filter" placeholder="Filter weapons..." autocomplete="off" />
+              <input type="search" id="quickWeaponFilterInput" class="handout-preset-filter" placeholder="Filter weapons..." autocomplete="off" />
             </div>
             <div class="handout-presets-bar" id="handoutPresetsBar">
               <!-- Dynamically populated with Simple Weapons -->

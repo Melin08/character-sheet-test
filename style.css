@@ -2312,7 +2312,9 @@ input[type="number"].init-misc-input:focus,
 }
 .xp-input,
 .insp-input {
-  width: 60px;
+  min-width: 78px;
+  width: auto;
+  max-width: 150px;
   font-size: 0.76rem;
   font-weight: 600;
   background: transparent !important;
@@ -2607,6 +2609,7 @@ input[type="number"].init-misc-input:focus,
   flex-direction: column;
   justify-content: space-between;
   gap: 0.5rem;
+  min-width: 0;
   box-shadow: 
     0 6px 20px rgba(0, 0, 0, 0.55),
     inset 0 0 0 1px rgba(212, 175, 55, 0.18),
@@ -2647,7 +2650,10 @@ input[type="number"].init-misc-input:focus,
   font-size: 0.72rem !important;
   font-weight: 600 !important;
   padding: 0.1rem 0.4rem !important;
-  width: 115px;
+  min-width: 90px;
+  width: auto;
+  max-width: 165px;
+  flex: 0 1 auto;
   background: transparent !important;
   border: 1px solid transparent !important;
   text-align: right;
@@ -2740,21 +2746,27 @@ input[type="number"].temp-hp-inline-input:focus,
 .card-main {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.65rem 0.75rem;
+  min-width: 0;
 }
 .card-details {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  flex: 1 1 82px;
 }
 .card-title {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text-main);
+  overflow-wrap: break-word;
 }
 .card-caption {
   font-size: 0.75rem;
   color: var(--text-dim);
   font-weight: 500;
+  overflow-wrap: break-word;
 }
 
 .ac-shield-box {
@@ -2870,7 +2882,7 @@ input[type="number"].res-input:focus {
   }
 }
 
-.death-saves-box { display: flex; gap: 0.4rem; }
+.death-saves-box { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; }
 .save-track {
   display: flex;
   align-items: center;
@@ -13504,26 +13516,6 @@ body.theme-parchment .wiz-choice-head {
 }
 
 /* Phase 2 / 3 Compact Controls Styling */
-.death-bonus-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
-.death-bonus-input {
-  width: 44px;
-  height: 24px;
-  padding: 0 0.25rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  background: var(--bg-input);
-  border: 1px solid var(--border-subtle);
-  border-radius: 5px;
-  color: var(--text-main);
-}
-
 .combat-riders-bar {
   display: flex;
   align-items: center;
@@ -13719,6 +13711,183 @@ body.theme-parchment .combat-rider-chip small {
     min-height: 40px;
     padding: 0.42rem 0.78rem;
   }
+}
+
+/* Global Custom Tabletop Search Fields (Replaces native browser search look site-wide) */
+input[type="search"],
+.skill-quick-search,
+.spell-filter-input,
+.handout-search-input,
+.handout-preset-filter,
+.modal-search-bar input,
+#vttTokenSearchInput,
+#adminUserSearchInput,
+#adminUserRoomFilter,
+#wizSpellSearch {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  box-sizing: border-box;
+  max-width: 100%;
+  background-color: color-mix(in srgb, var(--bg-deep) 74%, var(--bg-input)) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23d4af37' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cline x1='20.5' y1='20.5' x2='16.4' y2='16.4'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: 0.65rem center !important;
+  background-size: 13px 13px !important;
+  border: 1px solid var(--border-medium) !important;
+  border-radius: 8px !important;
+  color: var(--text-main) !important;
+  padding: 0.42rem 0.65rem 0.42rem 2rem !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.38);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), width var(--transition-fast);
+}
+
+input[type="search"]:hover,
+.skill-quick-search:hover,
+.spell-filter-input:hover,
+.handout-search-input:hover,
+.handout-preset-filter:hover,
+.modal-search-bar input:hover,
+#vttTokenSearchInput:hover,
+#adminUserSearchInput:hover,
+#adminUserRoomFilter:hover,
+#wizSpellSearch:hover {
+  border-color: var(--border-active) !important;
+}
+
+input[type="search"]:focus,
+input[type="search"]:focus-visible,
+.skill-quick-search:focus,
+.skill-quick-search:focus-visible,
+.spell-filter-input:focus,
+.spell-filter-input:focus-visible,
+.handout-search-input:focus,
+.handout-search-input:focus-visible,
+.handout-preset-filter:focus,
+.handout-preset-filter:focus-visible,
+.modal-search-bar input:focus,
+.modal-search-bar input:focus-visible,
+#vttTokenSearchInput:focus,
+#vttTokenSearchInput:focus-visible,
+#adminUserSearchInput:focus,
+#adminUserSearchInput:focus-visible,
+#adminUserRoomFilter:focus,
+#adminUserRoomFilter:focus-visible,
+#wizSpellSearch:focus,
+#wizSpellSearch:focus-visible {
+  outline: none !important;
+  border-color: var(--accent-gold) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-gold) 24%, transparent), inset 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  display: none;
+  -webkit-appearance: none;
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-left: 0.35rem;
+  cursor: pointer;
+  background-color: var(--text-dim);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='6' y1='6' x2='18' y2='18'/%3E%3Cline x1='18' y1='6' x2='6' y2='18'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round'%3E%3Cline x1='6' y1='6' x2='18' y2='18'/%3E%3Cline x1='18' y1='6' x2='6' y2='18'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: background-color var(--transition-fast);
+}
+
+input[type="search"]::-webkit-search-cancel-button:hover {
+  background-color: var(--accent-gold);
+}
+
+.skill-quick-search {
+  min-width: 155px;
+  height: 30px;
+  padding-top: 0.22rem !important;
+  padding-bottom: 0.22rem !important;
+  font-size: 0.74rem !important;
+}
+
+.handout-preset-filter {
+  min-width: 145px;
+  padding-top: 0.25rem !important;
+  padding-bottom: 0.25rem !important;
+  font-size: 0.74rem !important;
+}
+
+body.theme-parchment input[type="search"],
+body.theme-parchment .skill-quick-search,
+body.theme-parchment .spell-filter-input,
+body.theme-parchment .handout-search-input,
+body.theme-parchment .handout-preset-filter,
+body.theme-parchment .modal-search-bar input,
+body.theme-parchment #vttTokenSearchInput,
+body.theme-parchment #adminUserSearchInput,
+body.theme-parchment #adminUserRoomFilter,
+body.theme-parchment #wizSpellSearch {
+  background-color: #fbf5e8 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238b2500' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cline x1='20.5' y1='20.5' x2='16.4' y2='16.4'/%3E%3C/svg%3E") !important;
+  border-color: rgba(120, 80, 30, 0.36) !important;
+  color: #23160a !important;
+  box-shadow: inset 0 1px 2px rgba(70, 42, 16, 0.14);
+}
+
+body.theme-parchment input[type="search"]::placeholder,
+body.theme-parchment .skill-quick-search::placeholder,
+body.theme-parchment .spell-filter-input::placeholder,
+body.theme-parchment .handout-search-input::placeholder,
+body.theme-parchment .handout-preset-filter::placeholder,
+body.theme-parchment .modal-search-bar input::placeholder,
+body.theme-parchment #vttTokenSearchInput::placeholder,
+body.theme-parchment #adminUserSearchInput::placeholder,
+body.theme-parchment #adminUserRoomFilter::placeholder,
+body.theme-parchment #wizSpellSearch::placeholder {
+  color: #735a40 !important;
+}
+
+body.theme-parchment input[type="search"]:focus,
+body.theme-parchment input[type="search"]:focus-visible {
+  border-color: #8b2500 !important;
+  box-shadow: 0 0 0 2px rgba(139, 37, 0, 0.2), inset 0 1px 2px rgba(70, 42, 16, 0.1) !important;
+}
+
+body.theme-parchment input[type="search"]::-webkit-search-cancel-button {
+  background-color: #735a40;
+}
+
+body.theme-parchment input[type="search"]::-webkit-search-cancel-button:hover {
+  background-color: #8b2500;
+}
+
+body.theme-monolith input[type="search"],
+body.theme-monolith .skill-quick-search,
+body.theme-monolith .spell-filter-input,
+body.theme-monolith .handout-search-input,
+body.theme-monolith .handout-preset-filter,
+body.theme-monolith .modal-search-bar input,
+body.theme-monolith #vttTokenSearchInput,
+body.theme-monolith #adminUserSearchInput,
+body.theme-monolith #adminUserRoomFilter,
+body.theme-monolith #wizSpellSearch {
+  background-color: #0a0a0a !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e2e8f0' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7.5'/%3E%3Cline x1='20.5' y1='20.5' x2='16.4' y2='16.4'/%3E%3C/svg%3E") !important;
+}
+
+body.theme-monolith input[type="search"]:focus,
+body.theme-monolith input[type="search"]:focus-visible {
+  border-color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.24), inset 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.theme-monolith input[type="search"]::-webkit-search-cancel-button:hover {
+  background-color: #ffffff;
 }
 
 .encumbrance-options-row {
@@ -14474,7 +14643,9 @@ body.theme-parchment .admin-filter-pill.active {
     transform: none;
   }
   input[type="checkbox"]:not(.insp-checkbox):not(.prof-cb):not(.exp-cb):not(.is-hidden):not([hidden]):not(.econ-chip input),
-  input[type="checkbox"]:not(.insp-checkbox):not(.prof-cb):not(.exp-cb):not(.is-hidden):not([hidden]):not(.econ-chip input)::after {
+  input[type="checkbox"]:not(.insp-checkbox):not(.prof-cb):not(.exp-cb):not(.is-hidden):not([hidden]):not(.econ-chip input)::after,
+  input[type="search"],
+  input[type="search"]::-webkit-search-cancel-button {
     transition: none;
   }
 }
