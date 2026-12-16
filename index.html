@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=112" />
+  <link rel="stylesheet" href="style.css?v=114" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -479,6 +479,7 @@
         <div class="hero-identity-cluster">
           <div class="hero-name-row">
             <span id="charName" class="save-field hero-name-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-placeholder="Untitled Adventurer"></span>
+            <button type="button" id="charRulesetBadge" class="ruleset-badge-btn ruleset-2014" title="Switch character D&amp;D 5e Ruleset (2014 vs. 2024)" aria-label="Active D&amp;D 5e ruleset: 2014. Click to switch between 2014 and 2024 rules.">5e 2014</button>
           </div>
 
           <div class="hero-badges-strip" id="heroBadgesStrip">
@@ -518,7 +519,7 @@
 
             <div class="codex-field-pill dropdown-pill-wrapper" data-blur-id="race" data-pill-key="race">
               <div class="pill-head-row">
-                <span class="pill-title">Race</span>
+                <span class="pill-title" id="charRacePillLabel">Race</span>
                 <span id="charRace" class="save-field pill-input rich-text-single" contenteditable="true" role="combobox" aria-multiline="false" aria-autocomplete="list" aria-expanded="false" aria-controls="raceDropdown" data-rich-editor="true" data-single-line="true" data-placeholder="Race..."></span>
                 <div class="pill-actions">
                   <button type="button" class="pill-expand-btn" aria-expanded="false" aria-controls="pillDetail_race" aria-label="Expand Race details" title="Expand / collapse Race details">
@@ -3137,8 +3138,15 @@
         <button id="closeSpellModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="modal-search-bar">
-        <input type="search" id="spellSearchInput" placeholder="Search 300+ SRD spells (e.g. Fireball, Cure Wounds, Shield)..." autocomplete="off" />
+        <input type="search" id="spellSearchInput" placeholder="Search 300+ spells (e.g. Fireball, Cure Wounds, Shield)..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomSpellBtn">+ Custom Spell</button>
+      </div>
+      <div class="compendium-ruleset-bar" id="spellRulesetFilterBar" role="group" aria-label="Filter spells by D&amp;D ruleset">
+        <span class="compendium-ruleset-lbl">Ruleset:</span>
+        <button type="button" class="compendium-ruleset-btn active" data-ruleset-filter="active">Active Ruleset</button>
+        <button type="button" class="compendium-ruleset-btn" data-ruleset-filter="2014">2014 Only</button>
+        <button type="button" class="compendium-ruleset-btn" data-ruleset-filter="2024">2024 Only</button>
+        <button type="button" class="compendium-ruleset-btn" data-ruleset-filter="all">All (Tagged)</button>
       </div>
       <div id="spellApiList" class="modal-list"></div>
     </div>
@@ -3154,6 +3162,13 @@
       <div class="modal-search-bar">
         <input type="search" id="traitSearchInput" placeholder="Search abilities, traits, feats, styles &amp; invocations..." autocomplete="off" />
         <button type="button" class="btn red custom-spell-btn" id="addCustomTraitBtn">+ Custom Ability</button>
+      </div>
+      <div class="compendium-ruleset-bar" id="traitRulesetFilterBar" role="group" aria-label="Filter features and traits by D&amp;D ruleset">
+        <span class="compendium-ruleset-lbl">Ruleset:</span>
+        <button type="button" class="compendium-ruleset-btn active" data-ruleset-filter="active">Active Ruleset</button>
+        <button type="button" class="compendium-ruleset-btn" data-ruleset-filter="2014">2014 Only</button>
+        <button type="button" class="compendium-ruleset-btn" data-ruleset-filter="2024">2024 Only</button>
+        <button type="button" class="compendium-ruleset-btn" data-ruleset-filter="all">All (Tagged)</button>
       </div>
       <div id="traitApiList" class="modal-list"></div>
     </div>
@@ -4343,8 +4358,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js" integrity="sha384-xtdq4MQqPj1dB5DQsuw9O7dh4kHhMP/Wp5u8O1jiaWiou13ZfJIgiccjtVK2pBhL" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js" integrity="sha384-Qgqc/HETq5lqJnRDqWnV1AZGw3pgMYNUVaqLLN1W/55XuWK94epwbCQrOvdoh1Zo" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics-compat.js" integrity="sha384-Ds1ocePRC1dlYgm9bgxjCPEbzH9Xy3M88mag41cq6xvspDZc+gK+ksDxsUE91Wli" crossorigin="anonymous"></script>
-  <script src="subclasses-data.js?v=1"></script>
-  <script src="rules5e-data.js?v=1"></script>
-  <script src="app.js?v=108"></script>
+  <script src="subclasses-data.js?v=3"></script>
+  <script src="rules5e-data.js?v=3"></script>
+  <script src="rules2024-data.js?v=2"></script>
+  <script src="app.js?v=110"></script>
 </body>
 </html>

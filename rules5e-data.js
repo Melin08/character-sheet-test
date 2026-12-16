@@ -17,6 +17,8 @@
     duration,
     concentration: Boolean(opts.c || /^concentration/i.test(duration)),
     ritual: Boolean(opts.r),
+    ruleset: "2014",
+    source: opts.source || "PHB '14",
     desc
   });
 
@@ -74,7 +76,7 @@
     "wall-of-water": 3,
     "charm-monster": 4,
     "gravity-sinkhole": 4,
-    "raolothims-psychic-lance": 4,
+    "raulothims-psychic-lance": 4,
     "summon-celestial": 5,
     "summon-draconic-spirit": 5,
     "dawn": 5,
@@ -681,8 +683,8 @@
       "Tap into one creature's deepest fears: WIS save or be frightened and take 4d10 psychic damage at the end of each of its turns until it saves. Damage increases by 1d10 for each slot level above 4th."),
     sp("Polymorph", 4, "Transmutation", "Bard, Druid, Sorcerer, Wizard", "1 Action", "60 ft", "V, S, M (a caterpillar cocoon)", "Concentration, up to 1 hour",
       "Transform a creature within range (WIS save if unwilling) into any beast of CR equal to or less than its CR/level, adopting its physical stats and HP."),
-    sp("Raolothim's Psychic Lance", 4, "Enchantment", "Bard, Sorcerer, Warlock, Wizard", "1 Action", "120 ft", "V", "Instantaneous",
-      "Lance of psychic power (usable by naming an unseen creature within range): INT save or take 7d6 psychic damage and be incapacitated until the start of your next turn. Damage increases by 1d6 for each slot level above 4th."),
+    sp("Raulothim's Psychic Lance", 4, "Enchantment", "Bard, Sorcerer, Warlock, Wizard", "1 Action", "120 ft", "V", "Instantaneous",
+      "Unleash a shimmering lance of psychic power (works on an unseen creature within range if you speak its name): INT save or take 7d6 psychic damage and be incapacitated until the start of your next turn (half damage on success). Damage increases by 1d6 per slot level above 4th.", { source: "FTD" }),
     sp("Stone Shape", 4, "Transmutation", "Artificer, Cleric, Druid, Wizard", "1 Action", "Touch", "V, S, M (soft clay worked into roughly the desired shape)", "Instantaneous",
       "Touch a Medium or smaller stone object or 5-ft stone section and reshape it into any form, such as a door, coffer, or bridge."),
     sp("Stoneskin", 4, "Abjuration", "Artificer, Druid, Ranger, Sorcerer, Wizard", "1 Action", "Touch", "V, S, M (diamond dust worth 100 gp, consumed)", "Concentration, up to 1 hour",
@@ -712,7 +714,7 @@
     sp("Contact Other Plane", 5, "Divination", "Warlock, Wizard", "1 Minute", "Self", "V", "1 minute",
       "Pass a DC 15 INT save (or take 6d6 psychic damage and go temporarily insane) to ask a planar entity up to five one-word questions.", { r: true }),
     sp("Contagion", 5, "Necromancy", "Cleric, Druid", "1 Action", "Touch", "V, S", "7 days",
-      "Make a melee spell attack; on a hit, target is poisoned and must survive 3 CON saves over 3 turns or suffer a debilitating 7-day magical disease."),
+      "Melee spell attack: on a hit, target is Poisoned and repeats a CON save at the end of each turn; after 3 failures the Poisoned condition persists and one chosen disease takes hold for 7 days (after 3 successes the effect ends)."),
     sp("Creation", 5, "Illusion", "Artificer, Sorcerer, Wizard", "1 Minute", "30 ft", "V, S, M (a tiny piece of matter of the same type you plan to create)", "Special",
       "Pull wisps of shadow from the Shadowfell to form a nonliving 5-ft-cube object of vegetable matter, stone, metal, or gems for 1 minute to 1 day. +5 ft cube per slot above 5th."),
     sp("Dawn", 5, "Evocation", "Cleric, Wizard", "1 Action", "60 ft", "V, S, M (a sunburst pendant worth at least 100 gp)", "Concentration, up to 1 minute",
@@ -1207,9 +1209,10 @@
       "Duergar": {
         classicAsi: { con: 2, str: 1 }, senses: "Darkvision 120 ft.", languages: ["Undercommon"],
         traits: [
-          { name: "Superior Darkvision & Duergar Resilience", desc: "Darkvision extends to 120 ft; advantage on saves vs. illusions, charm, and paralysis." },
-          { name: "Duergar Magic", maxUses: 1, restType: "long", desc: "Cast Enlarge/Reduce (3rd lvl) and Invisibility (5th lvl) on yourself once per long rest without material components." },
-          { name: "Sunlight Sensitivity", desc: "Disadvantage on attack rolls and sight Perception checks when you or your target is in direct sunlight." }
+          { name: "Superior Darkvision (Duergar)", desc: "Your darkvision extends to a radius of 120 feet." },
+          { name: "Duergar Resilience", desc: "Advantage on saving throws against illusions and against being charmed or paralyzed." },
+          { name: "Duergar Magic", maxUses: 1, restType: "long", desc: "At 3rd level cast Enlarge/Reduce on yourself 1/LR; at 5th level cast Invisibility on yourself 1/LR (no material components; cannot cast in direct sunlight)." },
+          { name: "Sunlight Sensitivity", desc: "Disadvantage on attack rolls and sight Wisdom (Perception) checks when you or your target is in direct sunlight." }
         ]
       }
     },
@@ -1231,7 +1234,8 @@
       "Dark Elf (Drow)": {
         classicAsi: { dex: 2, cha: 1 }, senses: "Darkvision 120 ft.", profs: ["Rapier", "Shortsword", "Hand Crossbow"],
         traits: [
-          { name: "Superior Darkvision & Sunlight Sensitivity", desc: "Darkvision extends to 120 ft; disadvantage on attacks and sight Perception checks in direct sunlight." },
+          { name: "Superior Darkvision (Drow)", desc: "Your darkvision extends to a radius of 120 feet." },
+          { name: "Sunlight Sensitivity (Drow)", desc: "Disadvantage on attack rolls and sight Wisdom (Perception) checks when you or your target is in direct sunlight." },
           { name: "Drow Magic", desc: "Know Dancing Lights cantrip; cast Faerie Fire (3rd lvl) and Darkness (5th lvl) once each per long rest (CHA)." }
         ]
       },
@@ -1253,13 +1257,26 @@
       }
     },
     Gnome: {
-      "Forest Gnome": { classicAsi: { int: 2, dex: 1 }, traits: [{ name: "Natural Illusionist & Speak with Small Beasts", desc: "Know the Minor Illusion cantrip (INT) and communicate simple ideas with Small or smaller beasts." }] },
-      "Rock Gnome": { classicAsi: { int: 2, con: 1 }, profs: ["Tinker's Tools"], traits: [{ name: "Artificer's Lore & Tinker", desc: "Add twice PB to History checks about magic items/tech; build tiny clockwork toys, fire starters, or music boxes." }] },
+      "Forest Gnome": {
+        classicAsi: { int: 2, dex: 1 },
+        traits: [
+          { name: "Natural Illusionist", desc: "You know the Minor Illusion cantrip; Intelligence is your spellcasting ability for it." },
+          { name: "Speak with Small Beasts", desc: "Through sounds and gestures, you can communicate simple ideas with Small or smaller beasts." }
+        ]
+      },
+      "Rock Gnome": {
+        classicAsi: { int: 2, con: 1 }, profs: ["Tinker's Tools"],
+        traits: [
+          { name: "Artificer's Lore", desc: "Add twice your proficiency bonus to Intelligence (History) checks related to magic items, alchemical objects, or technological devices." },
+          { name: "Tinker", desc: "Proficiency with artisan's tools (tinker's tools); spend 1 hour and 10 gp to construct Tiny clockwork devices (clockwork toy, fire starter, or music box)." }
+        ]
+      },
       "Deep Gnome (Svirfneblin)": {
         classicAsi: { int: 2, dex: 1 }, senses: "Darkvision 120 ft.", languages: ["Undercommon"],
         traits: [
-          { name: "Superior Darkvision & Stone Camouflage", desc: "120 ft Darkvision and advantage on Stealth checks to hide in rocky terrain." },
-          { name: "Gnome Magic", desc: "Cast Disguise Self and Nondetection (self) using innate svirfneblin magic." }
+          { name: "Superior Darkvision (Deep Gnome)", desc: "Your darkvision has a radius of 120 feet." },
+          { name: "Stone Camouflage", desc: "You have advantage on Dexterity (Stealth) checks to hide in rocky terrain." },
+          { name: "Svirfneblin Magic", desc: "Know Mind Sliver/Mage Hand equivalents or cast Disguise Self (3rd) and Nondetection (self, 5th) via innate magic." }
         ]
       }
     },
@@ -1267,7 +1284,13 @@
       "Half-Elf (Standard)": { bonusSkillPicks: 2, traits: [{ name: "Skill Versatility", desc: "You gain proficiency in two skills of your choice." }] },
       "Half-Elf (Aquatic)": { skills: [], traits: [{ name: "Swim Speed (30 ft)", desc: "Gain a swimming speed of 30 feet in place of Skill Versatility." }] },
       "Half-Elf (Drow)": { traits: [{ name: "Drow Heritage Magic", desc: "Gain Drow Magic (Dancing Lights, Faerie Fire, Darkness) in place of Skill Versatility." }] },
-      "Half-Elf (Wood Elf)": { speed: 35, traits: [{ name: "Fleet of Foot & Mask of the Wild", desc: "35 ft walking speed or Mask of the Wild heritage in place of Skill Versatility." }] }
+      "Half-Elf (Wood Elf)": {
+        speed: 35,
+        traits: [
+          { name: "Fleet of Foot (Half-Elf)", desc: "Your base walking speed increases to 35 feet in place of Skill Versatility." },
+          { name: "Mask of the Wild (Half-Elf)", desc: "You can attempt to hide when only lightly obscured by natural phenomena in place of Skill Versatility." }
+        ]
+      }
     },
     Halfling: {
       "Lightfoot Halfling": { classicAsi: { dex: 2, cha: 1 }, traits: [{ name: "Naturally Stealthy", desc: "You can attempt to hide even when obscured only by a creature that is at least one size larger than you." }] },
@@ -1276,7 +1299,13 @@
     },
     Human: {
       "Standard Human": { classicAsi: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }, traits: [{ name: "Human Versatility (+1 All)", desc: "All six ability scores increase by 1 in Classic ASI mode." }] },
-      "Variant Human": { classicAsi: { str: 1, dex: 1 }, bonusSkillPicks: 1, traits: [{ name: "Variant Human Feat & Skill", desc: "Gain proficiency in one skill of your choice and one starting Feat of your choice." }] }
+      "Variant Human": {
+        classicAsi: { str: 1, dex: 1 }, bonusSkillPicks: 1,
+        traits: [
+          { name: "Bonus Skill (Variant Human)", desc: "You gain proficiency in one skill of your choice." },
+          { name: "Starting Feat (Variant Human)", desc: "You gain one feat of your choice at 1st level." }
+        ]
+      }
     },
     Tiefling: {
       "Tiefling (Bloodline of Asmodeus)": { resistances: "Fire", classicAsi: { cha: 2, int: 1 }, traits: [{ name: "Infernal Legacy (Asmodeus)", desc: "Know Thaumaturgy; cast Hellish Rebuke (3rd) and Darkness (5th) 1/long rest (CHA)." }] },
@@ -1288,7 +1317,14 @@
       "Tiefling (Bloodline of Mammon)": { resistances: "Fire", classicAsi: { cha: 2, int: 1 }, traits: [{ name: "Legacy of Minauros", desc: "Know Mage Hand; cast Tenser's Floating Disk (3rd) and Arcane Lock (5th) 1/long rest." }] },
       "Tiefling (Bloodline of Mephistopheles)": { resistances: "Fire", classicAsi: { cha: 2, int: 1 }, traits: [{ name: "Legacy of Cania", desc: "Know Mage Hand; cast Burning Hands (3rd) and Flame Blade (5th) 1/long rest." }] },
       "Tiefling (Bloodline of Zariel)": { resistances: "Fire", classicAsi: { cha: 2, str: 1 }, traits: [{ name: "Legacy of Avernus", desc: "Know Thaumaturgy; cast Searing Smite (3rd) and Branding Smite (5th) 1/long rest." }] },
-      "Feral Tiefling": { resistances: "Fire", classicAsi: { dex: 2, int: 1 }, traits: [{ name: "Feral Devil's Tongue / Winged Option", desc: "+2 DEX, +1 INT classic tiefling variant with Infernal or Winged (30 ft fly) heritage." }] }
+      "Feral Tiefling": {
+        resistances: "Fire", classicAsi: { dex: 2, int: 1 },
+        traits: [
+          { name: "Feral Ability Score Increase", desc: "Your Dexterity increases by 2 and Intelligence increases by 1 in Classic ASI mode." },
+          { name: "Devil's Tongue Heritage", desc: "Optional variant: know Vicious Mockery; cast Charm Person (3rd) and Enthrall (5th) once each per long rest." },
+          { name: "Winged Variant (Optional)", desc: "Replaces Infernal Legacy with bat-like wings granting a 30-foot flying speed while not wearing heavy armor." }
+        ]
+      }
     },
     Aasimar: {
       "Protector Aasimar": { classicAsi: { cha: 2, wis: 1 }, traits: [{ name: "Radiant Soul (Aasimar)", maxUses: 1, restType: "long", desc: "Level 3+: sprout luminous wings (30 ft fly) for 1 minute and deal +level radiant damage once per turn." }] },
@@ -1296,10 +1332,33 @@
       "Fallen Aasimar": { classicAsi: { cha: 2, str: 1 }, traits: [{ name: "Necrotic Shroud", maxUses: 1, restType: "long", desc: "Level 3+: frighten nearby enemies within 10 ft (CHA save) and add +level necrotic damage once per turn." }] }
     },
     Genasi: {
-      "Air Genasi": { speed: 35, resistances: "Lightning", classicAsi: { con: 2, dex: 1 }, traits: [{ name: "Unending Breath & Mingle with the Wind", desc: "Hold breath indefinitely, 35 ft speed, lightning resistance, and innate Levitate / Feather Fall." }] },
-      "Earth Genasi": { classicAsi: { con: 2, str: 1 }, traits: [{ name: "Earth Walk & Merge with Stone", desc: "Ignore rocky difficult terrain, cast Blade Ward as bonus action, and cast Pass without Trace 1/long rest." }] },
-      "Fire Genasi": { resistances: "Fire", senses: "Darkvision 60 ft.", classicAsi: { con: 2, int: 1 }, traits: [{ name: "Reach to the Blaze", desc: "60 ft Darkvision, fire resistance, know Produce Flame cantrip, and cast Burning Hands 1/long rest." }] },
-      "Water Genasi": { resistances: "Acid", classicAsi: { con: 2, wis: 1 }, traits: [{ name: "Amphibious & Call to the Wave", desc: "Breathe air and water, 30 ft swim speed, acid resistance, know Shape Water, and cast Create or Destroy Water 1/long rest." }] }
+      "Air Genasi": {
+        speed: 35, resistances: "Lightning", classicAsi: { con: 2, dex: 1 },
+        traits: [
+          { name: "Unending Breath", desc: "You can hold your breath indefinitely while you aren't incapacitated." },
+          { name: "Mingle with the Wind", maxUses: 1, restType: "long", desc: "Know Shocking Grasp; cast Feather Fall (3rd lvl) and Levitate (5th lvl) once per long rest without material components." }
+        ]
+      },
+      "Earth Genasi": {
+        classicAsi: { con: 2, str: 1 },
+        traits: [
+          { name: "Earth Walk", desc: "You can move across difficult terrain made of earth or stone without expending extra movement." },
+          { name: "Merge with Stone", maxUses: 1, restType: "long", desc: "Know Blade Ward (castable as a Bonus Action PB/LR); cast Pass without Trace once per long rest starting at 5th level." }
+        ]
+      },
+      "Fire Genasi": {
+        resistances: "Fire", senses: "Darkvision 60 ft.", classicAsi: { con: 2, int: 1 },
+        traits: [
+          { name: "Reach to the Blaze", desc: "60 ft Darkvision, fire damage resistance, know Produce Flame, and cast Burning Hands (3rd) and Flame Blade (5th) once per long rest." }
+        ]
+      },
+      "Water Genasi": {
+        resistances: "Acid", classicAsi: { con: 2, wis: 1 },
+        traits: [
+          { name: "Amphibious (Water Genasi)", desc: "You can breathe air and water and have a swimming speed equal to your walking speed." },
+          { name: "Call to the Wave", desc: "Acid resistance; know Acid Splash; cast Create or Destroy Water (3rd) and Water Walk (5th) once per long rest." }
+        ]
+      }
     }
   };
 
@@ -1356,7 +1415,8 @@
       languages: ["Common", "Auran"], profs: [], skills: [], classicAsi: { dex: 2, wis: 1 },
       traits: [
         { name: "Flight (Aarakocra)", desc: "Gain a flying speed equal to your walking speed (30 ft, or 50 ft classic variant) while not wearing medium or heavy armor." },
-        { name: "Talons & Wind Caller", desc: "Unarmed talons deal 1d6 + STR slashing damage; cast Gust of Wind once per long rest starting at 3rd level." }
+        { name: "Talons (Aarakocra)", desc: "Your talons are natural weapons with which you can make unarmed strikes dealing 1d6 + STR modifier slashing damage." },
+        { name: "Wind Caller", maxUses: 1, restType: "long", desc: "Starting at 3rd level, you can cast the Gust of Wind spell once per long rest without material components." }
       ]
     },
     Autognome: {
@@ -1364,8 +1424,9 @@
       languages: ["Common", "1 Extra Language"], profs: ["2 Tool Proficiencies"], skills: [], naturalAc: 13, classicAsi: { con: 2, int: 1 },
       traits: [
         { name: "Armored Casing", desc: "You are a Construct; while not wearing armor, your base AC equals 13 + your Dexterity modifier." },
-        { name: "Built for Success", desc: "Add 1d4 to an attack roll, ability check, or saving throw after rolling (PB uses per long rest)." },
-        { name: "Mechanical Nature & Healing Machine", desc: "Poison resistance, immunity to disease, no eating/breathing, and Mending lets you spend a Hit Die to heal." }
+        { name: "Built for Success", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Add 1d4 to an attack roll, ability check, or saving throw after seeing the d20 roll (PB uses per long rest)." },
+        { name: "Mechanical Nature", desc: "Resistance to poison damage, immunity to disease, advantage on saves vs. being paralyzed or poisoned, and no need to eat, drink, or breathe." },
+        { name: "Healing Machine", desc: "When Mending is cast on you, expend one Hit Die and regain HP equal to the roll + CON modifier; Cure Wounds/Healing Word also affect you." }
       ]
     },
     Bugbear: {
@@ -1374,15 +1435,17 @@
       traits: [
         { name: "Long-Limbed", desc: "When making a melee attack on your turn, your reach is 5 feet greater than normal." },
         { name: "Surprise Attack", desc: "Hit a creature that hasn't taken a turn in combat yet to deal an extra 2d6 damage." },
-        { name: "Fey Ancestry & Powerful Build", desc: "Advantage on saves vs. charmed; count as one size larger for carry capacity and squeezing." }
+        { name: "Fey Ancestry (Bugbear)", desc: "You have advantage on saving throws to avoid or end the charmed condition." },
+        { name: "Powerful Build (Bugbear)", desc: "You count as one size larger when determining carrying capacity and the weight you can push, drag, or lift." }
       ]
     },
     Centaur: {
       speed: 40, size: "Medium (Fey)", senses: "", resistances: "",
       languages: ["Common", "Sylvan"], profs: [], skills: ["surv"], powerfulBuild: true, classicAsi: { str: 2, wis: 1 },
       traits: [
-        { name: "Charge & Hooves", desc: "40 ft walking speed; move 30+ ft straight and hit with a melee attack to make a bonus action Hooves attack (1d6 + STR)." },
-        { name: "Equine Build", desc: "Count as one size larger for carry capacity; climbing vertical surfaces costs 4 ft per 1 ft." }
+        { name: "Charge (Centaur)", desc: "Move at least 30 feet straight toward a target and hit it with a melee weapon attack to immediately make one Hooves attack as a Bonus Action." },
+        { name: "Hooves", desc: "Natural melee weapons dealing 1d6 + STR modifier bludgeoning damage on a hit." },
+        { name: "Equine Build", desc: "Count as one size larger for carry capacity; climbing vertical surfaces costs 4 feet of movement per 1 foot." }
       ]
     },
     Dhampir: {
@@ -1405,15 +1468,17 @@
       speed: 30, size: "Medium", senses: "", resistances: "",
       languages: ["Common", "1 Extra Language"], profs: ["All Firearms"], skills: [], powerfulBuild: true, classicAsi: { str: 2, con: 1 },
       traits: [
-        { name: "Astral Spark", desc: "Once per turn on a weapon hit, deal extra force damage equal to your Proficiency Bonus (PB uses/long rest)." },
-        { name: "Firearms Mastery & Hippo Build", desc: "Proficiency in firearms (ignore Loading/long-range disadv) and advantage on STR checks/saves + Powerful Build." }
+        { name: "Astral Spark", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Once per turn on a weapon hit, deal extra force damage equal to your Proficiency Bonus (PB uses/long rest)." },
+        { name: "Firearms Mastery", desc: "Proficiency with all firearms; ignore the Loading property and suffer no disadvantage from firing within long range." },
+        { name: "Hippo Build", desc: "Advantage on Strength checks and Strength saving throws; count as one size larger for carrying capacity and push/drag/lift." }
       ]
     },
     Githyanki: {
       speed: 30, size: "Medium", senses: "", resistances: "Psychic",
       languages: ["Common", "Gith"], profs: [], skills: [], classicAsi: { str: 2, int: 1 },
       traits: [
-        { name: "Astral Knowledge & Psychic Resilience", desc: "Resistance to psychic damage; gain proficiency in one skill and one tool/weapon after each long rest." },
+        { name: "Astral Knowledge", desc: "After finishing a Long Rest, gain proficiency in one skill and with one weapon or tool of your choice until your next Long Rest." },
+        { name: "Psychic Resilience", desc: "You have resistance to psychic damage." },
         { name: "Githyanki Psionics", desc: "Know invisible Mage Hand; cast Jump (3rd lvl) and Misty Step (5th lvl) once per long rest without material components." }
       ]
     },
@@ -1437,14 +1502,16 @@
       speed: 25, size: "Small", senses: "", resistances: "Poison (Immunity)",
       languages: ["Grung"], profs: [], skills: ["perc"], classicAsi: { dex: 2, con: 1 },
       traits: [
-        { name: "Amphibious & Poisonous Skin", desc: "25 ft swim speed; poison immunity; grapple/weapon contact forces DC 12 CON save vs. Poisoned or 2d4 poison." }
+        { name: "Amphibious (Grung)", desc: "You can breathe air and water, have a 25-ft climbing speed, and stand high/long jump distances of 15/25 ft." },
+        { name: "Poisonous Skin", desc: "Poison immunity; any creature grappling/touching you makes a DC 12 CON save vs. Poisoned, and your piercing weapons force DC 12 CON save vs. +2d4 poison." }
       ]
     },
     Hadozee: {
       speed: 30, size: "Medium or Small", senses: "", resistances: "",
       languages: ["Common", "1 Extra Language"], profs: [], skills: [], classicAsi: { dex: 2, con: 1 },
       traits: [
-        { name: "Glide & Dexterous Feet", desc: "30 ft climb speed; glide 5 ft horizontally per 1 ft dropped; manipulate objects/Use an Object as a bonus action." }
+        { name: "Glide (Hadozee)", desc: "Gain a 30-ft climbing speed; when falling at least 10 ft while conscious, move 5 ft horizontally for every 1 ft descended (Reaction to take 0 falling damage)." },
+        { name: "Dexterous Feet", desc: "Take the Use an Object action (or manipulate an object) as a Bonus Action using your feet." }
       ]
     },
     Harengon: {
@@ -1452,7 +1519,8 @@
       languages: ["Common", "1 Extra Language"], profs: [], skills: ["perc"], classicAsi: { dex: 2, wis: 1 },
       traits: [
         { name: "Hare-Trigger", desc: "Add your Proficiency Bonus to your Initiative rolls." },
-        { name: "Rabbit Hop & Lucky Footwork", desc: "Bonus action jump 5 x PB ft without opportunity attacks (PB/LR); reaction add 1d4 to a failed DEX save." }
+        { name: "Rabbit Hop", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Bonus Action (if speed > 0): jump 5 x PB feet without provoking opportunity attacks (PB uses per long rest)." },
+        { name: "Lucky Footwork", desc: "Reaction when failing a Dexterity saving throw while not prone or speed 0: roll 1d4 and add it to the save." }
       ]
     },
     Hexblood: {
@@ -1467,28 +1535,32 @@
       speed: 30, size: "Medium", senses: "Darkvision 60 ft.", resistances: "",
       languages: ["Common", "Goblin"], profs: [], skills: [], classicAsi: { con: 2, int: 1 },
       traits: [
-        { name: "Fey Gift & Fortune from the Many", desc: "Help as a bonus action (PB/LR) with Hospitality/Passage/Spite perks; gain up to +3 to a missed roll per nearby ally (PB/LR)." }
+        { name: "Fey Gift", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Take the Help action as a Bonus Action (PB/LR); starting at 3rd level choose Hospitality (1d6+PB temp HP), Passage (+10 ft speed), or Spite (disadvantage on target's next attack)." },
+        { name: "Fortune from the Many", maxUses: 2, usesFormula: "pb", restType: "long", desc: "When missing an attack or failing an ability check/save, gain a bonus equal to allies you can see within 30 ft (max +3; PB/LR)." }
       ]
     },
     Kalashtar: {
       speed: 30, size: "Medium", senses: "", resistances: "Psychic",
       languages: ["Common", "Quori", "1 Extra Language"], profs: [], skills: [], classicAsi: { wis: 2, cha: 1 },
       traits: [
-        { name: "Dual Mind & Mind Link", desc: "Advantage on all WIS saving throws, resistance to psychic damage, immunity to dream magic, and telepathy within 10 x level ft." }
+        { name: "Dual Mind", desc: "You have advantage on all Wisdom saving throws." },
+        { name: "Mental Discipline (Kalashtar)", desc: "Resistance to psychic damage and immunity to magical effects that sense emotions or read your thoughts while sleeping/dreaming (Severed from Dreams)." },
+        { name: "Mind Link", desc: "Speak telepathically to any creature within 10 x your level feet and allow that creature to reply telepathically for 1 hour." }
       ]
     },
     Kender: {
       speed: 30, size: "Small", senses: "", resistances: "",
       languages: ["Common", "1 Extra Language"], profs: [], skills: [], bonusSkillPicks: 1, classicAsi: { dex: 2, cha: 1 },
       traits: [
-        { name: "Fearless & Taunt", desc: "Advantage on saves vs. frightened; automatically end frightened (PB/LR). Bonus action provoke a target with a WIS save (PB/LR)." }
+        { name: "Fearless (Kender)", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Advantage on saving throws to avoid or end the frightened condition; automatically succeed on a failed save against frightened (PB/LR)." },
+        { name: "Taunt (Kender)", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Bonus Action: unleash taunts forcing a creature within 60 ft to make a WIS save (DC 8+INT/WIS/CHA+PB) or suffer disadvantage on attacks vs. others until next turn (PB/LR)." }
       ]
     },
     Kobold: {
       speed: 30, size: "Small", senses: "Darkvision 60 ft.", resistances: "",
       languages: ["Common", "Draconic"], profs: [], skills: [], classicAsi: { dex: 2, cha: 1 },
       traits: [
-        { name: "Draconic Cry", desc: "Bonus action: grant allies advantage on attack rolls against foes within 10 ft until your next turn (PB/LR)." },
+        { name: "Draconic Cry", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Bonus Action: grant you and allies advantage on attack rolls against enemies within 10 ft of you until the start of your next turn (PB/LR)." },
         { name: "Kobold Legacy", desc: "Choose Craftiness (1 extra skill), Defiance (adv vs. frightened), or Draconic Sorcery (1 Sorcerer cantrip)." }
       ]
     },
@@ -1496,7 +1568,8 @@
       speed: 35, size: "Medium", senses: "Darkvision 60 ft.", resistances: "",
       languages: ["Common", "Leonin"], profs: [], skills: [], classicAsi: { con: 2, str: 1 },
       traits: [
-        { name: "Claws & Hunter's Instincts", desc: "35 ft walking speed, 1d6+STR slashing claws, and proficiency in Athletics, Intimidation, Perception, or Survival." },
+        { name: "Claws (Leonin)", desc: "35 ft walking speed; natural melee claws dealing 1d6 + STR modifier slashing damage." },
+        { name: "Hunter's Instincts", desc: "Gain proficiency in one of Athletics, Intimidation, Perception, or Survival." },
         { name: "Daunting Roar", maxUses: 1, restType: "short", desc: "Bonus action: creatures within 10 ft must pass a CON save or become frightened of you until the end of your next turn." }
       ]
     },
@@ -1504,29 +1577,34 @@
       speed: 30, size: "Medium", senses: "", resistances: "",
       languages: ["Common", "Draconic"], profs: [], skills: [], bonusSkillPicks: 2, naturalAc: 13, classicAsi: { con: 2, wis: 1 },
       traits: [
-        { name: "Natural Armor & Hold Breath", desc: "Base AC equals 13 + DEX modifier when unarmored; 30 ft swimming speed and hold breath for 15 minutes." },
-        { name: "Bite & Hungry Jaws", desc: "1d6 + STR piercing bite; bonus action bite granting PB temporary HP (PB uses/long rest)." }
+        { name: "Natural Armor (Lizardfolk)", desc: "While unarmored, your base AC equals 13 + your Dexterity modifier." },
+        { name: "Hold Breath (Lizardfolk)", desc: "You have a 30-ft swimming speed and can hold your breath for up to 15 minutes at a time." },
+        { name: "Bite (Lizardfolk)", desc: "Natural fanged maw weapon dealing 1d6 + STR modifier slashing/piercing damage on a hit." },
+        { name: "Hungry Jaws", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Bonus Action: make a Bite attack and gain Temporary HP equal to your Proficiency Bonus on a hit (PB uses/LR)." }
       ]
     },
     Loxodon: {
       speed: 30, size: "Medium", senses: "", resistances: "",
       languages: ["Common", "Loxodon"], profs: [], skills: [], powerfulBuild: true, naturalAc: 12, naturalAcAbility: "con", classicAsi: { con: 2, wis: 1 },
       traits: [
-        { name: "Natural Armor & Powerful Build", desc: "Base AC equals 12 + CON modifier when unarmored; advantage on saves vs. charmed/frightened; elephantine trunk reaches 5 ft." }
+        { name: "Natural Armor (Loxodon)", desc: "While unarmored, your thick hide sets base AC to 12 + your Constitution modifier." },
+        { name: "Powerful Build (Loxodon)", desc: "Count as one size larger for carry capacity; advantage on saves vs. charmed/frightened; elephantine trunk reaches 5 ft." }
       ]
     },
     Minotaur: {
       speed: 30, size: "Medium", senses: "", resistances: "",
       languages: ["Common", "Minotaur"], profs: [], skills: [], classicAsi: { str: 2, con: 1 },
       traits: [
-        { name: "Horns, Goring Rush & Hammering Horns", desc: "1d6 + STR horns; bonus action horn strike after Dash or 10-ft shove after melee hit." }
+        { name: "Horns (Minotaur)", desc: "Natural melee weapons dealing 1d6 + STR modifier piercing damage on a hit." },
+        { name: "Goring Rush", desc: "Immediately after using the Dash action and moving at least 20 feet, make one Horns melee attack as a Bonus Action." },
+        { name: "Hammering Horns", desc: "Immediately after hitting with a melee attack during the Attack action, use a Bonus Action to shove target 10 ft away (STR save DC 8 + STR + PB)." }
       ]
     },
     Orc: {
       speed: 30, size: "Medium", senses: "Darkvision 60 ft.", resistances: "",
       languages: ["Common", "Orc"], profs: [], skills: [], powerfulBuild: true, classicAsi: { str: 2, con: 1 },
       traits: [
-        { name: "Adrenaline Rush", desc: "Dash as a bonus action and gain PB temporary HP (PB uses per short or long rest)." },
+        { name: "Adrenaline Rush", maxUses: 2, usesFormula: "pb", restType: "short", desc: "Dash as a bonus action and gain PB temporary HP (PB uses per short or long rest)." },
         { name: "Relentless Endurance", maxUses: 1, restType: "long", desc: "When reduced to 0 HP but not killed outright, drop to 1 HP instead once per long rest." }
       ]
     },
@@ -1534,14 +1612,16 @@
       speed: 30, size: "Medium or Small", senses: "Darkvision 120 ft.", resistances: "",
       languages: ["Common", "1 Extra Language"], profs: [], skills: ["ste"], classicAsi: { dex: 2, wis: 1 },
       traits: [
-        { name: "Flight & Silent Feathers", desc: "30 ft flying speed (no medium/heavy armor), Darkvision 120 ft, and proficiency in Stealth." }
+        { name: "Flight (Owlin)", desc: "Gain a flying speed equal to your walking speed (30 ft) while not wearing medium or heavy armor, plus Darkvision 120 ft." },
+        { name: "Silent Feathers", desc: "You have proficiency in the Stealth skill." }
       ]
     },
     Plasmoid: {
       speed: 30, size: "Medium or Small (Ooze)", senses: "Darkvision 60 ft.", resistances: "Acid, Poison",
       languages: ["Common", "1 Extra Language"], profs: [], skills: [], classicAsi: { con: 2, dex: 1 },
       traits: [
-        { name: "Amorphous & Shape Self", desc: "Squeeze through 1-inch openings without armor, advantage on grapple checks, hold breath 1 hr, and acid/poison resistance." }
+        { name: "Amorphous", desc: "Squeeze through spaces as narrow as 1 inch wide (without armor/gear), gain advantage on grapple checks, hold breath 1 hour, and acid/poison resistance." },
+        { name: "Shape Self", desc: "Action: reshape your body into a humanoid or amorphous blob and extrude/retract a 10-ft pseudopod as a Bonus Action." }
       ]
     },
     Reborn: {
@@ -1556,15 +1636,16 @@
       speed: 35, size: "Medium (Fey)", senses: "", resistances: "",
       languages: ["Common", "Sylvan"], profs: ["1 Musical Instrument"], skills: ["perf", "pers"], classicAsi: { cha: 2, dex: 1 },
       traits: [
-        { name: "Magic Resistance", desc: "You have advantage on saving throws against spells." },
-        { name: "Mirthful Leaps & Ram", desc: "35 ft walking speed, add 1d8 to long/high jumps, and 1d6 + STR ram unarmed strike." }
+        { name: "Magic Resistance (Satyr)", desc: "You have advantage on saving throws against spells." },
+        { name: "Mirthful Leaps", desc: "Whenever you make a long or high jump, roll a d8 and add the number rolled to the feet cleared." },
+        { name: "Ram (Satyr)", desc: "35 ft walking speed; headbutt natural weapon dealing 1d6 + STR modifier bludgeoning damage on a hit." }
       ]
     },
     Shifter: {
       speed: 30, size: "Medium", senses: "Darkvision 60 ft.", resistances: "",
       languages: ["Common"], profs: [], skills: [], classicAsi: { dex: 2, con: 1 },
       traits: [
-        { name: "Shifting", desc: "Bonus action: assume bestial aspect for 1 minute, gaining 2 x PB temporary HP and a subrace power (PB uses/LR)." }
+        { name: "Shifting", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Bonus action: assume bestial aspect for 1 minute, gaining 2 x PB temporary HP and a subrace power (PB uses/LR)." }
       ],
       subraceExtras: {
         "Beasthide Shifter": { skills: ["athl"], traits: [{ name: "Shifting: Beasthide", desc: "Gain +1d6 extra temp HP and +1 AC while shifted; proficient in Athletics." }] },
@@ -1582,28 +1663,32 @@
       speed: 30, size: "Medium or Small (Monstrosity)", senses: "Darkvision 60 ft.", resistances: "",
       languages: ["Thri-kreen Telepathy (120 ft)"], profs: [], skills: [], naturalAc: 13, classicAsi: { dex: 2, wis: 1 },
       traits: [
-        { name: "Chameleon Carapace & Secondary Arms", desc: "13 + DEX natural armor, advantage on Stealth, 4 hours motionless rest, 120 ft telepathy, and two secondary light-weapon arms." }
+        { name: "Chameleon Carapace", desc: "While unarmored, base AC equals 13 + DEX modifier; Action to change carapace color granting advantage on Stealth checks to hide." },
+        { name: "Secondary Arms", desc: "Two smaller secondary arms can hold light weapons, manipulate objects, or stow/draw items; 120 ft telepathy and 4-hr motionless rest." }
       ]
     },
     Triton: {
       speed: 30, size: "Medium", senses: "Darkvision 60 ft.", resistances: "Cold",
       languages: ["Common", "Primordial"], profs: [], skills: [], classicAsi: { str: 1, con: 1, cha: 1 },
       traits: [
-        { name: "Amphibious & Guardian of the Depths", desc: "30 ft swim speed, breathe air/water, cold resistance, speak with water beasts, and Fog Cloud/Gust of Wind/Water Walk innate spells." }
+        { name: "Amphibious (Triton)", desc: "You can breathe air and water and have a swimming speed equal to your walking speed." },
+        { name: "Guardian of the Depths", desc: "Resistance to cold damage; cast Fog Cloud (@1), Gust of Wind (@3), and Water Walk (@5) 1/LR and speak simple ideas with water-breathing beasts." }
       ]
     },
     Vedalken: {
       speed: 30, size: "Medium", senses: "", resistances: "",
       languages: ["Common", "Vedalken", "1 Extra Language"], profs: [], skills: [], classicAsi: { int: 2, wis: 1 },
       traits: [
-        { name: "Vedalken Dispassion & Tireless Precision", desc: "Advantage on INT, WIS, CHA saving throws; add 1d4 to checks with one chosen skill and one artisan's tool." }
+        { name: "Vedalken Dispassion", desc: "You have advantage on all Intelligence, Wisdom, and Charisma saving throws." },
+        { name: "Tireless Precision", desc: "Gain proficiency in one skill (Arcana/History/Investigation/Medicine/Performance/Sleight of Hand) and one tool, adding 1d4 to checks with them." }
       ]
     },
     "Yuan-ti": {
       speed: 30, size: "Medium or Small", senses: "Darkvision 60 ft.", resistances: "Poison",
       languages: ["Common", "Abyssal", "Draconic"], profs: [], skills: [], classicAsi: { cha: 2, int: 1 },
       traits: [
-        { name: "Magic Resistance & Poison Resilience", desc: "Advantage on saves vs. spells and poison; poison damage resistance; Poison Spray, Animal Friendship (snakes), and Suggestion (3rd lvl)." }
+        { name: "Magic Resistance (Yuan-ti)", desc: "You have advantage on saving throws against spells." },
+        { name: "Poison Resilience", desc: "Resistance to poison damage, advantage on saves against being poisoned, and innate Poison Spray, Animal Friendship (snakes), and Suggestion (3rd)." }
       ]
     }
   };
@@ -1632,167 +1717,241 @@
     "Witchlight Hand": { skills: ["perf", "slt"], tools: ["Disguise Kit or 1 Musical Instrument"], languages: ["1 Extra Language"], gp: 8, gear: ["Carnival Uniform/Costume", "Feywild Trinket", "Deck of Cards"], feature: { name: "Carnival Companion", desc: "Free lodging and aid whenever near traveling Feywild fairs, troupes, or carnivals." } }
   };
 
-  // Complete Lv 1-20 Class Progressions (all 14 classes)
-  const DND_FULL_CLASS_FEATURES = {
+  // Complete Lv 1-20 Class Progressions (all 14 classes, strictly 2014 Ruleset, zero bundled names)
+  const DND_CLASS_FEATURES_2014 = {
     Barbarian: [
-      { lvl: 1, name: "Rage", maxUses: 2, restType: "long", desc: "Bonus action: advantage on STR checks/saves, +2/+3/+4 melee damage, resistance to bludgeoning, piercing, and slashing damage." },
-      { lvl: 1, name: "Unarmored Defense (Barbarian)", desc: "While not wearing armor, your AC equals 10 + DEX modifier + CON modifier (you may use a shield)." },
-      { lvl: 2, name: "Reckless Attack", desc: "Gain advantage on melee STR attack rolls this turn, but attack rolls against you have advantage until your next turn." },
-      { lvl: 2, name: "Danger Sense", desc: "Advantage on DEX saving throws against effects you can see (traps, spells) while not blinded, deafened, or incapacitated." },
-      { lvl: 3, name: "Primal Path", desc: "Adopt a barbarian Primal Path granting subclass features at levels 3, 6, 10, and 14." },
-      { lvl: 5, name: "Extra Attack", desc: "Attack twice, instead of once, whenever you take the Attack action on your turn." },
-      { lvl: 5, name: "Fast Movement", desc: "Your speed increases by 10 feet while you aren't wearing heavy armor." },
-      { lvl: 7, name: "Feral Instinct", desc: "Advantage on initiative rolls; if surprised, act normally on your first turn if you enter a rage first." },
-      { lvl: 9, name: "Brutal Critical", desc: "Roll 1 additional weapon damage die on a melee critical hit (2 dice at 13th, 3 dice at 17th)." },
-      { lvl: 11, name: "Relentless Rage", desc: "If dropped to 0 HP while raging, pass a DC 10 CON save (+5 per use/rest) to stay at 1 HP." },
-      { lvl: 15, name: "Persistent Rage", desc: "Your rage ends early only if you fall unconscious or choose to end it." },
-      { lvl: 18, name: "Indomitable Might", desc: "If your total for a Strength check is less than your Strength score, use your Strength score instead." },
-      { lvl: 20, name: "Primal Champion", desc: "Your Strength and Constitution scores increase by 4, and their maximum becomes 24." }
+      { lvl: 1, name: "Rage", maxUses: 2, restType: "long", source: "PHB '14", desc: "Bonus Action: enter a rage for 1 minute (2 uses/LR at 1st, 3 @3, 4 @6, 5 @12, 6 @17, unlimited @20) while not wearing heavy armor. Gain advantage on STR checks and STR saves, +2 melee STR weapon damage (+3 @9, +4 @16), and resistance to bludgeoning, piercing, and slashing damage. Ends early if knocked unconscious or if your turn ends without attacking a hostile creature or taking damage since your last turn; can't cast or concentrate on spells." },
+      { lvl: 1, name: "Unarmored Defense (Barbarian)", source: "PHB '14", desc: "While not wearing any armor, your Armor Class equals 10 + DEX modifier + CON modifier. You can use a shield and still gain this benefit." },
+      { lvl: 2, name: "Reckless Attack", source: "PHB '14", desc: "When you make your first attack on your turn, you can decide to attack recklessly, giving you advantage on melee weapon attack rolls using Strength during this turn, but attack rolls against you have advantage until your next turn." },
+      { lvl: 2, name: "Danger Sense", source: "PHB '14", desc: "Gain advantage on DEX saving throws against effects that you can see, such as traps and spells, provided you are not blinded, deafened, or incapacitated." },
+      { lvl: 3, name: "Primal Path", source: "PHB '14", desc: "Choose a Primal Path (Path of the Berserker, Totem Warrior, Zealot, etc.) granting subclass features at levels 3, 6, 10, and 14." },
+      { lvl: 5, name: "Extra Attack", source: "PHB '14", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn." },
+      { lvl: 5, name: "Fast Movement", source: "PHB '14", desc: "Your speed increases by 10 feet while you aren't wearing heavy armor." },
+      { lvl: 7, name: "Feral Instinct", source: "PHB '14", desc: "Advantage on initiative rolls. Additionally, if you are surprised at the beginning of combat and aren't incapacitated, you can act normally on your first turn only if you enter a rage before doing anything else on that turn." },
+      { lvl: 9, name: "Brutal Critical", source: "PHB '14", desc: "Roll 1 additional weapon damage die when determining extra damage for a critical hit with a melee attack (2 additional dice at 13th level, 3 additional dice at 17th level)." },
+      { lvl: 11, name: "Relentless Rage", source: "PHB '14", desc: "If you drop to 0 HP while raging and don't die outright, make a DC 10 CON saving throw to drop to 1 HP instead. Each subsequent use before a Short or Long Rest increases the DC by 5; resets to DC 10 after a Short or Long Rest." },
+      { lvl: 15, name: "Persistent Rage", source: "PHB '14", desc: "Your rage is so fierce that it ends early only if you fall unconscious or if you choose to end it." },
+      { lvl: 18, name: "Indomitable Might", source: "PHB '14", desc: "If your total for a Strength check is less than your Strength score, you can use that score in place of the total." },
+      { lvl: 20, name: "Primal Champion", source: "PHB '14", desc: "Your Strength and Constitution scores increase by 4. Your maximum for those scores becomes 24." }
     ],
     Bard: [
-      { lvl: 1, name: "Bardic Inspiration", maxUses: 3, restType: "long", desc: "Bonus action: grant an ally within 60 ft a d6 (d8 @5, d10 @10, d12 @15) inspiration die for checks, attacks, or saves." },
-      { lvl: 1, name: "Spellcasting (Bard)", desc: "Cast Bard spells using Charisma (ritual casting enabled; musical instrument focus)." },
-      { lvl: 2, name: "Jack of All Trades", desc: "Add half your proficiency bonus (rounded down) to any ability check (including Initiative) that lacks proficiency." },
-      { lvl: 2, name: "Song of Rest", desc: "Allies regain extra 1d6 (1d8 @9, 1d10 @13, 1d12 @17) HP during a short rest." },
-      { lvl: 3, name: "Bard College & Expertise", desc: "Choose your Bard College and double proficiency bonus for two proficient skills (two more at 10th level)." },
-      { lvl: 5, name: "Font of Inspiration", desc: "Regain all expended uses of Bardic Inspiration on a Short or Long Rest." },
-      { lvl: 6, name: "Countercharm", desc: "Action: allies within 30 ft gain advantage on saves vs. frightened or charmed until the end of your next turn." },
-      { lvl: 10, name: "Magical Secrets", desc: "Learn two spells from ANY class's spell list (additional secrets at 14th and 18th level; Lore Bards also gain at 6th)." },
-      { lvl: 20, name: "Superior Inspiration", desc: "When you roll initiative with 0 uses of Bardic Inspiration remaining, immediately regain one use." }
+      { lvl: 1, name: "Bardic Inspiration", maxUses: 1, usesFormula: "cha", restType: "long", source: "PHB '14", desc: "Bonus Action: grant one creature other than yourself within 60 ft who can hear you a Bardic Inspiration die (d6 @1, d8 @5, d10 @10, d12 @15), lasting 10 minutes. Once, the creature adds it to one ability check, attack roll, or saving throw (after seeing the d20 roll, before outcome is announced). Uses equal CHA modifier (min 1) per Long Rest (Short or Long Rest starting at 5th level)." },
+      { lvl: 1, name: "Spellcasting (Bard)", source: "PHB '14", desc: "Cast known Bard spells using Charisma (Spell Save DC = 8 + PB + CHA mod). Musical instrument spellcasting focus enabled; Ritual Casting applies to Bard spells you know with the ritual tag." },
+      { lvl: 2, name: "Jack of All Trades", source: "PHB '14", desc: "Add half your proficiency bonus (rounded down) to any ability check you make (including Initiative and Counterspell/Dispel checks) that doesn't already include your proficiency bonus." },
+      { lvl: 2, name: "Song of Rest", source: "PHB '14", desc: "During a Short Rest, friendly creatures (including yourself) who can hear your performance and spend at least one Hit Die regain an extra 1d6 HP (1d8 @9, 1d10 @13, 1d12 @17)." },
+      { lvl: 3, name: "Bard College", source: "PHB '14", desc: "Delve into the advanced techniques of a Bard College (Lore, Valor, Eloquence, etc.), granting features at levels 3, 6, and 14." },
+      { lvl: 3, name: "Expertise (Bard)", source: "PHB '14", desc: "Choose two of your skill proficiencies; your proficiency bonus is doubled for any ability check you make with either skill (choose two more at 10th level)." },
+      { lvl: 5, name: "Font of Inspiration", source: "PHB '14", desc: "You regain all of your expended uses of Bardic Inspiration when you finish a Short or Long Rest." },
+      { lvl: 6, name: "Countercharm", source: "PHB '14", desc: "Action: start a performance lasting until the end of your next turn (ends early if incapacitated, silenced, or voluntarily). Friendly creatures within 30 ft who can hear you gain advantage on saving throws against being frightened or charmed." },
+      { lvl: 10, name: "Magical Secrets", source: "PHB '14", desc: "Learn two spells from ANY class's spell list (counting as Bard spells for you). You learn two more at 14th level and two more at 18th level." },
+      { lvl: 20, name: "Superior Inspiration", source: "PHB '14", desc: "When you roll initiative and have no uses of Bardic Inspiration left, you regain one use." }
     ],
     Cleric: [
-      { lvl: 1, name: "Spellcasting (Cleric)", desc: "Prepare and cast Cleric spells using Wisdom (ritual casting enabled; holy symbol focus)." },
-      { lvl: 1, name: "Divine Domain", desc: "Select a Divine Domain granting always-prepared Domain Spells and features at levels 1, 2, 6, 8, and 17." },
-      { lvl: 2, name: "Channel Divinity: Turn Undead", maxUses: 1, restType: "short", desc: "Action: undead within 30 ft must pass a WIS save or turn/flee for 1 minute (recharges on Short Rest; 2 uses @6, 3 uses @18)." },
-      { lvl: 5, name: "Destroy Undead", desc: "Undead failing Turn Undead are instantly destroyed if CR <= 1/2 (1 @8, 2 @11, 3 @14, 4 @17)." },
-      { lvl: 10, name: "Divine Intervention", maxUses: 1, restType: "long", desc: "Action: roll d100 <= Cleric level to ask your deity for direct miraculous aid." },
-      { lvl: 20, name: "Divine Intervention Improvement", desc: "Your call for Divine Intervention automatically succeeds with no percentage roll required." }
+      { lvl: 1, name: "Spellcasting (Cleric)", source: "PHB '14", desc: "Prepare WIS modifier + Cleric level spells daily (minimum 1) from the Cleric spell list after a Long Rest and cast using Wisdom. Holy symbol focus and Ritual Casting enabled." },
+      { lvl: 1, name: "Divine Domain", source: "PHB '14", desc: "Choose a Divine Domain granting always-prepared Domain Spells and domain features at levels 1, 2, 6, 8, and 17." },
+      { lvl: 2, name: "Channel Divinity: Turn Undead", maxUses: 1, restType: "short", source: "PHB '14", desc: "Action: present your holy symbol; each undead that can see or hear you within 30 ft must make a WIS save or be turned for 1 minute (must dash away, no reactions; ends if it takes damage). Channel Divinity recharges on Short or Long Rest (1/rest @2, 2/rest @6, 3/rest @18)." },
+      { lvl: 5, name: "Destroy Undead", source: "PHB '14", desc: "When an undead fails its saving throw against your Turn Undead feature, the creature is instantly destroyed if its CR is at or below 1/2 (CR 1 @8, CR 2 @11, CR 3 @14, CR 4 @17)." },
+      { lvl: 10, name: "Divine Intervention", maxUses: 1, restType: "long", source: "PHB '14", desc: "Action: implode your deity's aid and roll percentile dice; if you roll equal to or lower than your Cleric level, your deity intervenes (typically any Cleric or Domain spell effect). If successful, unusable for 7 days; otherwise usable after a Long Rest." },
+      { lvl: 20, name: "Divine Intervention Improvement", source: "PHB '14", desc: "Your call for Divine Intervention succeeds automatically, with no percentage roll required (still incurs the 7-day cooldown on use)." }
     ],
     Druid: [
-      { lvl: 1, name: "Druidic", desc: "You know Druidic, the secret language of druids, and can leave hidden natural messages." },
-      { lvl: 1, name: "Spellcasting (Druid)", desc: "Prepare and cast Druid spells using Wisdom (ritual casting enabled; druidic focus)." },
-      { lvl: 2, name: "Wild Shape", maxUses: 2, restType: "short", desc: "Transform into a beast you have seen twice per short or long rest (CR scales with level/Moon)." },
-      { lvl: 2, name: "Druid Circle", desc: "Select a Druid Circle granting subclass features at levels 2, 6, 10, and 14." },
-      { lvl: 18, name: "Timeless Body & Beast Spells", desc: "Age 10x slower and cast many Druid spells (with V/S components) while in Wild Shape beast form." },
-      { lvl: 20, name: "Archdruid", desc: "Use Wild Shape an unlimited number of times, and ignore V/S/M (non-costly) components in humanoid or beast form." }
+      { lvl: 1, name: "Druidic", source: "PHB '14", desc: "You know Druidic, the secret language of druids. You can speak it and leave hidden messages (Perception DC 15 to spot; magic reveals text)." },
+      { lvl: 1, name: "Spellcasting (Druid)", source: "PHB '14", desc: "Prepare WIS modifier + Druid level spells daily (minimum 1) from the Druid list and cast using Wisdom. Druidic focus and Ritual Casting enabled." },
+      { lvl: 2, name: "Wild Shape", maxUses: 2, restType: "short", source: "PHB '14", desc: "Action (Bonus Action for Moon Druids): assume the shape of a beast you have seen before twice per Short or Long Rest for hours equal to half Druid level. Max CR 1/4 without swim/fly speed @2; CR 1/2 no fly @4; CR 1 any @8 (Moon Druid: CR 1 @2, CR 2 @6, CR = lvl/3 @9+)." },
+      { lvl: 2, name: "Druid Circle", source: "PHB '14", desc: "Choose a Druid Circle (Land, Moon, Stars, Wildfire, etc.) granting circle features at levels 2, 6, 10, and 14." },
+      { lvl: 18, name: "Timeless Body (Druid)", source: "PHB '14", desc: "Primal magic slows your aging so that for every 10 years that pass, your body ages only 1 year." },
+      { lvl: 18, name: "Beast Spells", source: "PHB '14", desc: "You can cast many of your Druid spells in any shape you assume using Wild Shape, performing Somatic and Verbal components in beast form (cannot supply Material components)." },
+      { lvl: 20, name: "Archdruid", source: "PHB '14", desc: "Use Wild Shape an unlimited number of times. Additionally, ignore verbal and somatic components and any material components that lack a cost and aren't consumed in humanoid or beast form." }
     ],
     Fighter: [
-      { lvl: 1, name: "Fighting Style", desc: "Adopt a specialized martial Fighting Style (Archery, Defense, Dueling, GWF, Protection, Two-Weapon, Blind Fighting, etc.)." },
-      { lvl: 1, name: "Second Wind", maxUses: 1, restType: "short", desc: "Bonus action: regain 1d10 + fighter level hit points once per short or long rest." },
-      { lvl: 2, name: "Action Surge", maxUses: 1, restType: "short", desc: "Take one additional Action on your turn once per short rest (2 uses per short rest at 17th level)." },
-      { lvl: 3, name: "Martial Archetype", desc: "Choose a Martial Archetype granting subclass features at levels 3, 7, 10, 15, and 18." },
-      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn (3 attacks at 11th level, 4 attacks at 20th level)." },
-      { lvl: 9, name: "Indomitable", maxUses: 1, restType: "long", desc: "Reroll a failed saving throw (1/LR @9, 2/LR @13, 3/LR @17)." },
-      { lvl: 11, name: "Extra Attack (2)", desc: "Attack three times whenever you take the Attack action on your turn." },
-      { lvl: 20, name: "Extra Attack (3)", desc: "Attack four times whenever you take the Attack action on your turn." }
+      { lvl: 1, name: "Fighting Style (Fighter)", source: "PHB '14", desc: "Adopt a particular style of fighting as your specialty (Archery, Defense, Dueling, Great Weapon Fighting, Protection, Two-Weapon Fighting, Blind Fighting, etc.). You cannot take a Fighting Style option more than once." },
+      { lvl: 1, name: "Second Wind", maxUses: 1, restType: "short", source: "PHB '14", desc: "Bonus Action: draw on stamina to regain hit points equal to 1d10 + your Fighter level once per Short or Long Rest." },
+      { lvl: 2, name: "Action Surge", maxUses: 1, restType: "short", source: "PHB '14", desc: "On your turn, take one additional action on top of your regular action and a possible bonus action. Recharges on a Short or Long Rest (2 uses/rest starting at 17th level, max 1/turn)." },
+      { lvl: 3, name: "Martial Archetype", source: "PHB '14", desc: "Choose a Martial Archetype (Battle Master, Champion, Eldritch Knight, Echo Knight, Rune Knight, Samurai, etc.) granting features at levels 3, 7, 10, 15, and 18." },
+      { lvl: 5, name: "Extra Attack (Fighter)", source: "PHB '14", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn (3 attacks at 11th level, 4 attacks at 20th level)." },
+      { lvl: 9, name: "Indomitable", maxUses: 1, restType: "long", source: "PHB '14", desc: "Reroll a saving throw that you fail and use the new roll (1/LR @9, 2/LR @13, 3/LR @17)." },
+      { lvl: 11, name: "Extra Attack (2)", source: "PHB '14", desc: "You can attack three times whenever you take the Attack action on your turn." },
+      { lvl: 20, name: "Extra Attack (3)", source: "PHB '14", desc: "You can attack four times whenever you take the Attack action on your turn." }
     ],
     Monk: [
-      { lvl: 1, name: "Unarmored Defense (Monk)", desc: "While wearing no armor and wielding no shield, your AC equals 10 + DEX modifier + WIS modifier." },
-      { lvl: 1, name: "Martial Arts", desc: "Use DEX for unarmed strikes and monk weapons; roll 1d4 (d6 @5, d8 @11, d10 @17) damage and make a bonus unarmed strike." },
-      { lvl: 2, name: "Ki", maxUses: 2, restType: "short", desc: "Ki points equal to Monk level (recharges on Short Rest): Flurry of Blows, Patient Defense, and Step of the Wind." },
-      { lvl: 2, name: "Unarmored Movement", desc: "Your speed increases by +10 ft (+15 @6, +20 @10, +25 @14, +30 @18) while unarmored without shield; run up walls/liquids at 9th level." },
-      { lvl: 3, name: "Monastic Tradition & Deflect Missiles", desc: "Reaction: reduce ranged weapon damage by 1d10 + DEX mod + Monk level; catch & throw back for 1 Ki." },
-      { lvl: 4, name: "Slow Fall", desc: "Reaction: reduce any falling damage you take by 5 x Monk level." },
-      { lvl: 5, name: "Extra Attack & Stunning Strike", desc: "Attack twice per Attack action; spend 1 Ki on melee hit to force CON save or Stun target until end of your next turn." },
-      { lvl: 6, name: "Ki-Empowered Strikes", desc: "Your unarmed strikes count as magical for overcoming resistance and immunity to nonmagical attacks." },
-      { lvl: 7, name: "Evasion & Stillness of Mind", desc: "Take 0 damage on passed DEX saves (half on fail); spend an action to end charmed or frightened on yourself." },
-      { lvl: 10, name: "Purity of Body", desc: "You become immune to disease and poison." },
-      { lvl: 13, name: "Tongue of the Sun and Moon", desc: "Understand all spoken languages, and any creature that knows a language understands you." },
-      { lvl: 14, name: "Diamond Soul", desc: "Gain proficiency in ALL saving throws; spend 1 Ki to reroll a failed saving throw." },
-      { lvl: 15, name: "Timeless Body (Monk)", desc: "Need no food or water and suffer no frailty of old age." },
-      { lvl: 18, name: "Empty Body", desc: "Spend 4 Ki for 1 minute invisibility and resistance to all damage except force (or 8 Ki for Astral Projection)." },
-      { lvl: 20, name: "Perfect Self", desc: "When you roll initiative with 0 Ki points remaining, regain 4 Ki points." }
+      { lvl: 1, name: "Unarmored Defense (Monk)", source: "PHB '14", desc: "While wearing no armor and not wielding a shield, your AC equals 10 + DEX modifier + WIS modifier." },
+      { lvl: 1, name: "Martial Arts", source: "PHB '14", desc: "While unarmed or wielding only monk weapons without armor or shield: use DEX instead of STR for attacks and damage; roll 1d4 martial arts die (1d6 @5, 1d8 @11, 1d10 @17); make one unarmed strike as a Bonus Action when taking the Attack action with unarmed strikes or a monk weapon." },
+      { lvl: 2, name: "Ki", maxUses: 2, usesFormula: "lvl", restType: "short", source: "PHB '14", desc: "Harness Ki points equal to your Monk level (recharges on Short or Long Rest; Ki save DC = 8 + PB + WIS mod). Includes Flurry of Blows (Bonus Action after Attack + 1 Ki for 2 unarmed strikes), Patient Defense (Bonus Action + 1 Ki to Dodge), and Step of the Wind (Bonus Action + 1 Ki to Disengage or Dash and double jump distance)." },
+      { lvl: 2, name: "Unarmored Movement", source: "PHB '14", desc: "Your speed increases by +10 ft (+15 @6, +20 @10, +25 @14, +30 @18) while unarmored and without a shield. At 9th level, gain the ability to move along vertical surfaces and across liquids on your turn without falling." },
+      { lvl: 3, name: "Monastic Tradition", source: "PHB '14", desc: "Commit to a Monastic Tradition (Open Hand, Shadow, Four Elements, Mercy, Kensei, etc.) granting tradition features at levels 3, 6, 11, and 17." },
+      { lvl: 3, name: "Deflect Missiles", source: "PHB '14", desc: "Reaction: when hit by a ranged weapon attack, reduce the damage by 1d10 + DEX modifier + Monk level. If reduced to 0, catch the missile (if small and hand is free) and spend 1 Ki to make a proficient ranged attack (20/60 ft) dealing your Martial Arts die." },
+      { lvl: 4, name: "Slow Fall", source: "PHB '14", desc: "Reaction: when you fall, reduce any falling damage you take by an amount equal to 5 x your Monk level." },
+      { lvl: 5, name: "Extra Attack", source: "PHB '14", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn." },
+      { lvl: 5, name: "Stunning Strike", source: "PHB '14", desc: "When you hit another creature with a melee weapon attack, spend 1 Ki point to force a CON saving throw (Ki save DC). On a failed save, the target is Stunned until the end of your next turn." },
+      { lvl: 6, name: "Ki-Empowered Strikes", source: "PHB '14", desc: "Your unarmed strikes count as magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage." },
+      { lvl: 7, name: "Evasion (Monk)", source: "PHB '14", desc: "When subjected to an effect allowing a DEX saving throw to take only half damage, you instead take no damage on a success and only half damage on a failure." },
+      { lvl: 7, name: "Stillness of Mind", source: "PHB '14", desc: "Action: end one effect on yourself that is causing you to be charmed or frightened." },
+      { lvl: 10, name: "Purity of Body", source: "PHB '14", desc: "Your mastery of ki makes you immune to disease and poison." },
+      { lvl: 13, name: "Tongue of the Sun and Moon", source: "PHB '14", desc: "You touch the ki of other minds so that you understand all spoken languages, and any creature that can understand a language can understand what you say." },
+      { lvl: 14, name: "Diamond Soul", source: "PHB '14", desc: "You gain proficiency in ALL saving throws (including death saves). Whenever you fail a saving throw, you can spend 1 Ki point to reroll it and take the second result." },
+      { lvl: 15, name: "Timeless Body (Monk)", source: "PHB '14", desc: "Ki sustains you so you suffer none of the frailty of old age, cannot be aged magically, and need no food or water (though you still can die of old age)." },
+      { lvl: 18, name: "Empty Body", source: "PHB '14", desc: "Action: spend 4 Ki points to become Invisible for 1 minute and gain resistance to all damage except force damage. Alternatively, spend 8 Ki points to cast Astral Projection (self only, no material components)." },
+      { lvl: 20, name: "Perfect Self", source: "PHB '14", desc: "When you roll for initiative and have no Ki points remaining, you regain 4 Ki points." }
     ],
     Paladin: [
-      { lvl: 1, name: "Divine Sense", maxUses: 4, restType: "long", desc: "Action: detect celestials, fiends, undead, and consecrated/desecrated places within 60 ft (1 + CHA mod uses/LR)." },
-      { lvl: 1, name: "Lay on Hands", maxUses: 5, restType: "long", desc: "Healing pool equal to 5 x Paladin level; spend 5 HP from pool to cure a disease or neutralize a poison." },
-      { lvl: 2, name: "Divine Smite", desc: "Expend a spell slot on a melee weapon hit to deal +2d8 radiant damage (+1d8 per slot above 1st, max 5d8; +1d8 vs. undead/fiends)." },
-      { lvl: 2, name: "Fighting Style & Spellcasting (Paladin)", desc: "Choose a Paladin Fighting Style and prepare/cast Paladin spells using Charisma." },
-      { lvl: 3, name: "Divine Health & Sacred Oath", desc: "Immune to disease; swear a Sacred Oath granting Channel Divinity and Oath Spells." },
-      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." },
-      { lvl: 6, name: "Aura of Protection", desc: "You and friendly creatures within 10 ft (30 ft @18) add your CHA modifier (min +1) to all saving throws." },
-      { lvl: 10, name: "Aura of Courage", desc: "You and friendly creatures within 10 ft (30 ft @18) cannot be frightened while you are conscious." },
-      { lvl: 11, name: "Improved Divine Smite", desc: "All of your melee weapon strikes automatically deal an extra 1d8 radiant damage." },
-      { lvl: 14, name: "Cleansing Touch", maxUses: 3, restType: "long", desc: "Action: end one spell on yourself or a willing creature you touch (CHA mod uses per long rest)." },
-      { lvl: 18, name: "Aura Improvements (30 ft)", desc: "Your Aura of Protection and Aura of Courage expand from 10 feet to 30 feet around you." }
+      { lvl: 1, name: "Divine Sense", maxUses: 1, usesFormula: "1+cha", restType: "long", source: "PHB '14", desc: "Action: know the location and type of any celestial, fiend, or undead within 60 ft (not behind total cover), plus consecrated or desecrated areas, until the end of your next turn. Uses equal 1 + CHA modifier (min 1) per Long Rest." },
+      { lvl: 1, name: "Lay on Hands", maxUses: 5, usesFormula: "lvl*5", restType: "long", source: "PHB '14", desc: "Action: restore HP from a healing pool equal to 5 x Paladin level (recharges on Long Rest). Or spend 5 HP from the pool to cure one disease or neutralize one poison affecting the touched creature (has no effect on undead or constructs)." },
+      { lvl: 2, name: "Fighting Style (Paladin)", source: "PHB '14", desc: "Adopt a fighting style specialty: Defense, Dueling, Great Weapon Fighting, Protection, Blind Fighting, Interception, or Blessed Warrior." },
+      { lvl: 2, name: "Spellcasting (Paladin)", source: "PHB '14", desc: "Prepare CHA modifier + half Paladin level (rounded down, min 1) spells daily from the Paladin spell list after a Long Rest and cast using Charisma." },
+      { lvl: 2, name: "Divine Smite", source: "PHB '14", desc: "When you hit a creature with a melee weapon attack, expend one spell slot to deal extra radiant damage: 2d8 for a 1st-level slot + 1d8 per slot level higher than 1st (maximum 5d8), plus an additional 1d8 if the target is an undead or fiend (up to 6d8 total)." },
+      { lvl: 3, name: "Divine Health", source: "PHB '14", desc: "The divine magic flowing through you makes you immune to disease." },
+      { lvl: 3, name: "Sacred Oath", source: "PHB '14", desc: "Swear an oath (Devotion, Ancients, Vengeance, Conquest, etc.) granting Channel Divinity options, always-prepared Oath Spells, and Oath features at levels 3, 7, 15, and 20." },
+      { lvl: 3, name: "Channel Divinity (Paladin)", maxUses: 1, restType: "short", source: "PHB '14", desc: "Use one Channel Divinity effect granted by your Sacred Oath once per Short or Long Rest (save DC uses your Paladin spell save DC)." },
+      { lvl: 5, name: "Extra Attack", source: "PHB '14", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn." },
+      { lvl: 6, name: "Aura of Protection", source: "PHB '14", desc: "Whenever you or a friendly creature within 10 ft of you must make a saving throw (while you are conscious), the creature gains a bonus equal to your CHA modifier (minimum +1)." },
+      { lvl: 10, name: "Aura of Courage", source: "PHB '14", desc: "You and friendly creatures within 10 ft of you can't be frightened while you are conscious." },
+      { lvl: 11, name: "Improved Divine Smite", source: "PHB '14", desc: "Whenever you hit a creature with a melee weapon, the creature automatically takes an extra 1d8 radiant damage." },
+      { lvl: 14, name: "Cleansing Touch", maxUses: 1, usesFormula: "cha", restType: "long", source: "PHB '14", desc: "Action: end one spell on yourself or on one willing creature that you touch. Uses equal CHA modifier (min 1) per Long Rest." },
+      { lvl: 18, name: "Aura Improvements", source: "PHB '14", desc: "Your Aura of Protection and Aura of Courage expand from a 10-foot radius to a 30-foot radius around you." }
     ],
     Ranger: [
-      { lvl: 1, name: "Favored Enemy / Favored Foe", desc: "Track favored foes/recall lore (or mark targets 1/turn for +1d4/+1d6/+1d8 damage via Favored Foe)." },
-      { lvl: 1, name: "Natural Explorer / Deft Explorer", desc: "Canny grants Expertise in one skill and two languages (plus Roving +5 ft/climb/swim @6, Tireless @10)." },
-      { lvl: 2, name: "Fighting Style & Spellcasting (Ranger)", desc: "Adopt a Ranger Fighting Style and cast Ranger spells using Wisdom." },
-      { lvl: 3, name: "Ranger Archetype & Primeval Awareness", desc: "Choose a Ranger Archetype granting subclass features at levels 3, 7, 11, and 15." },
-      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." },
-      { lvl: 8, name: "Land's Stride", desc: "Move through nonmagical difficult terrain without extra cost and pass through nonmagical plants unharmed; adv vs. magical plant restraint." },
-      { lvl: 14, name: "Vanish", desc: "Use the Hide action as a bonus action on your turn, and you can't be tracked by nonmagical means." },
-      { lvl: 18, name: "Feral Senses", desc: "Attack unseen creatures without disadvantage and remain aware of any invisible creature within 30 ft." },
-      { lvl: 20, name: "Foe Slayer", desc: "Once on each of your turns, add your WIS modifier to the attack roll or damage roll against a favored enemy." }
+      { lvl: 1, name: "Favored Enemy", source: "PHB '14", desc: "Choose a type of favored enemy (aberrations, beasts, celestials, constructs, dragons, elementals, fey, fiends, giants, monstrosities, oozes, plants, or undead; or two humanoid races). Gain advantage on Survival checks to track them, advantage on INT checks to recall info about them, and one associated language. Choose an additional favored enemy and language at 6th and 14th levels." },
+      { lvl: 1, name: "Natural Explorer", source: "PHB '14", desc: "Choose a favored terrain (arctic, coast, desert, forest, grassland, mountain, swamp, or the Underdark). Double proficiency bonus on INT/WIS checks related to it; group isn't slowed by nonmagical difficult terrain, can't get lost except by magic, remains alert while navigating/foraging, and tracks exact details. Choose additional favored terrains at 6th and 10th levels." },
+      { lvl: 2, name: "Fighting Style (Ranger)", source: "PHB '14", desc: "Adopt a fighting style specialty: Archery, Defense, Dueling, Two-Weapon Fighting, Blind Fighting, Thrown Weapon Fighting, or Druidic Warrior." },
+      { lvl: 2, name: "Spellcasting (Ranger)", source: "PHB '14", desc: "Learn Ranger spells (spells known table) and cast using Wisdom (Spell Save DC = 8 + PB + WIS mod)." },
+      { lvl: 3, name: "Ranger Archetype", source: "PHB '14", desc: "Choose a Ranger Archetype (Hunter, Beast Master, Gloom Stalker, Fey Wanderer, etc.) granting archetype features at levels 3, 7, 11, and 15." },
+      { lvl: 3, name: "Primeval Awareness", source: "PHB '14", desc: "Action: expend one Ranger spell slot to sense for 1 minute per slot level whether aberrations, celestials, dragons, elementals, fey, fiends, or undead are present within 1 mile (6 miles in favored terrain); does not reveal location or number." },
+      { lvl: 5, name: "Extra Attack", source: "PHB '14", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn." },
+      { lvl: 8, name: "Land's Stride", source: "PHB '14", desc: "Moving through nonmagical difficult terrain costs no extra movement, pass through nonmagical plants without taking damage, and gain advantage on saving throws against plants magically created or manipulated to impede movement." },
+      { lvl: 10, name: "Hide in Plain Sight", source: "PHB '14", desc: "Spend 1 minute creating natural camouflage (+10 bonus to Stealth checks) as long as you remain pressed against a solid surface without moving or taking actions." },
+      { lvl: 14, name: "Vanish", source: "PHB '14", desc: "Use the Hide action as a bonus action on your turn. Also, you can't be tracked by nonmagical means unless you choose to leave a trail." },
+      { lvl: 18, name: "Feral Senses", source: "PHB '14", desc: "When you attack a creature you can't see, your inability to see it doesn't impose disadvantage on your attack rolls against it. You are also aware of the location of any invisible creature within 30 ft that isn't hidden from you and isn't incapacitated." },
+      { lvl: 20, name: "Foe Slayer", source: "PHB '14", desc: "Once on each of your turns, you can add your WIS modifier to the attack roll or the damage roll of an attack you make against one of your favored enemies (before or after rolling, before effects occur)." }
     ],
     Rogue: [
-      { lvl: 1, name: "Expertise", desc: "Double your proficiency bonus for two proficient skills (or Thieves' Tools), plus two more at 6th level." },
-      { lvl: 1, name: "Sneak Attack", desc: "Deal 1d6 extra weapon damage once/turn with finesse or ranged weapon when you have advantage or an adjacent ally (scales up to 10d6 at 19th)." },
-      { lvl: 1, name: "Thieves' Cant", desc: "Secret mix of dialect, jargon, and hidden symbols understood among rogues." },
-      { lvl: 2, name: "Cunning Action", desc: "Take a bonus action on each of your turns in combat to Dash, Disengage, or Hide." },
-      { lvl: 3, name: "Roguish Archetype", desc: "Select a Roguish Archetype granting subclass features at levels 3, 9, 13, and 17." },
-      { lvl: 5, name: "Uncanny Dodge", desc: "Reaction: halve the attack's damage against you from an attacker that you can see." },
-      { lvl: 7, name: "Evasion (Rogue)", desc: "Take 0 damage instead of half on successful DEX saves, and half damage on failed DEX saves." },
-      { lvl: 11, name: "Reliable Talent", desc: "Treat any d20 roll of 9 or lower as a 10 for any ability check in which you are proficient." },
-      { lvl: 14, name: "Blindsense", desc: "If able to hear, you are aware of the location of any hidden or invisible creature within 10 feet." },
-      { lvl: 15, name: "Slippery Mind", desc: "You gain proficiency in Wisdom saving throws." },
-      { lvl: 18, name: "Elusive", desc: "No attack roll has advantage against you while you aren't incapacitated." },
-      { lvl: 20, name: "Stroke of Luck", maxUses: 1, restType: "short", desc: "Turn one missed attack into a hit, or treat a failed ability check as a natural 20 once per short or long rest." }
+      { lvl: 1, name: "Expertise (Rogue)", source: "PHB '14", desc: "Double your proficiency bonus for any ability check made with two chosen skill proficiencies (or one skill and Thieves' Tools). Choose two more at 6th level." },
+      { lvl: 1, name: "Sneak Attack", source: "PHB '14", desc: "Once per turn, deal an extra 1d6 damage (2d6 @3, 3d6 @5, 4d6 @7, 5d6 @9, 6d6 @11, 7d6 @13, 8d6 @15, 9d6 @17, 10d6 @19) when hitting with a finesse or ranged weapon if you have advantage OR an active enemy of the target is within 5 ft of it and you don't have disadvantage." },
+      { lvl: 1, name: "Thieves' Cant", source: "PHB '14", desc: "A secret mix of dialect, jargon, and code allowing hidden messages in normal conversation (4x longer to speak) plus secret rogue signs and symbols." },
+      { lvl: 2, name: "Cunning Action", source: "PHB '14", desc: "You can take a Bonus Action on each of your turns in combat to take the Dash, Disengage, or Hide action." },
+      { lvl: 3, name: "Roguish Archetype", source: "PHB '14", desc: "Choose a Roguish Archetype (Thief, Assassin, Arcane Trickster, Swashbuckler, Soulknife, etc.) granting features at levels 3, 9, 13, and 17." },
+      { lvl: 5, name: "Uncanny Dodge", source: "PHB '14", desc: "Reaction: when an attacker that you can see hits you with an attack, halve the attack's damage against you." },
+      { lvl: 7, name: "Evasion (Rogue)", source: "PHB '14", desc: "Take 0 damage instead of half on successful DEX saving throws, and half damage instead of full on failed DEX saving throws." },
+      { lvl: 11, name: "Reliable Talent", source: "PHB '14", desc: "Whenever you make an ability check that lets you add your proficiency bonus, treat any d20 roll of 9 or lower as a 10." },
+      { lvl: 14, name: "Blindsense", source: "PHB '14", desc: "If you are able to hear, you are aware of the location of any hidden or invisible creature within 10 feet of you." },
+      { lvl: 15, name: "Slippery Mind", source: "PHB '14", desc: "You acquire greater mental strength and gain proficiency in Wisdom saving throws." },
+      { lvl: 18, name: "Elusive", source: "PHB '14", desc: "No attack roll has advantage against you while you aren't incapacitated." },
+      { lvl: 20, name: "Stroke of Luck", maxUses: 1, restType: "short", source: "PHB '14", desc: "Once per Short or Long Rest, turn a missed attack against a target within range into a hit, OR treat a failed ability check as a d20 roll of 20." }
     ],
     Sorcerer: [
-      { lvl: 1, name: "Spellcasting (Sorcerer)", desc: "Cast Sorcerer spells using Charisma; arcane focus enabled." },
-      { lvl: 1, name: "Sorcerous Origin", desc: "Your innate bloodline grants Sorcerous Origin features at levels 1, 6, 14, and 18." },
-      { lvl: 2, name: "Font of Magic", maxUses: 2, restType: "long", desc: "Sorcery Points equal to Sorcerer level: convert between Sorcery Points and spell slots as a bonus action." },
-      { lvl: 3, name: "Metamagic", desc: "Twist spells using two Metamagic options (additional options at 10th and 17th level)." },
-      { lvl: 20, name: "Sorcerous Restoration", desc: "Regain 4 expended Sorcery Points whenever you finish a Short Rest." }
+      { lvl: 1, name: "Spellcasting (Sorcerer)", source: "PHB '14", desc: "Cast known Sorcerer spells using Charisma (Spell Save DC = 8 + PB + CHA mod). Arcane focus enabled." },
+      { lvl: 1, name: "Sorcerous Origin", source: "PHB '14", desc: "Your innate bloodline or cosmic event (Draconic Bloodline, Wild Magic, Divine Soul, Aberrant Mind, etc.) grants Origin features at levels 1, 6, 14, and 18." },
+      { lvl: 2, name: "Font of Magic", maxUses: 2, usesFormula: "lvl", restType: "long", source: "PHB '14", desc: "Pool of Sorcery Points equal to Sorcerer level (recharges on Long Rest). As a Bonus Action, convert spell slots into Sorcery Points (equal to slot level) or create spell slots up to 5th level (1st=2, 2nd=3, 3rd=5, 4th=6, 5th=7)." },
+      { lvl: 3, name: "Metamagic", source: "PHB '14", desc: "Twist spells with two chosen Metamagic options (Quickened, Twinned, Subtle, Empowered, Careful, etc.). Learn 1 additional option at 10th level and 1 at 17th level." },
+      { lvl: 20, name: "Sorcerous Restoration", source: "PHB '14", desc: "You regain 4 expended Sorcery Points whenever you finish a Short Rest." }
     ],
     Warlock: [
-      { lvl: 1, name: "Otherworldly Patron", desc: "Your pact with an Otherworldly Patron grants features at levels 1, 6, 10, and 14." },
-      { lvl: 1, name: "Pact Magic", desc: "Spell slots always cast at highest pact slot level and all expended slots recharge on a Short or Long Rest." },
-      { lvl: 2, name: "Eldritch Invocations", desc: "Unlock occult invocations (scales from 2 at 2nd level up to 8 at 18th level)." },
-      { lvl: 3, name: "Pact Boon", desc: "Choose Pact of the Blade, Chain, Tome, or Talisman bestowed by your patron." },
-      { lvl: 11, name: "Mystic Arcanum (6th–9th)", desc: "Learn one 6th-level (11th), 7th-level (13th), 8th-level (15th), and 9th-level (17th) spell castable once/LR without a slot." },
-      { lvl: 20, name: "Eldritch Master", maxUses: 1, restType: "long", desc: "Spend 1 minute entreating your patron to regain all expended Pact Magic spell slots once per long rest." }
+      { lvl: 1, name: "Otherworldly Patron", source: "PHB '14", desc: "Your pact with an Otherworldly Patron (Fiend, Archfey, Great Old One, Hexblade, Celestial, etc.) expands your spell list and grants Patron features at levels 1, 6, 10, and 14." },
+      { lvl: 1, name: "Pact Magic", source: "PHB '14", desc: "Cast known Warlock spells using Charisma. You have fewer slots (1 @1, 2 @2–10, 3 @11–16, 4 @17+) that are always cast at your highest Pact Slot level (1st to 5th) and all recharge on a Short or Long Rest." },
+      { lvl: 2, name: "Eldritch Invocations", source: "PHB '14", desc: "Unlock occult Eldritch Invocations (2 @2, scaling up to 8 at 18th level). Whenever you gain a Warlock level, you can replace one invocation with another." },
+      { lvl: 3, name: "Pact Boon", source: "PHB '14", desc: "Your patron bestows Pact of the Blade, Pact of the Chain (Find Familiar with exotic forms), Pact of the Tome (Book of Shadows + 3 cantrips), or Pact of the Talisman." },
+      { lvl: 11, name: "Mystic Arcanum (6th Level)", maxUses: 1, restType: "long", source: "PHB '14", desc: "Learn one 6th-level Warlock spell and cast it once per Long Rest without expending a spell slot (additional Mystic Arcana gained: 7th @13, 8th @15, 9th @17)." },
+      { lvl: 13, name: "Mystic Arcanum (7th Level)", maxUses: 1, restType: "long", source: "PHB '14", desc: "Learn one 7th-level Warlock spell and cast it once per Long Rest without expending a spell slot." },
+      { lvl: 15, name: "Mystic Arcanum (8th Level)", maxUses: 1, restType: "long", source: "PHB '14", desc: "Learn one 8th-level Warlock spell and cast it once per Long Rest without expending a spell slot." },
+      { lvl: 17, name: "Mystic Arcanum (9th Level)", maxUses: 1, restType: "long", source: "PHB '14", desc: "Learn one 9th-level Warlock spell and cast it once per Long Rest without expending a spell slot." },
+      { lvl: 20, name: "Eldritch Master", maxUses: 1, restType: "long", source: "PHB '14", desc: "Spend 1 minute entreating your patron for aid to regain all expended spell slots from your Pact Magic feature once per Long Rest." }
     ],
     Wizard: [
-      { lvl: 1, name: "Spellcasting (Wizard)", desc: "Maintain a Spellbook, copy arcane scrolls, and prepare/cast Wizard spells using Intelligence (ritual casting even from unprepared book spells)." },
-      { lvl: 1, name: "Arcane Recovery", maxUses: 1, restType: "long", desc: "Once per day on a short rest, recover expended spell slots with combined levels <= half your Wizard level (rounded up; max 5th-level slots)." },
-      { lvl: 2, name: "Arcane Tradition", desc: "Specialize in an Arcane Tradition granting school features at levels 2, 6, 10, and 14." },
-      { lvl: 18, name: "Spell Mastery", desc: "Choose one 1st-level and one 2nd-level Wizard spell in your spellbook; cast them at their lowest level at will without spending slots." },
-      { lvl: 20, name: "Signature Spells", maxUses: 2, restType: "short", desc: "Two 3rd-level Wizard spells are always prepared and each can be cast once per short or long rest without spending a slot." }
+      { lvl: 1, name: "Spellcasting (Wizard)", source: "PHB '14", desc: "Maintain a Spellbook (6 1st-level spells at 1st level, +2 per level, plus copied scrolls) and prepare INT modifier + Wizard level spells daily after a Long Rest. Cast Wizard spells using Intelligence; Ritual Casting works on any ritual spell in your Spellbook even if unprepared." },
+      { lvl: 1, name: "Arcane Recovery", maxUses: 1, restType: "long", source: "PHB '14", desc: "Once per day when you finish a Short Rest, recover expended spell slots whose combined levels equal <= half your Wizard level (rounded up), and none of the slots can be 6th level or higher." },
+      { lvl: 2, name: "Arcane Tradition", source: "PHB '14", desc: "Choose an Arcane Tradition school of magic (Evocation, Abjuration, Divination, Bladesinging, Chronurgy, etc.) granting Tradition features at levels 2, 6, 10, and 14." },
+      { lvl: 18, name: "Spell Mastery", source: "PHB '14", desc: "Choose one 1st-level and one 2nd-level Wizard spell in your spellbook; you can cast both at their lowest level at will without expending spell slots while prepared (swappable after 8 hours of study)." },
+      { lvl: 20, name: "Signature Spells", maxUses: 2, restType: "short", source: "PHB '14", desc: "Choose two 3rd-level Wizard spells in your spellbook; they are always prepared without counting against your prepared limit, and you can cast each once at 3rd level per Short or Long Rest without expending a spell slot." }
     ],
     Artificer: [
-      { lvl: 1, name: "Magical Tinkering", desc: "Imbue tiny nonmagical objects with light, recorded messages, odors/sounds, or static visual effects." },
-      { lvl: 1, name: "Spellcasting (Artificer)", desc: "Intelligence-based spellcasting using Thieves' Tools or Artisan's Tools as a focus (ritual casting)." },
-      { lvl: 2, name: "Infuse Item", desc: "Turn mundane items into magic items using your known Artificer Infusions." },
-      { lvl: 3, name: "Artificer Specialist & The Right Tool for the Job", desc: "Choose an Artificer Specialty (3/5/9/15); conjure artisan's tools over 1 hour." },
-      { lvl: 6, name: "Tool Expertise", desc: "Your proficiency bonus is doubled for any ability check you make that uses your proficiency with a tool." },
-      { lvl: 7, name: "Flash of Genius", maxUses: 3, restType: "long", desc: "Reaction: add your INT modifier to any ability check or saving throw made by you or a creature within 30 ft (INT mod/LR)." },
-      { lvl: 10, name: "Magic Item Adept", desc: "Attune to up to 4 magic items at once; craft common/uncommon magic items in quarter time and half gold." },
-      { lvl: 11, name: "Spell-Storing Item", desc: "Store a 1st or 2nd-level Artificer spell in a weapon or focus usable 2 x INT mod times as an action." },
-      { lvl: 14, name: "Magic Item Savant", desc: "Attune to up to 5 magic items at once; ignore class, race, spell, and level requirements on magic items." },
-      { lvl: 18, name: "Magic Item Master", desc: "You can attune to up to 6 magic items at once." },
-      { lvl: 20, name: "Soul of Artifice", desc: "+1 bonus to all saving throws per magic item you are attuned to; drop to 1 HP by ending an infusion." }
+      { lvl: 1, name: "Magical Tinkering", source: "TCoE", desc: "Action (with Thieves' or Artisan's Tools): imbue up to INT mod (min 1) tiny nonmagical objects with light (5 ft bright/5 ft dim), a 6-second recorded message, an odor/sound, or a static visual image." },
+      { lvl: 1, name: "Spellcasting (Artificer)", source: "TCoE", desc: "Prepare INT modifier + half Artificer level (rounded down, min 1) spells daily and cast using Intelligence (half-caster rounded UP at 1st level). All spells require Thieves' Tools, Artisan's Tools, or an infused item as a focus; Ritual Casting enabled." },
+      { lvl: 2, name: "Infuse Item", source: "TCoE", desc: "Learn Artificer Infusions (4 @2 scaling up to 12 @18) and infuse up to your max active infused items (2 @2, 3 @6, 4 @10, 5 @14, 6 @18) after a Long Rest." },
+      { lvl: 3, name: "Artificer Specialist", source: "TCoE", desc: "Choose a Specialty (Alchemist, Armorer, Artillerist, or Battle Smith) granting Specialist Spells and features at levels 3, 5, 9, and 15." },
+      { lvl: 3, name: "The Right Tool for the Job", source: "TCoE", desc: "With Thieves' Tools or Artisan's Tools in hand, magically create one set of Artisan's Tools in an unoccupied space within 5 ft over 1 hour of uninterrupted work (lasts until used again)." },
+      { lvl: 6, name: "Tool Expertise", source: "TCoE", desc: "Your proficiency bonus is doubled for any ability check you make that uses your proficiency with a tool." },
+      { lvl: 7, name: "Flash of Genius", maxUses: 1, usesFormula: "int", restType: "long", source: "TCoE", desc: "Reaction: when you or another creature you can see within 30 ft makes an ability check or a saving throw, add your INT modifier (min +1) to the roll. Uses equal INT modifier (min 1) per Long Rest." },
+      { lvl: 10, name: "Magic Item Adept", source: "TCoE", desc: "You can attune to up to 4 magic items at once. Crafting a common or uncommon magic item takes 1/4 normal time and costs 1/2 normal gold." },
+      { lvl: 11, name: "Spell-Storing Item", source: "TCoE", desc: "After a Long Rest, store a 1st- or 2nd-level Artificer spell (1 Action casting time) in a simple/martial weapon or focus; any creature holding it can cast the spell using your spellcasting modifier up to 2 x INT modifier times (min 2)." },
+      { lvl: 14, name: "Magic Item Savant", source: "TCoE", desc: "You can attune to up to 5 magic items at once. Ignore all class, race, spell, and level requirements on the attunement to or use of magic items." },
+      { lvl: 18, name: "Magic Item Master", source: "TCoE", desc: "You can attune to up to 6 magic items at once." },
+      { lvl: 20, name: "Soul of Artifice", source: "TCoE", desc: "Gain a +1 bonus to all saving throws per magic item you are currently attuned to. Additionally, Reaction when reduced to 0 HP (not killed outright): end one Artificer infusion to drop to 1 HP instead." }
     ],
     "Blood Hunter": [
-      { lvl: 1, name: "Hunter's Bane", desc: "Advantage on Survival checks to track fey, fiends, or undead, and on INT checks to recall info about them." },
-      { lvl: 1, name: "Blood Maledict", maxUses: 1, restType: "short", desc: "Invoke hemocraft blood curses against your foes (recharges on Short Rest; scales to 4 uses)." },
-      { lvl: 2, name: "Crimson Rite & Fighting Style", desc: "Bonus action: take 1 Hemocraft die of damage to imbue a weapon with elemental rite damage (+1d4 up to +1d10)." },
-      { lvl: 3, name: "Blood Hunter Order", desc: "Join a Blood Hunter Order granting features at levels 3, 7, 11, 15, and 18." },
-      { lvl: 5, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." },
-      { lvl: 6, name: "Brand of Castigation", maxUses: 1, restType: "short", desc: "Brand a struck creature: always know its direction and deal INT mod psychic damage when it damages allies." },
-      { lvl: 9, name: "Grim Psychometry", desc: "Inspect an object or location for 10 minutes with History advantage to sense lingering sinister events." },
-      { lvl: 10, name: "Dark Augmentation", desc: "+5 ft speed and add INT modifier to Strength, Dexterity, and Constitution saving throws." },
-      { lvl: 13, name: "Brand of Tethering", desc: "Branded creatures take 2x psychic damage and can't use Dash or teleportation spells without passing a WIS save." },
-      { lvl: 14, name: "Hardened Soul", desc: "Advantage on saving throws against being charmed and frightened." },
-      { lvl: 20, name: "Sanguine Mastery", desc: "Reroll Hemocraft damage dice once per turn; critical hits with Crimson Rite regain 1 expended Blood Maledict." }
+      { lvl: 1, name: "Hunter's Bane", source: "Blood Hunter '20", desc: "Gain advantage on WIS (Survival) checks to track fey, fiends, or undead, and on INT ability checks to recall information about those creature types." },
+      { lvl: 1, name: "Blood Maledict", maxUses: 1, restType: "short", source: "Blood Hunter '20", desc: "Learn Blood Curses (1 @1 scaling to 5 @18) usable 1/SR (@1), 2/SR (@6), 3/SR (@13), 4/SR (@17). Amplify a curse by taking 1 Hemocraft die of necrotic damage (can't be reduced)." },
+      { lvl: 2, name: "Fighting Style (Blood Hunter)", source: "Blood Hunter '20", desc: "Adopt a fighting style specialty: Archery, Dueling, Great Weapon Fighting, or Two-Weapon Fighting." },
+      { lvl: 2, name: "Crimson Rite", source: "Blood Hunter '20", desc: "Bonus Action: take 1 Hemocraft die (1d4 @1, 1d6 @5, 1d8 @11, 1d10 @17) of necrotic damage (cannot be reduced) to imbue one weapon until a Short/Long Rest; weapon deals +1 Hemocraft die of your chosen Rite damage (Flame, Frozen, Storm, or Dead/Oracle/Roar at 14th)." },
+      { lvl: 3, name: "Blood Hunter Order", source: "Blood Hunter '20", desc: "Commit to an Order of Blood Mastery (Ghostslayer, Lycan, Mutant, or Profane Soul) granting features at levels 3, 7, 11, 15, and 18." },
+      { lvl: 5, name: "Extra Attack", source: "Blood Hunter '20", desc: "You can attack twice, instead of once, whenever you take the Attack action on your turn." },
+      { lvl: 6, name: "Brand of Castigation", maxUses: 1, restType: "short", source: "Blood Hunter '20", desc: "When damaging a creature with a Crimson Rite weapon, brand it (no action): always know its direction and deal Hemocraft mod psychic damage (min 1) whenever it damages you or an ally within 5 ft (1/Short Rest)." },
+      { lvl: 9, name: "Grim Psychometry", source: "Blood Hunter '20", desc: "Touch a surface or object of dark significance for 10 minutes to make an INT (History) check with advantage regarding sinister events." },
+      { lvl: 10, name: "Dark Augmentation", source: "Blood Hunter '20", desc: "Your speed increases by 5 ft, and add your Hemocraft modifier (min +1) to Strength, Dexterity, and Constitution saving throws." },
+      { lvl: 13, name: "Brand of Tethering", source: "Blood Hunter '20", desc: "Brand of Castigation psychic damage doubles to 2 x Hemocraft mod; branded creatures can't take Dash or teleport/planar travel without taking 4d6 psychic damage on a failed WIS save." },
+      { lvl: 14, name: "Hardened Soul", source: "Blood Hunter '20", desc: "You have advantage on saving throws against being charmed and frightened." },
+      { lvl: 20, name: "Sanguine Mastery", source: "Blood Hunter '20", desc: "Once per turn when rolling a Hemocraft damage die, you can reroll it and choose either result; scoring a critical hit with a Crimson Rite weapon restores 1 expended use of Blood Maledict." }
+    ]
+  };
+  const DND_FULL_CLASS_FEATURES = DND_CLASS_FEATURES_2014;
+
+  // 2014 Optional Class Features (Tasha's Cauldron of Everything) — strictly separated from PHB '14 base
+  const DND_OPTIONAL_CLASS_FEATURES_2014 = {
+    Barbarian: [
+      { lvl: 3, name: "Primal Knowledge (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature (Lv 3 & Lv 10): Gain proficiency in one skill from the Barbarian skill list (and one additional at 10th level)." },
+      { lvl: 7, name: "Instinctive Pounce (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: As part of the Bonus Action you take to enter your rage, you can move up to half your speed." }
+    ],
+    Bard: [
+      { lvl: 2, name: "Magical Inspiration (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: A creature with your Bardic Inspiration die can expend it when casting a damaging or healing spell, rolling the die and adding it to one damage or healing roll against one target." },
+      { lvl: 4, name: "Bardic Versatility (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Expertise skill with another or swap one Bard cantrip." }
+    ],
+    Cleric: [
+      { lvl: 2, name: "Harness Divine Power (Cleric, TCoE)", optional: true, maxUses: 1, usesFormula: "half-pb", restType: "long", source: "TCoE", desc: "Optional Class Feature: Bonus Action — expend a use of Channel Divinity to regain one expended spell slot of level <= half your Proficiency Bonus rounded up (1/LR @2, 2/LR @6, 3/LR @18)." },
+      { lvl: 4, name: "Cantrip Versatility (Cleric, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Cleric cantrip with another." },
+      { lvl: 8, name: "Blessed Strikes (TCoE)", optional: true, replaces: "Divine Strike / Potent Spellcasting", source: "TCoE", desc: "Optional Replacement (replaces 8th-level Divine Strike or Potent Spellcasting): Once on each of your turns when a creature takes damage from your cantrip or weapon attack, deal +1d8 radiant damage." }
+    ],
+    Druid: [
+      { lvl: 2, name: "Wild Companion (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Action — expend a use of Wild Shape to cast Find Familiar without material components; the familiar is Fey and vanishes after hours equal to half your Druid level." },
+      { lvl: 4, name: "Cantrip Versatility (Druid, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Druid cantrip with another." }
+    ],
+    Fighter: [
+      { lvl: 4, name: "Martial Versatility (Fighter, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace a Fighting Style or Battle Master maneuver you know with another." }
+    ],
+    Monk: [
+      { lvl: 2, name: "Dedicated Weapon (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: At the end of a Short or Long Rest, touch one weapon lacking Heavy/Special properties you are proficient with; it counts as a Monk weapon until you use this feature again." },
+      { lvl: 3, name: "Ki-Fueled Attack (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: If you spend 1 or more Ki points as part of your Action, you can make one attack with an unarmed strike or monk weapon as a Bonus Action before the end of that turn." },
+      { lvl: 4, name: "Quickened Healing (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Action + 2 Ki — regain HP equal to 1 roll of your Martial Arts die + your Proficiency Bonus." },
+      { lvl: 5, name: "Focused Aim (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: When you miss with an attack roll, spend 1 to 3 Ki points to add +2 per Ki spent to that attack roll (no action)." }
+    ],
+    Paladin: [
+      { lvl: 3, name: "Harness Divine Power (Paladin, TCoE)", optional: true, maxUses: 1, usesFormula: "half-pb", restType: "long", source: "TCoE", desc: "Optional Class Feature: Bonus Action — expend Channel Divinity to regain one expended spell slot of level <= half PB rounded up (1/LR @3, 2/LR @7, 3/LR @15)." },
+      { lvl: 4, name: "Martial Versatility (Paladin, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace a Fighting Style you know with another Fighting Style." }
+    ],
+    Ranger: [
+      { lvl: 1, name: "Favored Foe (TCoE)", optional: true, replaces: "Favored Enemy", maxUses: 2, usesFormula: "pb", restType: "long", source: "TCoE", desc: "Optional Replacement (replaces Favored Enemy): When you hit a creature with an attack roll, mark it as your favored enemy for 1 minute (Concentration, no action). First hit each turn deals +1d4 damage (1d6 @6, 1d8 @14). PB uses per Long Rest." },
+      { lvl: 1, name: "Deft Explorer: Canny (TCoE)", optional: true, replaces: "Natural Explorer", source: "TCoE", desc: "Optional Replacement (1st-level Deft Explorer): Gain proficiency + Expertise (double PB) in one skill you are proficient in, plus learn two extra languages." },
+      { lvl: 6, name: "Deft Explorer: Roving (TCoE)", optional: true, replaces: "Natural Explorer", source: "TCoE", desc: "Optional Replacement (6th-level Deft Explorer): Walking speed increases by +5 ft, and you gain a climbing speed and swimming speed equal to your walking speed." },
+      { lvl: 10, name: "Deft Explorer: Tireless (TCoE)", optional: true, replaces: "Natural Explorer", maxUses: 1, usesFormula: "wis", restType: "long", source: "TCoE", desc: "Optional Replacement (10th-level Deft Explorer): Action — grant yourself 1d8 + WIS mod Temp HP (min 1) PB times/LR. Whenever you finish a Short Rest, reduce your exhaustion level by 1." },
+      { lvl: 2, name: "Spellcasting Focus (Ranger, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Use a Druidic Focus as a spellcasting focus for your Ranger spells." },
+      { lvl: 3, name: "Primal Awareness (TCoE)", optional: true, replaces: "Primeval Awareness", source: "TCoE", desc: "Optional Replacement (replaces Primeval Awareness): Learn bonus spells (Speak with Animals @3, Beast Sense @5, Speak with Plants @9, Locate Creature @13, Commune with Nature @17) and cast each 1/LR without a spell slot." },
+      { lvl: 4, name: "Martial Versatility (Ranger, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace a Fighting Style you know with another Fighting Style." },
+      { lvl: 10, name: "Nature's Veil (TCoE)", optional: true, replaces: "Hide in Plain Sight", maxUses: 2, usesFormula: "pb", restType: "long", source: "TCoE", desc: "Optional Replacement (replaces Hide in Plain Sight): Bonus Action — magically become Invisible along with gear until the start of your next turn. PB uses per Long Rest." }
+    ],
+    Rogue: [
+      { lvl: 3, name: "Steady Aim (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Bonus Action — give yourself advantage on your next attack roll on the current turn, usable only if you haven't moved during this turn; after using it, your speed is 0 until the end of the turn." }
+    ],
+    Sorcerer: [
+      { lvl: 4, name: "Sorcerous Versatility (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, swap one Metamagic option or replace one Sorcerer cantrip." },
+      { lvl: 5, name: "Magical Guidance (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: When you make an ability check that fails, spend 1 Sorcery Point to reroll the d20 (must use the new roll)." }
+    ],
+    Warlock: [
+      { lvl: 4, name: "Eldritch Versatility (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Warlock cantrip, swap your Pact Boon (or Mystic Arcanum at 12+)." }
+    ],
+    Wizard: [
+      { lvl: 3, name: "Cantrip Formulas (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you finish a Long Rest, consult your spellbook and replace one Wizard cantrip you know with another cantrip from the Wizard list." }
     ]
   };
 
-  // Compendium Options & Feats
-  const tr = (name, type, desc, extra = {}) => ({ name, type, desc, ...extra });
+  // Compendium Options & Feats (2014 PHB / TCoE / XGtE)
+  const tr = (name, type, desc, extra = {}) => ({ name, type, desc, ruleset: "2014", source: extra.source || "2014", ...extra });
 
   const DND_EXTRA_TRAITS = [
     // ---- FIGHTING STYLES (13) ----
@@ -1955,12 +2114,14 @@
     tr("Gunner", "Feat", "Increase DEX by 1; proficiency with firearms, ignore Loading on firearms, and no disadvantage on ranged attacks within 5 ft."),
     tr("Healer", "Feat", "Using a Healer's Kit stabilizes a creature with 1 HP, or restores 1d6 + 4 + target's max Hit Dice HP once per rest."),
     tr("Heavily Armored", "Feat", "Prerequisite: Medium armor prof. Increase STR by 1 and gain proficiency with Heavy Armor."),
-    tr("Heavy Armor Master", "Feat", "Prerequisite: Heavy armor prof. Increase STR by 1; reduce bludgeoning, piercing, and slashing damage from nonmagical attacks by 3 while wearing heavy armor."),
-    tr("Inspiring Leader", "Feat", "Prerequisite: CHA 13+. Spend 10 minutes bolstering up to six allies to grant each temporary HP equal to your level + CHA modifier (1/rest)."),
-    tr("Keen Mind", "Feat", "Increase INT by 1; always know true north, hours to sunrise/sunset, and accurately recall anything seen or heard in the last month."),
-    tr("Lightly Armored", "Feat", "Increase STR or DEX by 1 and gain proficiency with Light Armor."),
-    tr("Linguist", "Feat", "Increase INT by 1, learn three languages, and create written ciphers (DC = INT score + PB)."),
-    tr("Mage Slayer", "Feat", "Reaction: melee attack when a creature within 5 ft casts a spell; impose disadvantage on its concentration save; advantage on saves vs. spells cast within 5 ft."),
+    tr("Great Weapon Master", "Feat", "Before making a melee attack with a Heavy weapon you are proficient with, take a -5 penalty to the attack roll to gain a +10 bonus to that attack's damage. Additionally, on your turn when you score a critical hit or reduce a creature to 0 HP with a melee weapon, make one melee weapon attack as a Bonus Action."),
+    tr("Heavy Armor Master", "Feat", "Prerequisite: Heavy armor prof. Increase STR by 1 (max 20); while wearing heavy armor, bludgeoning, piercing, and slashing damage from nonmagical attacks is reduced by 3."),
+    tr("Inspiring Leader", "Feat", "Prerequisite: CHA 13+. Spend 10 minutes inspiring up to six friendly creatures within 30 ft who can see/hear and understand you: each gains Temporary HP equal to your level + your CHA modifier (once per Short or Long Rest per creature)."),
+    tr("Keen Mind", "Feat", "Increase INT by 1 (max 20); always know true north, hours left before next sunrise/sunset, and accurately recall anything seen or heard within the past month."),
+    tr("Lightly Armored", "Feat", "Increase STR or DEX by 1 (max 20) and gain proficiency with Light Armor."),
+    tr("Linguist", "Feat", "Increase INT by 1 (max 20), learn three languages, and create written ciphers (decode DC = INT score + Proficiency Bonus)."),
+    tr("Lucky", "Feat", "You have 3 Luck Points (regain all on a Long Rest). Whenever you make an attack roll, ability check, or saving throw (or when an attack is made against you), spend 1 Luck Point to roll an extra d20 and choose which die is used.", { maxUses: 3, restType: "long" }),
+    tr("Mage Slayer", "Feat", "Reaction: make a melee weapon attack when a creature within 5 ft casts a spell. Creatures you damage have Disadvantage on Concentration saves, and you have Advantage on saving throws against spells cast by creatures within 5 ft."),
     tr("Magic Initiate", "Feat", "Learn two cantrips and one 1st-level spell from Bard, Cleric, Druid, Sorcerer, Warlock, or Wizard (1st-level spell castable 1/LR free)."),
     tr("Martial Adept", "Feat", "Learn two Battle Master maneuvers and gain one d6 superiority die (recharges on Short Rest)."),
     tr("Medium Armor Master", "Feat", "Prerequisite: Medium armor prof. No Stealth disadvantage from medium armor, and cap DEX bonus to AC at +3 instead of +2."),
@@ -1977,17 +2138,19 @@
     tr("Savage Attacker", "Feat", "Once per turn when rolling damage for a melee weapon attack, reroll the weapon's damage dice and use either total."),
     tr("Sentinel", "Feat", "Opportunity attack hits drop target speed to 0; Disengage doesn't stop your OAs; reaction melee attack when adjacent enemy attacks an ally."),
     tr("Shadow Touched", "Feat", "Increase INT, WIS, or CHA by 1; learn Invisibility and one 1st-level Illusion or Necromancy spell (each 1/LR free + slots)."),
-    tr("Shield Master", "Feat", "Bonus action shove with shield after Attack; add shield's AC bonus to targeted DEX saves; reaction take 0 damage on passed DEX save."),
-    tr("Skill Expert", "Feat", "Increase any one ability score by 1, gain proficiency in one skill, and gain Expertise in one proficient skill."),
+    tr("Sharpshooter", "Feat", "Attacking at long range doesn't impose Disadvantage on ranged weapon attack rolls; your ranged weapon attacks ignore Half Cover and Three-Quarters Cover; before attacking with a proficient ranged weapon, you can take -5 to attack for +10 damage."),
+    tr("Shield Master", "Feat", "If you take the Attack action on your turn, use a Bonus Action to try to shove a creature within 5 ft with your shield. If not incapacitated, add your shield's AC bonus to DEX saves against spells/effects targeting only you, and use your Reaction to take 0 damage on a successful DEX save for half."),
+    tr("Skill Expert", "Feat", "Increase any one ability score by 1 (max 20), gain proficiency in one skill of your choice, and choose one proficient skill to gain Expertise (double PB)."),
     tr("Skilled", "Feat", "Gain proficiency in any combination of three skills or tools of your choice."),
-    tr("Skulker", "Feat", "Hide when only lightly obscured; missing a hidden ranged attack doesn't reveal your position; dim light doesn't impose sight Perception disadv."),
-    tr("Slasher", "Feat", "Increase STR or DEX by 1; 1/turn reduce hit foe's speed by 10 ft on slashing hit; slashing crits impose attack disadvantage until your next turn."),
-    tr("Spell Sniper", "Feat", "Double the range of attack-roll spells, ignore half and three-quarters cover on ranged spell attacks, and learn one attack-roll cantrip."),
-    tr("Tavern Brawler", "Feat", "Increase STR or CON by 1; improvised weapon proficiency, 1d4 unarmed strike, and bonus action grapple after hitting with unarmed/improvised attack."),
-    tr("Telekinetic", "Feat", "Increase INT, WIS, or CHA by 1; learn invisible +30 ft Mage Hand; bonus action shove a creature within 30 ft 5 ft (STR save)."),
-    tr("Telepathic", "Feat", "Increase INT, WIS, or CHA by 1; speak telepathically to creatures within 60 ft; cast Detect Thoughts 1/LR free + slots."),
-    tr("Tough", "Feat", "Your hit point maximum increases by an amount equal to twice your level (+2 HP per level retroactive & future)."),
-    tr("Weapon Master", "Feat", "Increase STR or DEX by 1 and gain proficiency with four weapons of your choice.")
+    tr("Skulker", "Feat", "Prerequisite: DEX 13+. Hide when lightly obscured; missing a ranged attack while hidden doesn't reveal your position; dim light doesn't impose Disadvantage on sight Wisdom (Perception) checks."),
+    tr("Slasher", "Feat", "Increase STR or DEX by 1 (max 20); once per turn hitting with slashing damage reduces target speed by 10 ft until start of your next turn; slashing crits impose attack Disadvantage until your next turn."),
+    tr("Spell Sniper", "Feat", "Prerequisite: Cast at least one spell. Double the range of spells requiring an attack roll, ignore Half and Three-Quarters Cover on ranged spell attacks, and learn one attack-roll cantrip from Bard/Cleric/Druid/Sorcerer/Warlock/Wizard."),
+    tr("Tavern Brawler", "Feat", "Increase STR or CON by 1 (max 20); proficient with improvised weapons; unarmed strikes deal 1d4 + STR; Bonus Action grapple after hitting with unarmed strike or improvised weapon on your turn."),
+    tr("Telekinetic", "Feat", "Increase INT, WIS, or CHA by 1 (max 20); learn Mage Hand (invisible, no V/S, +30 ft range); Bonus Action telekinetically shove one creature within 30 ft 5 ft toward or away (STR save DC 8 + chosen mod + PB)."),
+    tr("Telepathic", "Feat", "Increase INT, WIS, or CHA by 1 (max 20); speak telepathically to creatures within 60 ft in a shared language; cast Detect Thoughts once per Long Rest without slot/components (and using spell slots)."),
+    tr("Tough", "Feat", "Your hit point maximum increases by an amount equal to twice your level (+2 HP per level retroactive and future)."),
+    tr("War Caster", "Feat", "Prerequisite: Cast at least one spell. Advantage on Constitution saving throws made to maintain Concentration on a spell; perform Somatic components even with weapons or a shield in both hands; Reaction when a hostile creature provokes an Opportunity Attack to cast a 1-Action single-target spell at it."),
+    tr("Weapon Master", "Feat", "Increase STR or DEX by 1 (max 20) and gain proficiency with four weapons of your choice.")
   ];
 
   // Structured mechanical definitions for Level-Up Wizard & Trait Compendium automation
@@ -2052,6 +2215,8 @@
   globalScope.DND_EXTRA_RACE_SPEEDS = DND_EXTRA_RACE_SPEEDS;
   globalScope.DND_EXTRA_RACE_PROFILES = DND_EXTRA_RACE_PROFILES;
   globalScope.DND_EXTRA_BACKGROUNDS = DND_EXTRA_BACKGROUNDS;
+  globalScope.DND_CLASS_FEATURES_2014 = DND_CLASS_FEATURES_2014;
+  globalScope.DND_OPTIONAL_CLASS_FEATURES_2014 = DND_OPTIONAL_CLASS_FEATURES_2014;
   globalScope.DND_FULL_CLASS_FEATURES = DND_FULL_CLASS_FEATURES;
   globalScope.DND_EXTRA_TRAITS = DND_EXTRA_TRAITS;
   globalScope.DND_FEATS_CATALOG = DND_FEATS_CATALOG;

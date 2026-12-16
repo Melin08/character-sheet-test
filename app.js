@@ -78,6 +78,9 @@ let myBlurredPills = [];
 let myHandouts = [];
 let myClaimedHandoutIds = [];
 let myClassLevels = [];
+let myCharacterRuleset = "2014";
+let myWeaponMasteries = [];
+let myOptionalFeatures = {};
 let myCharacterAppearance = null;
 let myQuickActions = [];
 let isEditingQuickActions = false;
@@ -102,6 +105,8 @@ let lastRollAttr = null;
 let isDiceRollerOpen = false;
 let activeTraitCategoryFilter = "all";
 let activeSpellLevelFilter = "all";
+let activeSpellCompendiumRuleset = "active"; // "active" | "2014" | "2024" | "all"
+let activeTraitCompendiumRuleset = "active"; // "active" | "2014" | "2024" | "all"
 let isPartyDockCollapsed = false;
 let filterProficientSkillsOnly = false;
 
@@ -286,16 +291,16 @@ const BUILTIN_SPELLS = [
   { name: "Hunter's Mark", levelTag: "Level 1", schoolTag: "Divination", classesTag: "Ranger", casting_time: "1 Bonus Action", range: "90 ft", duration: "Concentration, up to 1 hour", desc: "Mark quarry for extra 1d6 damage whenever you hit it with a weapon attack. You have advantage on Wisdom (Perception) and (Survival) checks to find it." },
   { name: "Shield", levelTag: "Level 1", schoolTag: "Abjuration", classesTag: "Sorcerer, Wizard", casting_time: "1 Reaction", range: "Self", duration: "1 round", desc: "Gain +5 bonus to AC until start of your next turn and take no magic missile damage." },
   { name: "Fireball", levelTag: "Level 3", schoolTag: "Evocation", classesTag: "Sorcerer, Wizard", casting_time: "1 Action", range: "150 ft", duration: "Instantaneous", desc: "A 20-foot radius burst of flame deals 8d6 fire damage on failed Dexterity save (half on success)." },
-  { name: "Cure Wounds", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Bard, Cleric, Druid, Paladin, Ranger", casting_time: "1 Action", range: "Touch", duration: "Instantaneous", desc: "Restore 1d8 + spellcasting modifier hit points to a touched creature." },
+  { name: "Cure Wounds", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Artificer, Bard, Cleric, Druid, Paladin, Ranger", casting_time: "1 Action", range: "Touch", duration: "Instantaneous", desc: "Restore 1d8 + spellcasting ability modifier hit points to a touched creature (no effect on undead or constructs). At Higher Levels: +1d8 per slot level above 1st." },
   { name: "Misty Step", levelTag: "Level 2", schoolTag: "Conjuration", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Bonus Action", range: "Self", duration: "Instantaneous", desc: "Teleport up to 30 feet to an unoccupied space you can see." },
-  { name: "Eldritch Blast", levelTag: "Cantrip", schoolTag: "Evocation", classesTag: "Warlock", casting_time: "1 Action", range: "120 ft", duration: "Instantaneous", desc: "A beam of crackling energy streaks toward a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 force damage." },
+  { name: "Eldritch Blast", levelTag: "Cantrip", schoolTag: "Evocation", classesTag: "Warlock", casting_time: "1 Action", range: "120 ft", duration: "Instantaneous", desc: "Make a ranged spell attack dealing 1d10 force damage on a hit. Creates multiple beams at higher levels: 2 beams at 5th, 3 beams at 11th, and 4 beams at 17th (each beam makes its own attack roll)." },
 
   // Ranger signature spells (frequently missing from SRD)
   { name: "Hail of Thorns", levelTag: "Level 1", schoolTag: "Conjuration", classesTag: "Ranger", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you hit a creature with a ranged weapon attack before the spell ends, this spell creates a rain of thorns that sprouts from your weapon or ammunition. In addition to the normal effect of the attack, the target of the attack and each creature within 5 feet of it must make a Dexterity saving throw. A creature takes 1d10 piercing damage on a failed save, or half as much damage on a successful one.\n\nAt Higher Levels: When you cast this spell using a spell slot of 2nd level or higher, the damage increases by 1d10 for each slot level above 1st (to a maximum of 6d10)." },
   { name: "Ensnaring Strike", levelTag: "Level 1", schoolTag: "Conjuration", classesTag: "Ranger", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you hit a creature with a weapon attack, writhing thorny vines wrap around the target. It must succeed on a Strength saving throw or be restrained until the spell ends. A restrained creature takes 1d6 piercing damage at the start of each of its turns." },
   { name: "Zephyr Strike", levelTag: "Level 1", schoolTag: "Transmutation", classesTag: "Ranger", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "You move like the wind. Your movement doesn't provoke opportunity attacks. Once before the spell ends, you can give yourself advantage on one weapon attack roll on your turn. That attack deals an extra 1d8 force damage on a hit, and your walking speed increases by 30 feet until the end of that turn." },
   { name: "Cordon of Arrows", levelTag: "Level 2", schoolTag: "Transmutation", classesTag: "Ranger", casting_time: "1 Action", range: "5 ft", duration: "8 hours", desc: "You plant four pieces of nonmagical ammunition in the ground. Whenever a creature comes within 30 feet of them, one piece of ammunition flies to strike it: DC Dexterity save or take 1d6 piercing damage." },
-  { name: "Healing Spirit", levelTag: "Level 2", schoolTag: "Conjuration", classesTag: "Druid, Ranger", casting_time: "1 Bonus Action", range: "60 ft", duration: "Concentration, up to 1 minute", desc: "Call forth a transparent nature spirit occupying a 5-foot cube. Whenever you or a creature you can see enters the spirit's space for the first time on a turn or starts its turn there, you can cause the spirit to restore 1d6 hit points to that creature." },
+  { name: "Healing Spirit", levelTag: "Level 2", schoolTag: "Conjuration", classesTag: "Druid, Ranger", casting_time: "1 Bonus Action", range: "60 ft", duration: "Concentration, up to 1 minute", desc: "Call a spirit occupying a 5-foot cube; whenever you or an ally moves into the space for the first time on a turn or starts its turn there, heal 1d6 HP (up to 1 + spellcasting modifier total heals, minimum 2, per 2014 errata). At Higher Levels: +1d6 per slot level above 2nd." },
   { name: "Conjure Barrage", levelTag: "Level 3", schoolTag: "Conjuration", classesTag: "Ranger", casting_time: "1 Action", range: "Self (60-foot cone)", duration: "Instantaneous", desc: "You throw a nonmagical weapon or fire a piece of ammunition into the air to create a cone of identical weapons. Each creature in a 60-foot cone must make a Dexterity save, taking 3d8 damage on a fail, or half on a success." },
   { name: "Lightning Arrow", levelTag: "Level 3", schoolTag: "Transmutation", classesTag: "Ranger", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you make a ranged weapon attack, the ammunition transforms into a bolt of lightning. Make the attack roll as normal. The target takes 4d8 lightning damage on a hit, or half on a miss. Whether you hit or miss, each creature within 10 feet of the target must make a Dexterity save, taking 2d8 lightning damage on a fail, or half on a success." },
   { name: "Guardian of Nature", levelTag: "Level 4", schoolTag: "Transmutation", classesTag: "Druid, Ranger", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Transform into Primal Beast (walking speed +10 ft, darkvision 120 ft, advantage on STR attacks, melee attacks deal +1d6 force) or Great Tree (10 temp HP, advantage on CON saves, advantage on DEX and WIS attacks, 15-ft difficult terrain aura)." },
@@ -308,7 +313,7 @@ const BUILTIN_SPELLS = [
   { name: "Compelled Duel", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "30 ft", duration: "Concentration, up to 1 minute", desc: "Attempt to compel a creature into a duel. Target makes a Wisdom save or has disadvantage on attack rolls against anyone other than you, and must make a Wisdom save to move more than 30 feet away." },
   { name: "Searing Smite", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you hit a creature with a melee weapon attack, your weapon flares with white-hot intensity: extra 1d6 fire damage and ignites target. It takes 1d6 fire damage at the start of each turn until it passes a CON save." },
   { name: "Thunderous Smite", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Your weapon rings with thunder. The next time you hit with a melee weapon attack, deal an extra 2d6 thunder damage. The target must succeed on a Strength saving throw or be pushed 10 feet away and knocked prone." },
-  { name: "Wrathful Smite", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you hit with a melee weapon attack, deal an extra 1d6 psychic damage. If the target is a creature, it must make a Wisdom saving throw or become frightened of you until the spell ends." },
+  { name: "Wrathful Smite", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Next melee weapon hit deals +1d6 psychic damage and forces a Wisdom save or target is frightened of you until the spell ends. Frightened targets must use their Action to attempt a Wisdom check (not a save) against your spell save DC to end it." },
   { name: "Blinding Smite", levelTag: "Level 3", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you hit a creature with a melee weapon attack, your weapon flares with blinding light: extra 3d8 radiant damage and target is blinded until it succeeds on a Constitution save at the end of its turn." },
   { name: "Crusader's Mantle", levelTag: "Level 3", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Holy power radiates from you in a 30-foot radius aura. You and any friendly creatures in the aura deal an extra 1d4 radiant damage when hitting with a weapon attack." },
   { name: "Aura of Vitality", levelTag: "Level 3", schoolTag: "Evocation", classesTag: "Cleric, Druid, Paladin", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Healing energy radiates in a 30-foot radius aura. On this turn and as a bonus action on subsequent turns, you can cause one creature in the aura to regain 2d6 hit points." },
@@ -317,7 +322,7 @@ const BUILTIN_SPELLS = [
   { name: "Aura of Purity", levelTag: "Level 4", schoolTag: "Abjuration", classesTag: "Paladin", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Purifying energy radiates in a 30-foot aura. Friendly creatures have resistance to poison damage and advantage on saving throws against being blinded, charmed, deafened, frightened, paralyzed, poisoned, and stunned." },
   { name: "Find Greater Steed", levelTag: "Level 4", schoolTag: "Conjuration", classesTag: "Paladin", casting_time: "10 Minutes", range: "30 ft", duration: "Instantaneous", desc: "Summon an otherworldly spirit that takes the form of a loyal steed: Griffon, Pegasus, Peryton, Dire Wolf, Rhinoceros, or Saber-toothed Tiger." },
   { name: "Banishing Smite", levelTag: "Level 5", schoolTag: "Abjuration", classesTag: "Paladin", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "The next time you hit a creature with a weapon attack, deal an extra 5d10 force damage. If this damage reduces the target to 50 hit points or fewer, you banish it to a harmless demiplane." },
-  { name: "Circle of Power", levelTag: "Level 5", schoolTag: "Abjuration", classesTag: "Paladin, Wizard", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Divine energy radiates in a 30-foot radius aura. Friendly creatures have advantage on saving throws against spells and magical effects, and take no damage on a successful save against effects that deal half damage on a success." },
+  { name: "Circle of Power", levelTag: "Level 5", schoolTag: "Abjuration", classesTag: "Paladin", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Divine energy radiates in a 30-foot radius aura. Friendly creatures have advantage on saving throws against spells and magical effects, and take no damage on a successful save against effects that deal half damage on a success." },
   { name: "Destructive Wave", levelTag: "Level 5", schoolTag: "Evocation", classesTag: "Paladin", casting_time: "1 Action", range: "Self (30-foot radius)", duration: "Instantaneous", desc: "Strike the ground with burst of divine power: 5d6 thunder damage and 5d6 radiant or necrotic damage, and knocked prone on a failed Constitution save (half damage on success)." },
   { name: "Holy Weapon", levelTag: "Level 5", schoolTag: "Evocation", classesTag: "Cleric, Paladin", casting_time: "1 Bonus Action", range: "Touch", duration: "Concentration, up to 1 hour", desc: "Imbue a weapon with holy radiance: it emits bright light and deals an extra 2d8 radiant damage on a hit. You can dismiss the spell as a bonus action to cause a flash of light dealing 4d8 radiant damage and blinding enemies." },
   { name: "Ceremony", levelTag: "Level 1", schoolTag: "Abjuration", classesTag: "Cleric, Paladin", casting_time: "1 Action (Ritual)", range: "Touch", duration: "Instantaneous", desc: "Perform one of several special rites: Atonement, Bless Water, Coming of Age, Dedication, Funeral Rite, Investiture, or Wedding." },
@@ -326,7 +331,7 @@ const BUILTIN_SPELLS = [
   { name: "Armor of Agathys", levelTag: "Level 1", schoolTag: "Abjuration", classesTag: "Warlock", casting_time: "1 Action", range: "Self", duration: "1 hour", desc: "A protective spectral frost surrounds you. You gain 5 temporary hit points. If a creature hits you with a melee attack while you have these hit points, the creature takes 5 cold damage. Scales by 5 HP and 5 cold damage per slot level above 1st." },
   { name: "Arms of Hadar", levelTag: "Level 1", schoolTag: "Conjuration", classesTag: "Warlock", casting_time: "1 Action", range: "Self (10-foot radius)", duration: "Instantaneous", desc: "Tendrils of dark energy erupt from you. Each creature within 10 feet must make a Strength saving throw. On a failed save, a target takes 2d6 necrotic damage and can't take reactions until its next turn." },
   { name: "Hex", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Warlock", casting_time: "1 Bonus Action", range: "90 ft", duration: "Concentration, up to 1 hour", desc: "Curse a creature within range. You deal an extra 1d6 necrotic damage to the target whenever you hit it with an attack. Also choose one ability: the target has disadvantage on ability checks made with that ability." },
-  { name: "Witch Bolt", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "30 ft", duration: "Concentration, up to 1 minute", desc: "A beam of crackling blue energy streaks toward a target within range: 1d12 lightning damage on a hit. On each of your subsequent turns, you can use your action to deal 1d12 lightning damage to the target automatically." },
+  { name: "Witch Bolt", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "30 ft", duration: "Concentration, up to 1 minute", desc: "Ranged spell attack: 1d12 lightning damage on a hit; use your Action on subsequent turns to deal 1d12 lightning automatically (ends if you use your Action for anything else, or target leaves 30 ft / gains total cover). At Higher Levels: initial damage increases by +1d12 per slot above 1st." },
   { name: "Crown of Madness", levelTag: "Level 2", schoolTag: "Enchantment", classesTag: "Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "120 ft", duration: "Concentration, up to 1 minute", desc: "One humanoid within range must succeed on a Wisdom save or become charmed by you. A twisted crown of jagged iron appears on its head, forcing it to use its action to make a melee attack against a creature you choose." },
   { name: "Shadow Blade", levelTag: "Level 2", schoolTag: "Illusion", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Bonus Action", range: "Self", duration: "Concentration, up to 1 minute", desc: "Weave threads of gloom to create a sword of solidified shadow. It is a simple melee weapon with finesse, light, and thrown (20/60). It deals 2d8 psychic damage. When attacking in dim light or darkness, you have advantage on the attack roll." },
   { name: "Hunger of Hadar", levelTag: "Level 3", schoolTag: "Conjuration", classesTag: "Warlock", casting_time: "1 Action", range: "150 ft", duration: "Concentration, up to 1 minute", desc: "Open a gateway to the dark void: 20-foot radius sphere of blackness and bitter cold. Blinds creatures; difficult terrain; 2d6 cold damage at start of turn, 2d6 acid at end of turn on DEX save." },
@@ -441,12 +446,12 @@ const BUILTIN_SPELLS = [
   { name: "Hold Monster", levelTag: "Level 5", schoolTag: "Enchantment", classesTag: "Bard, Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Concentration, up to 1 minute", desc: "Paralyze a creature within range on a failed Wisdom saving throw (repeats save at end of each turn)." },
   { name: "Bless", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Cleric, Paladin", casting_time: "1 Action", range: "30 ft", duration: "Concentration, up to 1 minute", desc: "Up to three creatures add 1d4 to every attack roll and saving throw until the spell ends." },
   { name: "Guiding Bolt", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Cleric", casting_time: "1 Action", range: "120 ft", duration: "1 round", desc: "Ranged spell attack dealing 4d6 radiant damage; the next attack roll against the target before the end of your next turn has advantage." },
-  { name: "Healing Word", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Bard, Cleric, Druid", casting_time: "1 Bonus Action", range: "60 ft", duration: "Instantaneous", desc: "A creature of your choice within range regains 1d4 + your spellcasting ability modifier hit points." },
+  { name: "Healing Word", levelTag: "Level 1", schoolTag: "Evocation", classesTag: "Bard, Cleric, Druid", casting_time: "1 Bonus Action", range: "60 ft", duration: "Instantaneous", desc: "A visible creature within 60 ft regains 1d4 + spellcasting ability modifier hit points (no effect on undead or constructs). At Higher Levels: +1d4 per slot level above 1st." },
   { name: "Command", levelTag: "Level 1", schoolTag: "Enchantment", classesTag: "Cleric, Paladin", casting_time: "1 Action", range: "60 ft", duration: "1 round", desc: "Speak a one-word command (Approach, Drop, Flee, Grovel, Halt); target obeys on its next turn on a failed Wisdom save." },
   { name: "Mirror Image", levelTag: "Level 2", schoolTag: "Illusion", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Action", range: "Self", duration: "1 minute", desc: "Create three illusory duplicates in your space that can intercept incoming attacks." },
   { name: "Pass without Trace", levelTag: "Level 2", schoolTag: "Abjuration", classesTag: "Druid, Ranger", casting_time: "1 Action", range: "Self", duration: "Concentration, up to 1 hour", desc: "You and chosen allies within 30 feet gain a +10 bonus to Stealth checks and leave no tracks." },
-  { name: "Spirit Guardians", levelTag: "Level 3", schoolTag: "Conjuration", classesTag: "Cleric", casting_time: "1 Action", range: "Self (15-foot radius)", duration: "Concentration, up to 10 minutes", desc: "Spectral spirits halve enemy speed in a 15-foot radius and deal 3d8 radiant or necrotic damage on a failed Wisdom save." },
-  { name: "Counterspell", levelTag: "Level 3", schoolTag: "Abjuration", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Reaction", range: "60 ft", duration: "Instantaneous", desc: "Interrupt a creature casting a spell within 60 feet; spells of 3rd level or lower fail automatically." },
+  { name: "Spirit Guardians", levelTag: "Level 3", schoolTag: "Conjuration", classesTag: "Cleric", casting_time: "1 Action", range: "Self (15-foot radius)", duration: "Concentration, up to 10 minutes", desc: "Spirits flit around you in a 15-ft radius, halving unaffected enemies' speeds and dealing 3d8 radiant (or necrotic if evil) damage when an enemy enters or starts its turn there (Wisdom save half). At Higher Levels: +1d8 per slot above 3rd." },
+  { name: "Counterspell", levelTag: "Level 3", schoolTag: "Abjuration", classesTag: "Sorcerer, Warlock, Wizard", casting_time: "1 Reaction", range: "60 ft", duration: "Instantaneous", desc: "Interrupt a visible creature casting a spell within 60 feet: 3rd level or lower fails with no effect; 4th level or higher requires a spellcasting ability check (DC 10 + spell's level) to fail." },
   { name: "Revivify", levelTag: "Level 3", schoolTag: "Necromancy", classesTag: "Artificer, Cleric, Paladin", casting_time: "1 Action", range: "Touch", duration: "Instantaneous", desc: "Touch a creature that died within the last minute to return it to life with 1 hit point (consumes 300 gp diamonds)." },
   { name: "Elemental Weapon", levelTag: "Level 3", schoolTag: "Transmutation", classesTag: "Artificer, Druid, Paladin, Ranger", casting_time: "1 Action", range: "Touch", duration: "Concentration, up to 1 hour", desc: "A nonmagical weapon becomes magic with +1 to attack rolls and +1d4 acid, cold, fire, lightning, or thunder damage." },
   { name: "Summon Aberration", levelTag: "Level 4", schoolTag: "Conjuration", classesTag: "Warlock, Wizard", casting_time: "1 Action", range: "90 ft", duration: "Concentration, up to 1 hour", desc: "Call forth an aberrant spirit (Beholderkin, Slaad, or Star Spawn) that obeys your commands." },
@@ -455,26 +460,10 @@ const BUILTIN_SPELLS = [
 ];
 
 const BUILTIN_TRAITS = [
-  { name: "Action Surge", classes: ["Fighter"], type: "Class Feature", desc: "Take one additional action on your turn once per short or long rest." },
-  { name: "Second Wind", classes: ["Fighter"], type: "Class Feature", desc: "Regain 1d10 + fighter level hit points as a bonus action once per short or long rest." },
-  { name: "Sneak Attack", classes: ["Rogue"], type: "Class Feature", desc: "Deal extra damage once per turn with advantage or adjacent ally." },
-  { name: "Cunning Action", classes: ["Rogue"], type: "Class Feature", desc: "Take a bonus action on each turn to Dash, Disengage, or Hide." },
-  { name: "Rage", classes: ["Barbarian"], type: "Class Feature", desc: "Enter a rage for advantage on Strength checks, weapon damage bonus, and physical resistance." },
-  { name: "Reckless Attack", classes: ["Barbarian"], type: "Class Feature", desc: "Gain advantage on melee weapon attack rolls using Strength during your turn." },
-  { name: "Divine Smite", classes: ["Paladin"], type: "Class Feature", desc: "Expending a spell slot deals radiant damage to a struck creature." },
-  { name: "Lay on Hands", classes: ["Paladin"], type: "Class Feature", desc: "Pool of healing power replenishing on long rest (5 × paladin level)." },
-  { name: "Wild Shape", classes: ["Druid"], type: "Class Feature", desc: "Magically assume the shape of a beast you have seen before." },
-  { name: "Bardic Inspiration", classes: ["Bard"], type: "Class Feature", desc: "Add an inspiration die to an ability check, attack roll, or saving throw." },
-  { name: "Ki / Flurry of Blows", classes: ["Monk"], type: "Class Feature", desc: "Harness martial energy to make extra unarmed strikes or dodge." },
-  { name: "Font of Magic", classes: ["Sorcerer"], type: "Class Feature", desc: "Metamagic and sorcery points to alter or create spell slots." },
-  { name: "Eldritch Invocations", classes: ["Warlock"], type: "Class Feature", desc: "Occult lore fragments that bestow permanent magical abilities." },
-  { name: "Darkvision", races: ["Elf", "Dwarf", "Tiefling", "Gnome", "Half-Orc"], type: "Racial Trait", desc: "See in dim light within 60 feet as if it were bright light, and in darkness as if dim light." },
-  { name: "Fey Ancestry", races: ["Elf", "Half-Elf"], type: "Racial Trait", desc: "Advantage on saving throws against being charmed, and magic cannot put you to sleep." },
-  { name: "Dwarven Resilience", races: ["Dwarf"], type: "Racial Trait", desc: "Advantage on saving throws against poison, and resistance against poison damage." },
-  { name: "Lucky", type: "Feat", desc: "You have 3 luck points per long rest. Whenever you make an attack roll, an ability check, or a saving throw, you can spend one luck point to roll an additional d20." },
-  { name: "War Caster", type: "Feat", desc: "You have advantage on Constitution saving throws that you make to maintain your concentration on a spell when you take damage." },
-  { name: "Great Weapon Master", type: "Feat", desc: "Before you make a melee attack with a heavy weapon that you are proficient with, you can choose to take a -5 penalty to the attack roll to add +10 to the attack's damage." },
-  { name: "Sharpshooter", type: "Feat", desc: "Attacking at long range doesn't impose disadvantage. Before making an attack with a ranged weapon, you can take a -5 penalty to hit for +10 damage." }
+  // Deduplicated core fallback list (full Lv 1-20 & racial/feat data comes from rules5e-data.js & rules2024-data.js)
+  { name: "Darkvision", races: ["Elf", "Dwarf", "Tiefling", "Gnome", "Half-Orc"], ruleset: "2014", source: "PHB '14", type: "Racial Trait", desc: "See in dim light within 60 feet as if it were bright light, and in darkness as if dim light (grayscale)." },
+  { name: "Fey Ancestry", races: ["Elf", "Half-Elf"], ruleset: "2014", source: "PHB '14", type: "Racial Trait", desc: "Advantage on saving throws against being charmed, and magic cannot put you to sleep." },
+  { name: "Dwarven Resilience", races: ["Dwarf"], ruleset: "2014", source: "PHB '14", type: "Racial Trait", desc: "Advantage on saving throws against poison, and resistance against poison damage." }
 ];
 
 // Merge comprehensive 5e compendium data from rules5e-data.js without duplicating keys
@@ -515,18 +504,24 @@ const BUILTIN_TRAITS = [
     });
   }
   const existingTraitNames = new Set(BUILTIN_TRAITS.map((t) => (t?.name || "").toLowerCase()));
-  if (window.DND_FULL_CLASS_FEATURES) {
-    Object.entries(window.DND_FULL_CLASS_FEATURES).forEach(([clsName, feats]) => {
+  const classFeatures2014 = window.DND_CLASS_FEATURES_2014 || window.DND_FULL_CLASS_FEATURES;
+  if (classFeatures2014) {
+    Object.entries(classFeatures2014).forEach(([clsName, feats]) => {
       (feats || []).forEach((f) => {
-        const key = (f?.name || "").toLowerCase();
-        if (!key || existingTraitNames.has(key)) return;
-        existingTraitNames.add(key);
+        const key = `${(f?.name || "").toLowerCase()}__${clsName.toLowerCase()}`;
+        if (!f?.name) return;
+        const already = BUILTIN_TRAITS.some((bt) => (bt.name || "").toLowerCase() === f.name.toLowerCase() && (bt.ruleset || "2014") === "2014");
+        if (already && existingTraitNames.has(f.name.toLowerCase())) return;
+        existingTraitNames.add(f.name.toLowerCase());
         BUILTIN_TRAITS.push({
           name: f.name,
           classes: [clsName],
           level: f.lvl,
           type: "Class Feature",
+          ruleset: "2014",
+          source: f.source || "PHB '14",
           maxUses: f.maxUses || 0,
+          usesFormula: f.usesFormula || "",
           restType: f.restType || "long",
           desc: f.desc
         });
@@ -538,13 +533,91 @@ const BUILTIN_TRAITS = [
       const key = (t?.name || "").toLowerCase();
       if (key && !existingTraitNames.has(key)) {
         existingTraitNames.add(key);
-        BUILTIN_TRAITS.push(t);
+        BUILTIN_TRAITS.push({ ruleset: "2014", source: t.source || "PHB '14", ...t });
       }
     });
   }
 })();
 
 /* UTILITIES, OS DETECTION & HELPERS */
+
+function normalizeRuleset(val) {
+  return String(val || "").trim() === "2024" ? "2024" : "2014";
+}
+
+function getActiveRuleset() {
+  return normalizeRuleset(myCharacterRuleset);
+}
+
+function computeFeatureMaxUses(feat, level = 1, mods = {}) {
+  if (!feat) return 0;
+  const lvl = Math.min(20, Math.max(1, parseInt(level, 10) || 1));
+  const pb = getProfBonus(lvl);
+  const formula = String(feat.usesFormula || "").trim().toLowerCase();
+  if (formula) {
+    if (formula === "pb") return pb;
+    if (formula === "half-pb" || formula === "ceil-half-pb") return Math.ceil(pb / 2);
+    if (formula === "lvl" || formula === "level") return lvl;
+    if (formula === "half-lvl") return Math.max(1, Math.floor(lvl / 2));
+    if (formula === "lvl*5" || formula === "5*lvl") return lvl * 5;
+    if (formula === "1+lvl") return 1 + lvl;
+    if (/^(str|dex|con|int|wis|cha)\*2$/.test(formula)) {
+      const stat = formula.split("*")[0];
+      const m = typeof mods[stat] === "number"
+        ? mods[stat]
+        : getModifier(parseInt(document.getElementById(`attr_${stat}`)?.value, 10) || 10);
+      return Math.max(2, m * 2);
+    }
+    if (["str", "dex", "con", "int", "wis", "cha"].includes(formula)) {
+      const m = typeof mods[formula] === "number"
+        ? mods[formula]
+        : getModifier(parseInt(document.getElementById(`attr_${formula}`)?.value, 10) || 10);
+      return Math.max(1, m);
+    }
+    if (/^1\+(str|dex|con|int|wis|cha)$/.test(formula)) {
+      const stat = formula.slice(2);
+      const m = typeof mods[stat] === "number"
+        ? mods[stat]
+        : getModifier(parseInt(document.getElementById(`attr_${stat}`)?.value, 10) || 10);
+      return Math.max(1, 1 + m);
+    }
+  }
+  return Math.max(0, parseInt(feat.maxUses, 10) || 0);
+}
+
+function updateRulesetBadgeUI() {
+  const rs = getActiveRuleset();
+  const badge = document.getElementById("charRulesetBadge");
+  if (badge) {
+    badge.textContent = `5e ${rs}`;
+    badge.classList.toggle("ruleset-2014", rs === "2014");
+    badge.classList.toggle("ruleset-2024", rs === "2024");
+    badge.title = `Active D&D 5e Ruleset: ${rs}. Click to switch between 2014 and 2024 rules.`;
+    badge.setAttribute("aria-label", `Active D&D 5e ruleset: ${rs}. Click to switch between 2014 and 2024 rules.`);
+  }
+  const raceLabel = document.getElementById("charRacePillLabel");
+  if (raceLabel) raceLabel.textContent = rs === "2024" ? "Species" : "Race";
+  const raceInput = document.getElementById("charRace");
+  if (raceInput) raceInput.dataset.placeholder = rs === "2024" ? "Species..." : "Race...";
+}
+
+function setCharacterRuleset(edition, options = {}) {
+  const next = normalizeRuleset(edition);
+  const { silent = false, save = true } = options;
+  myCharacterRuleset = next;
+  updateRulesetBadgeUI();
+  renderClassDropdown(getPlainTextFieldValue(document.getElementById("charClass")));
+  renderRaceDropdown(getPlainTextFieldValue(document.getElementById("charRace")));
+  renderSubclassDropdown(getPlainTextFieldValue(document.getElementById("charSubclass")));
+  if (document.getElementById("spellModal")?.classList.contains("open")) {
+    filterAndRenderSpells(document.getElementById("spellSearchInput")?.value || "");
+  }
+  if (document.getElementById("traitModal")?.classList.contains("open")) {
+    filterAndRenderTraits(document.getElementById("traitSearchInput")?.value || "");
+  }
+  if (save) saveSheet(true);
+  if (!silent) showStatus(`Switched character ruleset to D&D 5e ${next}.`);
+}
 
 function detectOSAndSetShortcut() {
   const kbdEl = document.getElementById("quickActionShortcutKbd");
@@ -1102,6 +1175,15 @@ function showStatus(text, options = {}) {
 
 function getModifier(score) {
   return Math.floor((score - 10) / 2);
+}
+
+function getCurrentAbilityMods() {
+  const mods = {};
+  ["str", "dex", "con", "int", "wis", "cha"].forEach((k) => {
+    const score = parseInt(document.getElementById(`attr_${k}`)?.value, 10);
+    mods[k] = getModifier(Number.isNaN(score) ? 10 : score);
+  });
+  return mods;
 }
 
 function getProfBonus(level) {
@@ -3769,6 +3851,7 @@ function extractFullCharacterPayload(charData) {
     name: stripRichHtmlToPlainText(charData?.name || f.charName) || "Unnamed Adventurer",
     charClass: stripRichHtmlToPlainText(f.charClass),
     charSubclass: stripRichHtmlToPlainText(f.charSubclass),
+    ruleset: normalizeRuleset(charData?.ruleset || myCharacterRuleset),
     classLevels: rawClassLevels,
     charRace: stripRichHtmlToPlainText(f.charRace),
     charBackground: stripRichHtmlToPlainText(f.charBackground),
@@ -4338,6 +4421,9 @@ function saveSheet(quiet = false) {
     conditions: myActiveConditions,
     classLevels: myClassLevels,
     blurredPills: myBlurredPills,
+    ruleset: getActiveRuleset(),
+    weaponMasteries: Array.isArray(myWeaponMasteries) ? myWeaponMasteries : [],
+    optionalFeatures: (myOptionalFeatures && typeof myOptionalFeatures === "object") ? myOptionalFeatures : {},
     handouts: myHandouts,
     claimedHandouts: myClaimedHandoutIds,
     appearance: myCharacterAppearance || null,
@@ -4441,6 +4527,9 @@ function applyCharacterData(charData) {
   myActiveConditions = Array.isArray(charData.conditions) ? charData.conditions : [];
   myBlurredPills = charData.blurredPills || [];
   myClassLevels = Array.isArray(charData.classLevels) ? charData.classLevels : [];
+  myCharacterRuleset = normalizeRuleset(charData.ruleset || "2014");
+  myWeaponMasteries = Array.isArray(charData.weaponMasteries) ? charData.weaponMasteries : [];
+  myOptionalFeatures = (charData.optionalFeatures && typeof charData.optionalFeatures === "object") ? charData.optionalFeatures : {};
   myHandouts = charData.handouts || [];
   myClaimedHandoutIds = charData.claimedHandouts || [];
   myCharacterAppearance = (charData.appearance && typeof charData.appearance === "object") ? charData.appearance : null;
@@ -4462,6 +4551,7 @@ function applyCharacterData(charData) {
   renderBlurredPills();
   renderHandoutsGrid();
   if (typeof renderQuickActions === "function") renderQuickActions();
+  updateRulesetBadgeUI();
   if (typeof applyAppearancePrefs === "function" && typeof getEffectiveAppearancePrefs === "function") {
     applyAppearancePrefs(getEffectiveAppearancePrefs());
   }
@@ -4495,6 +4585,7 @@ function loadSheet() {
       renderConditionChips();
       renderBlurredPills();
       renderHandoutsGrid();
+      updateRulesetBadgeUI();
     }
   }
 }
@@ -4516,6 +4607,9 @@ function resetSheet(options = {}) {
   myActiveConditions = [];
   myBlurredPills = [];
   myClassLevels = [];
+  myCharacterRuleset = "2014";
+  myWeaponMasteries = [];
+  myOptionalFeatures = {};
   myHandouts = [];
   myClaimedHandoutIds = [];
   myCharacterAppearance = null;
@@ -4541,6 +4635,7 @@ function resetSheet(options = {}) {
   renderBlurredPills();
   renderHandoutsGrid();
   if (typeof renderQuickActions === "function") renderQuickActions();
+  updateRulesetBadgeUI();
   if (typeof applyAppearancePrefs === "function" && typeof getEffectiveAppearancePrefs === "function") {
     applyAppearancePrefs(getEffectiveAppearancePrefs());
   }
@@ -4808,8 +4903,29 @@ function renderRaceDropdown(filter = "") {
   const dropdown = document.getElementById("raceDropdown");
   if (!dropdown) return;
   const q = filter.toLowerCase().trim();
+  const rs = getActiveRuleset();
 
   let html = "";
+  if (rs === "2024" && typeof window !== "undefined" && window.DND_SPECIES_2024) {
+    Object.entries(window.DND_SPECIES_2024).forEach(([spName, spData]) => {
+      const lineages = Array.isArray(spData.lineages) ? spData.lineages : [];
+      const lnMatches = lineages.filter((ln) => ln.toLowerCase().includes(q));
+      const spMatches = spName.toLowerCase().includes(q);
+      if (spMatches || lnMatches.length > 0) {
+        html += `<div class="dropdown-header-item">${escapeHtml(spName)} (2024)</div>`;
+        if (!q || spMatches) {
+          html += `<div class="dropdown-item select-race-item" role="option" tabindex="-1" data-name="${escapeHtml(spName)}">${escapeHtml(spName)} (Species)</div>`;
+        }
+        const listToDisplay = q && !spMatches ? lnMatches : lineages;
+        listToDisplay.forEach((ln) => {
+          html += `<div class="dropdown-item subrace-item select-race-item" role="option" tabindex="-1" data-name="${escapeHtml(`${spName} (${ln})`)}">${escapeHtml(`${spName} (${ln})`)}</div>`;
+        });
+      }
+    });
+    dropdown.innerHTML = html || `<div class="dropdown-item" style="color: var(--text-dim); cursor:default;">No 2024 species match</div>`;
+    return;
+  }
+
   DND_RACES_CATALOG.forEach((group) => {
     const subMatches = group.subraces.filter((s) => s.toLowerCase().includes(q));
     const raceMatches = group.race.toLowerCase().includes(q);
@@ -4835,21 +4951,25 @@ function renderSubclassDropdown(filter = "") {
   const dropdown = document.getElementById("subclassDropdown");
   if (!dropdown) return;
   const q = filter.toLowerCase().trim();
+  const rs = getActiveRuleset();
   const activeClass = getPlainTextFieldValue(document.getElementById("charClass"));
-  const classSubs = typeof getSubclassesForClass === "function" ? getSubclassesForClass(activeClass) : [];
+  const classSubs = typeof getSubclassesForClass === "function" ? getSubclassesForClass(activeClass, rs) : [];
+  const catalog = typeof getSubclassCatalog === "function"
+    ? getSubclassCatalog(rs)
+    : (typeof DND_SUBCLASS_CATALOG === "object" ? DND_SUBCLASS_CATALOG : {});
 
   let html = "";
   if (classSubs.length > 0) {
     const filtered = classSubs.filter((s) => !q || s.toLowerCase().includes(q));
     if (filtered.length > 0) {
-      html += `<div class="dropdown-header-item">${escapeHtml(activeClass)} Subclasses</div>`;
+      html += `<div class="dropdown-header-item">${escapeHtml(activeClass)} Subclasses (${rs})</div>`;
       html += filtered.map((s) => `<div class="dropdown-item select-subclass-item" role="option" tabindex="-1" data-name="${escapeHtml(s)}">${escapeHtml(s)}</div>`).join("");
     }
-  } else if (typeof DND_SUBCLASS_CATALOG === "object") {
-    Object.entries(DND_SUBCLASS_CATALOG).forEach(([clsName, subs]) => {
+  } else if (catalog && typeof catalog === "object") {
+    Object.entries(catalog).forEach(([clsName, subs]) => {
       const matches = Object.keys(subs).filter((s) => !q || s.toLowerCase().includes(q) || clsName.toLowerCase().includes(q));
       if (matches.length > 0) {
-        html += `<div class="dropdown-header-item">${escapeHtml(clsName)}</div>`;
+        html += `<div class="dropdown-header-item">${escapeHtml(clsName)} (${rs})</div>`;
         html += matches.map((s) => `<div class="dropdown-item select-subclass-item" role="option" tabindex="-1" data-name="${escapeHtml(s)}" data-class="${escapeHtml(clsName)}">${escapeHtml(s)}</div>`).join("");
       }
     });
@@ -5026,19 +5146,53 @@ async function fetchAPI(url) {
   }
 }
 
+function syncRulesetFilterBarUI(barId, mode) {
+  const bar = document.getElementById(barId);
+  if (!bar) return;
+  bar.querySelectorAll(".compendium-ruleset-btn").forEach((btn) => {
+    const active = btn.dataset.rulesetFilter === mode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
 async function loadAllSpells() {
-  allSpellsCache = [...BUILTIN_SPELLS];
+  const list2014 = BUILTIN_SPELLS.map((s) => ({
+    ...s,
+    ruleset: normalizeRuleset(s.ruleset || "2014"),
+    source: s.source || "PHB '14"
+  }));
+  if (typeof window !== "undefined" && typeof window.hydrate2024SpellsFromBase === "function") {
+    window.hydrate2024SpellsFromBase(list2014);
+  }
+  const list2024 = (typeof window !== "undefined" && Array.isArray(window.DND_SPELLS_2024))
+    ? window.DND_SPELLS_2024.map((s) => ({ ...s, ruleset: "2024", source: s.source || "PHB '24" }))
+    : [];
+
+  const seen = new Set();
+  allSpellsCache = [];
+  [...list2014, ...list2024].forEach((sp) => {
+    const key = `${(sp.name || "").toLowerCase()}__${sp.ruleset}`;
+    if (!sp.name || seen.has(key)) return;
+    seen.add(key);
+    allSpellsCache.push(sp);
+  });
+
   try {
     const data = await fetchAPI("https://www.dnd5eapi.co/api/spells");
     if (data && Array.isArray(data.results)) {
-      const existing = new Set(allSpellsCache.map((s) => s.name.toLowerCase()));
       data.results.forEach((s) => {
-        if (!existing.has(s.name.toLowerCase())) {
+        const key = `${(s.name || "").toLowerCase()}__2014`;
+        if (!seen.has(key)) {
+          seen.add(key);
           const lvl = SRD_SPELL_LEVELS[s.index] !== undefined ? SRD_SPELL_LEVELS[s.index] : 1;
           allSpellsCache.push({
             name: s.name,
+            level: lvl,
             levelTag: lvl === 0 ? "Cantrip" : `Level ${lvl}`,
             type: lvl === 0 ? "Cantrip" : `Level ${lvl}`,
+            ruleset: "2014",
+            source: "SRD 5.1",
             url: s.url,
             index: s.index
           });
@@ -5048,20 +5202,20 @@ async function loadAllSpells() {
   } catch (err) {
     console.warn("Spells API offline; using built-ins only.", err);
   }
-  allSpellsCache.sort((a, b) => a.name.localeCompare(b.name));
+  allSpellsCache.sort((a, b) => a.name.localeCompare(b.name) || (a.ruleset || "2014").localeCompare(b.ruleset || "2014"));
 }
 
 function normalizeSpellLookupKey(name) {
   return String(name || "")
     .toLowerCase()
-    .replace(/^(melf's|leomund's|evard's|bigby's|tasha's|otiluke's|rary's|nystul's|drawmij's|mordenkainen's|tenser's)\s+/i, "")
+    .replace(/^(melf's|leomund's|evard's|bigby's|tasha's|otiluke's|rary's|nystul's|drawmij's|mordenkainen's|tenser's|jallarzi's|yolande's|raulothim's|raolothim's)\s+/i, "")
     .replace(/[^a-z0-9]+/g, "");
 }
 
-function getSubclassExpandedSpellSet(className, subclassName, level = 20) {
+function getSubclassExpandedSpellSet(className, subclassName, level = 20, ruleset = getActiveRuleset()) {
   const set = new Set();
   if (typeof getSubclassSpellsUpToLevel !== "function") return set;
-  getSubclassSpellsUpToLevel(className, subclassName, level).forEach((entry) => {
+  getSubclassSpellsUpToLevel(className, subclassName, level, ruleset).forEach((entry) => {
     set.add(normalizeSpellLookupKey(entry.spell));
   });
   return set;
@@ -5072,21 +5226,30 @@ function filterAndRenderSpells(query = "") {
   if (!container) return;
 
   const q = query.toLowerCase().trim();
+  const activeRuleset = getActiveRuleset();
+  const filterMode = activeSpellCompendiumRuleset || "active";
+  const targetRuleset = filterMode === "active" ? activeRuleset : filterMode;
+  syncRulesetFilterBarUI("spellRulesetFilterBar", filterMode);
+
   const activeClass = getPlainTextFieldValue(document.getElementById("charClass"));
   const activeSubclass = getPlainTextFieldValue(document.getElementById("charSubclass"));
 
   // Allow searching by a subclass name (e.g. "Gloom Stalker", "Eldritch Knight") in the Grimoire compendium.
   let matchedSubclassDef = null;
   if (q && typeof getSubclassDefinition === "function") {
-    matchedSubclassDef = getSubclassDefinition("", q);
+    matchedSubclassDef = getSubclassDefinition("", q, targetRuleset === "all" ? activeRuleset : targetRuleset);
   }
   const matchedSubSpellSet = matchedSubclassDef
-    ? getSubclassExpandedSpellSet(matchedSubclassDef.className, matchedSubclassDef.subclassName, 20)
+    ? getSubclassExpandedSpellSet(matchedSubclassDef.className, matchedSubclassDef.subclassName, 20, targetRuleset === "all" ? activeRuleset : targetRuleset)
     : new Set();
-  const activeSubSpellSet = getSubclassExpandedSpellSet(activeClass, activeSubclass, 20);
-  const activeSubDef = typeof getSubclassDefinition === "function" ? getSubclassDefinition(activeClass, activeSubclass) : null;
+  const activeSubSpellSet = getSubclassExpandedSpellSet(activeClass, activeSubclass, 20, targetRuleset === "all" ? activeRuleset : targetRuleset);
+  const activeSubDef = typeof getSubclassDefinition === "function"
+    ? getSubclassDefinition(activeClass, activeSubclass, targetRuleset === "all" ? activeRuleset : targetRuleset)
+    : null;
 
   const filtered = allSpellsCache.filter((s) => {
+    const spRuleset = normalizeRuleset(s.ruleset || "2014");
+    if (targetRuleset !== "all" && spRuleset !== targetRuleset) return false;
     if (!q) return true;
     const normName = normalizeSpellLookupKey(s.name);
     if (matchedSubSpellSet.size > 0 && matchedSubSpellSet.has(normName)) return true;
@@ -5097,6 +5260,7 @@ function filterAndRenderSpells(query = "") {
       (s.levelTag && s.levelTag.toLowerCase().includes(q)) ||
       (s.schoolTag && s.schoolTag.toLowerCase().includes(q)) ||
       (s.classesTag && s.classesTag.toLowerCase().includes(q)) ||
+      (s.source && s.source.toLowerCase().includes(q)) ||
       (s.components && s.components.toLowerCase().includes(q)) ||
       (q === "ritual" && spellIsRitual(s)) ||
       (q === "concentration" && spellIsConcentration(s)) ||
@@ -5104,7 +5268,7 @@ function filterAndRenderSpells(query = "") {
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = `<p class="loading-text">No spells found matching "${escapeHtml(query)}".</p>`;
+    container.innerHTML = `<p class="loading-text">No spells found matching "${escapeHtml(query)}" (${targetRuleset === "all" ? "All Rulesets" : `5e ${targetRuleset}`}).</p>`;
     return;
   }
 
@@ -5113,13 +5277,17 @@ function filterAndRenderSpells(query = "") {
     : "";
 
   container.innerHTML = notice + filtered.slice(0, 250).map((spell) => {
+    const rs = normalizeRuleset(spell.ruleset || "2014");
+    const src = spell.source || (rs === "2024" ? "PHB '24" : "PHB '14");
     const isCantrip = (spell.levelTag || "").toLowerCase().includes("cantrip");
     const shortComp = spell.components ? String(spell.components).replace(/\s*\([^)]*\)/g, "") : "";
     return `
-      <div class="spell-option-item spell-pick-row" data-name="${escapeHtml(spell.name)}" data-url="${escapeHtml(spell.url || "")}">
+      <div class="spell-option-item spell-pick-row" data-name="${escapeHtml(spell.name)}" data-ruleset="${rs}" data-url="${escapeHtml(spell.url || "")}">
         <div class="spell-option-details">
           <span class="spell-option-title">${escapeHtml(spell.name)}</span>
           <div class="spell-meta-tags">
+            <span class="tag-pill ruleset-pill-${rs}">${rs}</span>
+            <span class="tag-pill source-pill">${escapeHtml(src)}</span>
             <span class="tag-pill ${isCantrip ? "tag-cantrip" : "tag-level"}">${escapeHtml(spell.levelTag || "Spell")}</span>
             ${spell.schoolTag ? `<span class="tag-pill ${getSchoolCssClass(spell.schoolTag)}">${escapeHtml(spell.schoolTag)}</span>` : ""}
             ${shortComp ? `<span class="tag-pill">${escapeHtml(shortComp)}</span>` : ""}
@@ -5134,17 +5302,153 @@ function filterAndRenderSpells(query = "") {
 }
 
 async function loadAllTraits() {
-  const subclassTraits = typeof buildSubclassTraitEntries === "function" ? buildSubclassTraitEntries() : [];
-  allTraitsCache = [...BUILTIN_TRAITS, ...subclassTraits];
+  const subclassTraits = typeof buildSubclassTraitEntries === "function" ? buildSubclassTraitEntries("all") : [];
+  const list2024 = [];
+
+  if (typeof window !== "undefined") {
+    if (window.DND_OPTIONAL_CLASS_FEATURES_2014) {
+      Object.entries(window.DND_OPTIONAL_CLASS_FEATURES_2014).forEach(([clsName, feats]) => {
+        (feats || []).forEach((f) => {
+          list2024.push({
+            name: f.name,
+            classes: [clsName],
+            level: f.lvl,
+            type: "Optional Class Feature (TCoE)",
+            ruleset: "2014",
+            source: f.source || "TCoE",
+            optional: true,
+            replaces: f.replaces || "",
+            maxUses: f.maxUses || 0,
+            usesFormula: f.usesFormula || "",
+            restType: f.restType || "long",
+            desc: f.desc
+          });
+        });
+      });
+    }
+    if (window.DND_CLASS_FEATURES_2024) {
+      Object.entries(window.DND_CLASS_FEATURES_2024).forEach(([clsName, feats]) => {
+        (feats || []).forEach((f) => {
+          list2024.push({
+            name: f.name,
+            classes: [clsName],
+            level: f.lvl,
+            type: "Class Feature",
+            ruleset: "2024",
+            source: f.source || "PHB '24",
+            maxUses: f.maxUses || 0,
+            usesFormula: f.usesFormula || "",
+            restType: f.restType || "long",
+            desc: f.desc
+          });
+        });
+      });
+    }
+    if (window.DND_FEATS_2024) {
+      const feats24List = Array.isArray(window.DND_FEATS_2024) ? window.DND_FEATS_2024 : Object.values(window.DND_FEATS_2024);
+      feats24List.forEach((meta) => {
+        if (!meta || !meta.name) return;
+        const cat = meta.category || "General";
+        list2024.push({
+          name: meta.name,
+          type: `${cat} Feat`,
+          ruleset: "2024",
+          source: meta.source || "PHB '24",
+          featCategory: cat,
+          level: meta.minLevel || (cat === "Epic Boon" ? 19 : cat === "General" ? 4 : 1),
+          maxUses: meta.maxUses || 0,
+          usesFormula: meta.usesFormula || "",
+          restType: meta.restType || "long",
+          desc: meta.desc || ""
+        });
+      });
+    }
+    if (window.DND_WEAPON_MASTERIES_2024) {
+      Object.entries(window.DND_WEAPON_MASTERIES_2024).forEach(([mName, meta]) => {
+        list2024.push({
+          name: `Weapon Mastery: ${mName}`,
+          type: "Weapon Mastery",
+          ruleset: "2024",
+          source: meta.source || "PHB '24",
+          desc: meta.desc || ""
+        });
+      });
+    }
+    if (window.DND_SPECIES_2024) {
+      Object.entries(window.DND_SPECIES_2024).forEach(([spName, spMeta]) => {
+        (spMeta.traits || []).forEach((tr) => {
+          list2024.push({
+            name: tr.name,
+            races: [spName],
+            type: "Species Trait",
+            ruleset: "2024",
+            source: spMeta.source || "PHB '24",
+            maxUses: tr.maxUses || 0,
+            usesFormula: tr.usesFormula || "",
+            restType: tr.restType || "long",
+            desc: tr.desc || ""
+          });
+        });
+        if (spMeta.lineageDetails) {
+          Object.entries(spMeta.lineageDetails).forEach(([lnName, lnMeta]) => {
+            (lnMeta.traits || []).forEach((tr) => {
+              list2024.push({
+                name: tr.name,
+                races: [spName, lnName],
+                type: "Species Lineage Trait",
+                ruleset: "2024",
+                source: spMeta.source || "PHB '24",
+                maxUses: tr.maxUses || 0,
+                usesFormula: tr.usesFormula || "",
+                restType: tr.restType || "long",
+                desc: tr.desc || ""
+              });
+            });
+          });
+        }
+      });
+    }
+    if (window.DND_CLASS_OPTIONS_2024) {
+      (window.DND_CLASS_OPTIONS_2024.fightingStyles || []).forEach((opt) => list2024.push({ ...opt, type: opt.type || "Fighting Style", ruleset: "2024", source: opt.source || "PHB '24" }));
+      (window.DND_CLASS_OPTIONS_2024.invocations || []).forEach((opt) => list2024.push({ ...opt, type: "Eldritch Invocation", classes: ["Warlock"], ruleset: "2024", source: opt.source || "PHB '24" }));
+      (window.DND_CLASS_OPTIONS_2024.metamagic || []).forEach((opt) => list2024.push({ ...opt, type: "Metamagic", classes: ["Sorcerer"], ruleset: "2024", source: opt.source || "PHB '24" }));
+    }
+  }
+
+  const seen = new Set();
+  allTraitsCache = [];
+  const pushTrait = (t) => {
+    if (!t || !t.name) return;
+    const rs = normalizeRuleset(t.ruleset || "2014");
+    const subKey = (t.subclass || "").toLowerCase();
+    const clsKey = Array.isArray(t.classes) ? t.classes.join(",").toLowerCase() : "";
+    const key = `${t.name.toLowerCase()}__${rs}__${subKey || clsKey}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    allTraitsCache.push({
+      ...t,
+      ruleset: rs,
+      source: t.source || (rs === "2024" ? "PHB '24" : "PHB '14")
+    });
+  };
+
+  BUILTIN_TRAITS.forEach(pushTrait);
+  subclassTraits.forEach(pushTrait);
+  list2024.forEach(pushTrait);
+
   try {
     const data = await fetchAPI("https://www.dnd5eapi.co/api/features");
     if (data && Array.isArray(data.results)) {
-      const existing = new Set(allTraitsCache.map((t) => t.name.toLowerCase()));
       data.results.forEach((f) => {
-        if (!existing.has(f.name.toLowerCase())) {
+        const keyAny = `${f.name.toLowerCase()}__2014__`;
+        const alreadyHas2014 = allTraitsCache.some((t) => t.name.toLowerCase() === f.name.toLowerCase() && (t.ruleset || "2014") === "2014");
+        if (!alreadyHas2014 && !seen.has(keyAny)) {
+          seen.add(keyAny);
           allTraitsCache.push({
             name: f.name,
             type: "Class Feature",
+            ruleset: "2014",
+            source: "SRD 5.1",
             url: f.url,
             index: f.index
           });
@@ -5161,10 +5465,18 @@ function filterAndRenderTraits(query = "") {
   if (!container) return;
 
   const q = query.toLowerCase().trim();
+  const activeRuleset = getActiveRuleset();
+  const filterMode = activeTraitCompendiumRuleset || "active";
+  const targetRuleset = filterMode === "active" ? activeRuleset : filterMode;
+  syncRulesetFilterBarUI("traitRulesetFilterBar", filterMode);
+
   const filtered = allTraitsCache.filter((t) => {
+    const trRuleset = normalizeRuleset(t.ruleset || "2014");
+    if (targetRuleset !== "all" && trRuleset !== targetRuleset) return false;
     return !q ||
       t.name.toLowerCase().includes(q) ||
       (t.type && t.type.toLowerCase().includes(q)) ||
+      (t.source && t.source.toLowerCase().includes(q)) ||
       (t.subclass && t.subclass.toLowerCase().includes(q)) ||
       (t.classes && t.classes.some((c) => c.toLowerCase().includes(q))) ||
       (t.races && t.races.some((r) => r.toLowerCase().includes(q))) ||
@@ -5172,7 +5484,7 @@ function filterAndRenderTraits(query = "") {
   });
 
   if (filtered.length === 0) {
-    container.innerHTML = `<p class="loading-text">No features or traits found matching "${escapeHtml(query)}".</p>`;
+    container.innerHTML = `<p class="loading-text">No features or traits found matching "${escapeHtml(query)}" (${targetRuleset === "all" ? "All Rulesets" : `5e ${targetRuleset}`}).</p>`;
     return;
   }
 
@@ -5181,12 +5493,16 @@ function filterAndRenderTraits(query = "") {
     : "";
 
   container.innerHTML = notice + filtered.slice(0, 250).map((trait) => {
+    const rs = normalizeRuleset(trait.ruleset || "2014");
+    const src = trait.source || (rs === "2024" ? "PHB '24" : "PHB '14");
     const classTag = trait.classes ? trait.classes.join(", ") : (trait.races ? trait.races.join(", ") : "");
     return `
-      <div class="spell-option-item trait-pick-row" data-name="${escapeHtml(trait.name)}" data-url="${escapeHtml(trait.url || "")}" data-type="${escapeHtml(trait.type || "Feature")}">
+      <div class="spell-option-item trait-pick-row" data-name="${escapeHtml(trait.name)}" data-ruleset="${rs}" data-subclass="${escapeHtml(trait.subclass || "")}" data-url="${escapeHtml(trait.url || "")}" data-type="${escapeHtml(trait.type || "Feature")}">
         <div class="spell-option-details">
           <span class="spell-option-title">${escapeHtml(trait.name)}</span>
           <div class="spell-meta-tags">
+            <span class="tag-pill ruleset-pill-${rs}">${rs}</span>
+            <span class="tag-pill source-pill">${escapeHtml(src)}</span>
             <span class="tag-pill tag-cantrip">${escapeHtml(trait.type || "Feature")}</span>
             ${classTag ? `<span class="tag-pill ${getClassCssClass(classTag)}">${escapeHtml(classTag)}</span>` : ""}
           </div>
@@ -7701,7 +8017,8 @@ function getNormalizedClassLevels() {
   }];
 }
 
-function calculateMulticlassSpellProfile(classTracks) {
+function calculateMulticlassSpellProfile(classTracks, ruleset = getActiveRuleset()) {
+  const rs = normalizeRuleset(ruleset);
   let effectiveCasterLevel = 0;
   let singleCasterLevel = 0;
   let warlockLevel = 0;
@@ -7724,7 +8041,7 @@ function calculateMulticlassSpellProfile(classTracks) {
     const role = getClassCasterRole(t.className, t.subclass);
     if (role === "full") singleCasterLevel = t.level;
     else if (role === "half_ceil") singleCasterLevel = Math.ceil(t.level / 2);
-    else if (role === "half") singleCasterLevel = t.level >= 2 ? Math.ceil(t.level / 2) : 0;
+    else if (role === "half") singleCasterLevel = (rs === "2024" || t.level >= 2) ? Math.ceil(t.level / 2) : 0;
     else if (role === "third") singleCasterLevel = t.level >= 3 ? Math.ceil(t.level / 3) : 0;
     effectiveCasterLevel = singleCasterLevel;
   } else {
@@ -7732,7 +8049,7 @@ function calculateMulticlassSpellProfile(classTracks) {
       const role = getClassCasterRole(t.className, t.subclass);
       if (role === "full") effectiveCasterLevel += t.level;
       else if (role === "half_ceil") effectiveCasterLevel += Math.ceil(t.level / 2);
-      else if (role === "half") effectiveCasterLevel += Math.floor(t.level / 2);
+      else if (role === "half") effectiveCasterLevel += rs === "2024" ? Math.ceil(t.level / 2) : Math.floor(t.level / 2);
       else if (role === "third") effectiveCasterLevel += Math.floor(t.level / 3);
     });
   }
@@ -8186,6 +8503,7 @@ function openLevelUpModal() {
     return;
   }
 
+  const rs = getActiveRuleset();
   const tracks = getNormalizedClassLevels();
   const conMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
   const firstTrack = tracks[0] || { className: "Fighter", subclass: "", hitDie: 10, level: currentTotal, hdCur: currentTotal, hdMax: currentTotal };
@@ -8201,14 +8519,28 @@ function openLevelUpModal() {
 
   const multiSelect = document.getElementById("lvlUpMulticlassSelect");
   if (multiSelect) {
-    multiSelect.innerHTML = DND_CLASSES.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)} (d${DND_CLASS_DEFAULTS[c]?.hitDie || 8})</option>`).join("");
+    const classChoices = rs === "2024" && typeof window !== "undefined" && window.DND_CLASS_FEATURES_2024
+      ? DND_CLASSES.filter((c) => window.DND_CLASS_FEATURES_2024[c])
+      : DND_CLASSES;
+    multiSelect.innerHTML = classChoices.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)} (d${DND_CLASS_DEFAULTS[c]?.hitDie || 8})</option>`).join("");
   }
 
   const featSelect = document.getElementById("lvlUpFeatSelect");
-  if (featSelect && typeof window !== "undefined" && window.DND_FEATS_CATALOG) {
-    featSelect.innerHTML = Object.entries(window.DND_FEATS_CATALOG)
-      .map(([val, meta]) => `<option value="${escapeHtml(val)}">${escapeHtml(meta.label || meta.name || val)}</option>`)
-      .join("");
+  if (featSelect) {
+    if (rs === "2024" && typeof window !== "undefined" && Array.isArray(window.DND_FEATS_2024)) {
+      const nextTotal = currentTotal + 1;
+      const opts = [`<option value="asi">Ability Score Improvement (+2 Total)</option>`];
+      window.DND_FEATS_2024.forEach((f) => {
+        if (!f || !f.name) return;
+        if (f.category === "Epic Boon" && nextTotal < 19) return;
+        opts.push(`<option value="feat24:${escapeHtml(f.name)}">[${escapeHtml(f.category || "Feat")}] ${escapeHtml(f.name)}</option>`);
+      });
+      featSelect.innerHTML = opts.join("");
+    } else if (typeof window !== "undefined" && window.DND_FEATS_CATALOG) {
+      featSelect.innerHTML = Object.entries(window.DND_FEATS_CATALOG)
+        .map(([val, meta]) => `<option value="${escapeHtml(val)}">${escapeHtml(meta.label || meta.name || val)}</option>`)
+        .join("");
+    }
   }
 
   renderLevelUpModal();
@@ -8225,12 +8557,13 @@ function getDraftUpdatedTracks() {
 }
 
 async function fetchUnlockedFeaturesForDraft() {
-  if (!levelUpDraft) return;
+  if (!levelUpDraft || getActiveRuleset() === "2024") return;
   const targetTrack = getDraftUpdatedTracks()[levelUpDraft.advancingIndex];
   if (!targetTrack) return;
   const slug = (targetTrack.className || "").toLowerCase().replace(/[^a-z]+/g, "-");
   if (!slug) return;
   const data = await fetchAPI(`https://www.dnd5eapi.co/api/classes/${slug}/levels/${targetTrack.level}`);
+  if (!levelUpDraft) return;
   if (data && Array.isArray(data.features)) {
     levelUpDraft.unlockedApiFeatures = data.features.map((f) => ({
       name: f.name,
@@ -8244,6 +8577,7 @@ async function fetchUnlockedFeaturesForDraft() {
 function renderUnlockedFeaturesList() {
   const container = document.getElementById("lvlUpUnlockedFeaturesList");
   if (!container || !levelUpDraft) return;
+  const rs = getActiveRuleset();
   const targetTrack = getDraftUpdatedTracks()[levelUpDraft.advancingIndex];
   if (!targetTrack) return;
   const clsLower = (targetTrack.className || "").toLowerCase();
@@ -8262,41 +8596,55 @@ function renderUnlockedFeaturesList() {
 
   // Prioritize exact-level subclass features, then earlier unlocked subclass features not yet added.
   if (subName && typeof getSubclassFeaturesAtLevel === "function") {
-    getSubclassFeaturesAtLevel(targetTrack.className, subName, targetTrack.level).forEach((f) => {
-      pushUnique({ name: f.name, type: `${subName} (Lvl ${f.lvl})`, url: "", desc: f.desc, maxUses: f.maxUses || 0, restType: f.restType || "long" });
+    getSubclassFeaturesAtLevel(targetTrack.className, subName, targetTrack.level, rs).forEach((f) => {
+      pushUnique({ name: f.name, type: `${subName} (Lvl ${f.lvl})`, ruleset: rs, source: f.source || "", url: "", desc: f.desc, maxUses: f.maxUses || 0, usesFormula: f.usesFormula || "", restType: f.restType || "long" });
     });
-    getSubclassFeaturesUpToLevel(targetTrack.className, subName, targetTrack.level).forEach((f) => {
+    getSubclassFeaturesUpToLevel(targetTrack.className, subName, targetTrack.level, rs).forEach((f) => {
       if (!existingNames.has(f.name.toLowerCase())) {
-        pushUnique({ name: f.name, type: `${subName} (Lvl ${f.lvl})`, url: "", desc: f.desc, maxUses: f.maxUses || 0, restType: f.restType || "long" });
+        pushUnique({ name: f.name, type: `${subName} (Lvl ${f.lvl})`, ruleset: rs, source: f.source || "", url: "", desc: f.desc, maxUses: f.maxUses || 0, usesFormula: f.usesFormula || "", restType: f.restType || "long" });
       }
     });
   }
 
   // Exact-level & unlocked core class progression features (Lv 1-20)
-  const clsFeatures = WIZARD_CLASS_PROFILES[targetTrack.className]?.features || [];
+  const clsFeatureMap = rs === "2024"
+    ? (typeof window !== "undefined" ? window.DND_CLASS_FEATURES_2024 : null)
+    : (typeof window !== "undefined" ? window.DND_CLASS_FEATURES_2014 : null);
+  const clsFeatures = clsFeatureMap?.[targetTrack.className] || WIZARD_CLASS_PROFILES[targetTrack.className]?.features || [];
   clsFeatures.filter((f) => f.lvl === targetTrack.level).forEach((f) => {
-    pushUnique({ name: f.name, type: `${targetTrack.className} (Lvl ${f.lvl})`, url: "", desc: f.desc, maxUses: f.maxUses || 0, restType: f.restType || "long" });
+    pushUnique({ name: f.name, type: `${targetTrack.className} (Lvl ${f.lvl})`, ruleset: rs, source: f.source || "", url: "", desc: f.desc, maxUses: f.maxUses || 0, usesFormula: f.usesFormula || "", restType: f.restType || "long" });
   });
   clsFeatures.filter((f) => f.lvl < targetTrack.level).forEach((f) => {
     if (!existingNames.has(f.name.toLowerCase())) {
-      pushUnique({ name: f.name, type: `${targetTrack.className} (Lvl ${f.lvl})`, url: "", desc: f.desc, maxUses: f.maxUses || 0, restType: f.restType || "long" });
+      pushUnique({ name: f.name, type: `${targetTrack.className} (Lvl ${f.lvl})`, ruleset: rs, source: f.source || "", url: "", desc: f.desc, maxUses: f.maxUses || 0, usesFormula: f.usesFormula || "", restType: f.restType || "long" });
     }
   });
 
-  (levelUpDraft.unlockedApiFeatures || []).forEach((f) => pushUnique(f));
+  if (rs === "2014" && typeof window !== "undefined" && window.DND_OPTIONAL_CLASS_FEATURES_2014?.[targetTrack.className]) {
+    window.DND_OPTIONAL_CLASS_FEATURES_2014[targetTrack.className]
+      .filter((f) => f.lvl === targetTrack.level || (f.lvl < targetTrack.level && !existingNames.has(f.name.toLowerCase())))
+      .forEach((f) => {
+        pushUnique({ name: f.name, type: `Optional (TCoE Lvl ${f.lvl})`, ruleset: "2014", source: f.source || "TCoE", url: "", desc: f.desc, maxUses: f.maxUses || 0, usesFormula: f.usesFormula || "", restType: f.restType || "long" });
+      });
+  }
+
+  if (rs === "2014") {
+    (levelUpDraft.unlockedApiFeatures || []).forEach((f) => pushUnique(f));
+  }
 
   (allTraitsCache || BUILTIN_TRAITS).forEach((t) => {
+    if (normalizeRuleset(t.ruleset || "2014") !== rs) return;
     if (t.subclass && subName && t.subclass.toLowerCase() !== subName.toLowerCase()) return;
     if (t.subclass && !subName) return;
     const matchesClass = (t.classes || []).some((c) => clsLower.includes(c.toLowerCase())) ||
       (t.type || "").toLowerCase().includes(clsLower);
     if (matchesClass) {
-      pushUnique({ name: t.name, type: t.type || "Class Feature", url: t.url || "", desc: t.desc || "", maxUses: t.maxUses || 0, restType: t.restType || "long" });
+      pushUnique({ name: t.name, type: t.type || "Class Feature", ruleset: rs, source: t.source || "", url: t.url || "", desc: t.desc || "", maxUses: t.maxUses || 0, usesFormula: t.usesFormula || "", restType: t.restType || "long" });
     }
   });
 
   if (candidates.length === 0) {
-    container.innerHTML = `<span class="rest-hint-text">No cached features matched for ${escapeHtml(targetTrack.className)}. Use "+ Add Ability" on Tab 2 for custom features.</span>`;
+    container.innerHTML = `<span class="rest-hint-text">No cached features matched for ${escapeHtml(targetTrack.className)} (${rs}). Use "+ Add Ability" on Tab 2 for custom features.</span>`;
     return;
   }
 
@@ -8306,7 +8654,7 @@ function renderUnlockedFeaturesList() {
       <div class="lvlup-feature-item">
         <div class="lvlup-feature-meta">
           <strong>${escapeHtml(f.name)}</strong>
-          <small>${escapeHtml(f.type || "Class Feature")}</small>
+          <small>${escapeHtml(f.type || "Class Feature")} &middot; ${rs}</small>
         </div>
         <button type="button" class="btn ${added ? "btn-ghost" : "btn-gold-subtle"} btn-xs lvlup-add-feature-btn" data-feat-name="${escapeHtml(f.name)}" data-feat-type="${escapeHtml(f.type || "Class Feature")}" data-feat-url="${escapeHtml(f.url || "")}" ${added ? "disabled" : ""}>
           ${added ? "Added" : "+ Add to Features"}
@@ -8318,6 +8666,7 @@ function renderUnlockedFeaturesList() {
 
 function renderLevelUpModal() {
   if (!levelUpDraft) return;
+  const rs = getActiveRuleset();
   const oldTotal = levelUpDraft.tracks.reduce((sum, t) => sum + t.level, 0);
   const updatedTracks = getDraftUpdatedTracks();
   const newTotal = updatedTracks.reduce((sum, t) => sum + t.level, 0);
@@ -8326,22 +8675,25 @@ function renderLevelUpModal() {
   const advancingTrack = updatedTracks[levelUpDraft.advancingIndex];
   const oldConScore = parseInt(document.getElementById("attr_con")?.value, 10) || 10;
   const oldConMod = getModifier(oldConScore);
-  const featConAdd = levelUpDraft.featChoice === "resilient_con" ? 1 : 0;
-  const totalConAdd = (levelUpDraft.featChoice === "asi" ? (levelUpDraft.asiAdds.con || 0) : 0) + featConAdd;
+  const featChoiceStr = String(levelUpDraft.featChoice || "asi");
+  const featConAdd = featChoiceStr === "resilient_con" ? 1 : 0;
+  const totalConAdd = (featChoiceStr === "asi" ? (levelUpDraft.asiAdds.con || 0) : 0) + featConAdd;
   const conMod = getModifier(Math.min(20, oldConScore + totalConAdd));
   const retroConHp = Math.max(0, conMod - oldConMod) * oldTotal;
-  const toughBonusHp = levelUpDraft.featChoice === "tough" ? (newTotal * 2) : 0;
+  const isToughFeat = featChoiceStr === "tough" || /^feat24:Tough/i.test(featChoiceStr);
+  const isBoonFort = featChoiceStr === "feat24:Boon of Fortitude";
+  const toughBonusHp = isToughFeat ? (newTotal * 2) : (isBoonFort ? 40 : 0);
 
   const sumBadge = document.getElementById("lvlUpSummaryBadge");
   if (sumBadge) {
-    sumBadge.textContent = `Level ${oldTotal} → ${newTotal} (PB ${formatSigned(newProf)}${newProf > oldProf ? " ↑" : ""})`;
+    sumBadge.textContent = `Level ${oldTotal} → ${newTotal} (PB ${formatSigned(newProf)}${newProf > oldProf ? " ↑" : ""}, 5e ${rs})`;
   }
 
   const tracksBox = document.getElementById("lvlUpClassTracksList");
   if (tracksBox) {
     tracksBox.innerHTML = levelUpDraft.tracks.map((t, idx) => {
       const isAdv = idx === levelUpDraft.advancingIndex;
-      const subOpts = typeof getSubclassesForClass === "function" ? getSubclassesForClass(t.className) : [];
+      const subOpts = typeof getSubclassesForClass === "function" ? getSubclassesForClass(t.className, rs) : [];
       const listId = `lvlUpSubList_${idx}`;
       return `
         <div class="lvlup-track-row ${isAdv ? "advancing" : ""}">
@@ -8371,7 +8723,8 @@ function renderLevelUpModal() {
   if (hpDetail && advancingTrack) {
     const extraNotes = [];
     if (retroConHp > 0) extraNotes.push(`+${retroConHp} retro CON`);
-    if (toughBonusHp > 0) extraNotes.push(`+${toughBonusHp} Tough`);
+    if (isToughFeat) extraNotes.push(`+${toughBonusHp} Tough`);
+    if (isBoonFort) extraNotes.push(`+40 Boon of Fortitude`);
     hpDetail.textContent = `Advancing ${advancingTrack.className} uses d${advancingTrack.hitDie} + CON (${formatSigned(conMod)})${extraNotes.length ? ` (${extraNotes.join(", ")})` : ""}`;
   }
 
@@ -8411,8 +8764,8 @@ function renderLevelUpModal() {
   }
 
   // Spell Slots Preview
-  const oldProfile = calculateMulticlassSpellProfile(levelUpDraft.tracks);
-  const newProfile = calculateMulticlassSpellProfile(updatedTracks);
+  const oldProfile = calculateMulticlassSpellProfile(levelUpDraft.tracks, rs);
+  const newProfile = calculateMulticlassSpellProfile(updatedTracks, rs);
   const casterPill = document.getElementById("lvlUpCasterTierPill");
   if (casterPill) {
     casterPill.textContent = newProfile.warlockLevel > 0
@@ -8439,6 +8792,7 @@ function renderLevelUpModal() {
 
 function confirmLevelUp() {
   if (!levelUpDraft) return;
+  const rs = getActiveRuleset();
   const oldTotal = levelUpDraft.tracks.reduce((sum, t) => sum + (t.level || 0), 0);
   const rawUpdated = getDraftUpdatedTracks().filter((t) => (t.level || 0) > 0);
   if (rawUpdated.length === 0) return;
@@ -8454,9 +8808,10 @@ function confirmLevelUp() {
   myClassLevels = updatedTracks;
 
   const oldConMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
-  const feat = levelUpDraft.featChoice || "asi";
+  const feat = String(levelUpDraft.featChoice || "asi");
   const advTrack = updatedTracks[Math.min(levelUpDraft.advancingIndex, updatedTracks.length - 1)];
   const isAsi = advTrack && isClassAsiLevel(advTrack.className, advTrack.level);
+  let bonusFeatHp = 0;
 
   if (isAsi && feat === "asi") {
     ["str", "dex", "con", "int", "wis", "cha"].forEach((s) => {
@@ -8466,6 +8821,39 @@ function confirmLevelUp() {
         if (el) el.value = Math.min(20, (parseInt(el.value, 10) || 10) + add);
       }
     });
+  } else if (isAsi && feat.startsWith("feat24:")) {
+    const fName = feat.slice(7);
+    const fObj = Array.isArray(window.DND_FEATS_2024) ? window.DND_FEATS_2024.find((x) => x.name === fName) : null;
+    if (fObj) {
+      if (/^Tough/i.test(fObj.name)) bonusFeatHp += newTotal * 2;
+      if (fObj.name === "Boon of Fortitude") bonusFeatHp += 40;
+      if (fObj.name === "Boon of Speed") {
+        const spdEl = document.getElementById("charSpeed");
+        if (spdEl) spdEl.value = (parseInt(spdEl.value, 10) || 30) + 30;
+      } else if (/^Speedy/i.test(fObj.name)) {
+        const spdEl = document.getElementById("charSpeed");
+        if (spdEl) spdEl.value = (parseInt(spdEl.value, 10) || 30) + 10;
+      } else if (/^Alert/i.test(fObj.name)) {
+        const initEl = document.getElementById("initBonusMod");
+        if (initEl) initEl.value = (parseInt(initEl.value, 10) || 0) + getProfBonus(newTotal);
+      }
+      const modsNow = getCurrentAbilityMods();
+      const maxU = computeFeatureMaxUses(fObj, newTotal, modsNow);
+      if (!myCharacterTraits.some((t) => stripRichHtmlToPlainText(t.name).toLowerCase() === fObj.name.toLowerCase())) {
+        myCharacterTraits.push({
+          name: fObj.name,
+          type: `${fObj.category || "General"} Feat`,
+          ruleset: "2024",
+          source: fObj.source || "PHB '24",
+          desc: fObj.desc || "",
+          maxUses: maxU,
+          curUses: maxU,
+          restType: fObj.restType || "long",
+          isExpanded: false
+        });
+        renderMyTraits();
+      }
+    }
   } else if (isAsi && feat !== "asi") {
     const legacyFeats = {
       tough: { name: "Tough", hpPerLevel: 2, desc: "Your hit point maximum increases by an amount equal to twice your level (+2 HP per level)." },
@@ -8506,7 +8894,7 @@ function confirmLevelUp() {
       const traitName = featMeta.name || feat;
       const traitDesc = featMeta.desc || matchedTrait?.desc || "";
       if (!myCharacterTraits.some((t) => stripRichHtmlToPlainText(t.name).toLowerCase() === traitName.toLowerCase())) {
-        myCharacterTraits.push({ name: traitName, type: "Feat", desc: traitDesc, maxUses: 0, curUses: 0, restType: "long", isExpanded: false });
+        myCharacterTraits.push({ name: traitName, type: "Feat", ruleset: rs, desc: traitDesc, maxUses: 0, curUses: 0, restType: "long", isExpanded: false });
         renderMyTraits();
       }
     }
@@ -8530,7 +8918,7 @@ function confirmLevelUp() {
 
   const newConMod = getModifier(parseInt(document.getElementById("attr_con")?.value, 10) || 10);
   const retroConHp = Math.max(0, newConMod - oldConMod) * oldTotal;
-  const toughHp = (isAsi && feat === "tough") ? (newTotal * 2) : 0;
+  const toughHp = (isAsi && feat === "tough") ? (newTotal * 2) : bonusFeatHp;
   const hpGain = Math.max(1, parseInt(levelUpDraft.hpGain, 10) || 1) + retroConHp + toughHp;
   const maxHpEl = document.getElementById("maxHp");
   const curHpEl = document.getElementById("curHp");
@@ -8558,7 +8946,7 @@ function confirmLevelUp() {
   lastSyncedHitDiceLevel = newTotal;
 
   if (document.getElementById("lvlUpApplySlotsCb")?.checked) {
-    const profile = calculateMulticlassSpellProfile(updatedTracks);
+    const profile = calculateMulticlassSpellProfile(updatedTracks, rs);
     for (let i = 0; i < 9; i++) {
       const lvl = i + 1;
       const oldMax = parseInt(document.getElementById(`slot${lvl}_max`)?.value, 10) || 0;
@@ -9022,6 +9410,9 @@ function exportCharacterJson() {
     conditions: myActiveConditions,
     classLevels: myClassLevels,
     blurredPills: myBlurredPills,
+    ruleset: getActiveRuleset(),
+    weaponMasteries: Array.isArray(myWeaponMasteries) ? myWeaponMasteries : [],
+    optionalFeatures: (myOptionalFeatures && typeof myOptionalFeatures === "object") ? myOptionalFeatures : {},
     appearance: myCharacterAppearance || null,
     quickActions: Array.isArray(myQuickActions) ? myQuickActions : []
   };
@@ -9914,13 +10305,17 @@ document.addEventListener("click", async (e) => {
   const spellRow = e.target.closest(".spell-pick-row");
   if (spellRow) {
     const name = spellRow.dataset.name;
+    const rowRuleset = normalizeRuleset(spellRow.dataset.ruleset || getActiveRuleset());
     const url = spellRow.dataset.url;
-    const detail = allSpellsCache.find((s) => s.name.toLowerCase() === name.toLowerCase());
+    const detail = allSpellsCache.find((s) => s.name.toLowerCase() === name.toLowerCase() && normalizeRuleset(s.ruleset || "2014") === rowRuleset)
+      || allSpellsCache.find((s) => s.name.toLowerCase() === name.toLowerCase());
 
     const newSpell = {
       name: detail?.name || name,
       type: detail?.type || detail?.levelTag || "Cantrip",
       schoolTag: detail?.schoolTag || "",
+      ruleset: normalizeRuleset(detail?.ruleset || rowRuleset),
+      source: detail?.source || (rowRuleset === "2024" ? "PHB '24" : "PHB '14"),
       casting_time: detail?.casting_time || "1 Action",
       range: detail?.range || "30 ft",
       components: detail?.components || "",
@@ -9934,7 +10329,7 @@ document.addEventListener("click", async (e) => {
     saveSheet(false);
     renderMySpells();
     closeModal("spellModal");
-    showStatus(`Added ${name}!`);
+    showStatus(`Added ${name} (${newSpell.ruleset})!`);
 
     if (url && (!detail || !detail.desc)) {
       fetchAPI("https://www.dnd5eapi.co" + url).then((fetched) => {
@@ -9960,15 +10355,26 @@ document.addEventListener("click", async (e) => {
   const traitRow = e.target.closest(".trait-pick-row");
   if (traitRow) {
     const name = traitRow.dataset.name;
+    const rowRuleset = normalizeRuleset(traitRow.dataset.ruleset || getActiveRuleset());
+    const rowSub = (traitRow.dataset.subclass || "").toLowerCase();
     const url = traitRow.dataset.url;
-    const detail = allTraitsCache.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    const detail = allTraitsCache.find((t) =>
+      t.name.toLowerCase() === name.toLowerCase() &&
+      normalizeRuleset(t.ruleset || "2014") === rowRuleset &&
+      (!rowSub || (t.subclass || "").toLowerCase() === rowSub)
+    ) || allTraitsCache.find((t) => t.name.toLowerCase() === name.toLowerCase() && normalizeRuleset(t.ruleset || "2014") === rowRuleset)
+      || allTraitsCache.find((t) => t.name.toLowerCase() === name.toLowerCase());
 
+    const curLvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+    const maxUses = computeFeatureMaxUses(detail, curLvl);
     const newTrait = {
       name: detail?.name || name,
       type: detail?.type || traitRow.dataset.type || "Feature",
+      ruleset: normalizeRuleset(detail?.ruleset || rowRuleset),
+      source: detail?.source || (rowRuleset === "2024" ? "PHB '24" : "PHB '14"),
       desc: detail?.desc || "",
-      maxUses: detail?.maxUses || 0,
-      curUses: detail?.maxUses || 0,
+      maxUses,
+      curUses: maxUses,
       restType: detail?.restType || "long",
       isExpanded: false
     };
@@ -9978,7 +10384,7 @@ document.addEventListener("click", async (e) => {
     renderMyTraits();
     recalculateAll();
     closeModal("traitModal");
-    showStatus(`Added ${name}!`);
+    showStatus(`Added ${name} (${newTrait.ruleset})!`);
 
     if (url && (!detail || !detail.desc)) {
       fetchAPI("https://www.dnd5eapi.co" + url).then((fetched) => {
@@ -10498,13 +10904,20 @@ document.addEventListener("click", async (e) => {
     const fname = addFeatBtn.dataset.featName;
     const ftype = addFeatBtn.dataset.featType || "Class Feature";
     const furl = addFeatBtn.dataset.featUrl || "";
-    const detail = (allTraitsCache || BUILTIN_TRAITS).find((t) => t.name.toLowerCase() === fname.toLowerCase());
+    const rs = getActiveRuleset();
+    const traitsPool = allTraitsCache || BUILTIN_TRAITS;
+    const detail = traitsPool.find((t) => t.name.toLowerCase() === fname.toLowerCase() && normalizeRuleset(t.ruleset || "2014") === rs)
+      || traitsPool.find((t) => t.name.toLowerCase() === fname.toLowerCase());
+    const curTotalLvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+    const maxU = detail ? computeFeatureMaxUses(detail, curTotalLvl, getCurrentAbilityMods()) : 0;
     const newTrait = {
       name: fname,
       type: ftype,
+      ruleset: rs,
+      source: detail?.source || (rs === "2024" ? "PHB '24" : "PHB '14"),
       desc: detail?.desc || "",
-      maxUses: detail?.maxUses || 0,
-      curUses: detail?.maxUses || 0,
+      maxUses: maxU,
+      curUses: maxU,
       restType: detail?.restType || "long",
       isExpanded: false
     };
@@ -11867,6 +12280,25 @@ document.getElementById("spellSearchInput")?.addEventListener("input", (e) => {
 
 document.getElementById("traitSearchInput")?.addEventListener("input", (e) => {
   filterAndRenderTraits(e.target.value);
+});
+
+document.getElementById("charRulesetBadge")?.addEventListener("click", () => {
+  const next = getActiveRuleset() === "2024" ? "2014" : "2024";
+  setCharacterRuleset(next);
+});
+
+document.getElementById("spellRulesetFilterBar")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".compendium-ruleset-btn");
+  if (!btn) return;
+  activeSpellCompendiumRuleset = btn.dataset.rulesetFilter || "active";
+  filterAndRenderSpells(document.getElementById("spellSearchInput")?.value || "");
+});
+
+document.getElementById("traitRulesetFilterBar")?.addEventListener("click", (e) => {
+  const btn = e.target.closest(".compendium-ruleset-btn");
+  if (!btn) return;
+  activeTraitCompendiumRuleset = btn.dataset.rulesetFilter || "active";
+  filterAndRenderTraits(document.getElementById("traitSearchInput")?.value || "");
 });
 
 document.getElementById("gearCompendiumSearchInput")?.addEventListener("input", (e) => {
@@ -23106,7 +23538,13 @@ const WIZARD_RACE_PROFILES = {
       { name: "Gnome Cunning", desc: "You have advantage on all Intelligence, Wisdom, and Charisma saving throws against magic." }
     ],
     subraceExtras: {
-      "Rock Gnome": { profs: ["Tinker's Tools"], traits: [{ name: "Artificer's Lore & Tinker", desc: "Double proficiency on History checks related to magic items/alchemical objects/technological devices; construct tiny clockwork devices." }] },
+      "Rock Gnome": {
+        profs: ["Tinker's Tools"],
+        traits: [
+          { name: "Artificer's Lore", desc: "Add twice your proficiency bonus to Intelligence (History) checks related to magic items, alchemical objects, or technological devices." },
+          { name: "Tinker", desc: "Proficiency with tinker's tools; spend 1 hour and 10 gp to construct Tiny clockwork devices (toy, fire starter, or music box)." }
+        ]
+      },
       "Forest Gnome": { traits: [{ name: "Natural Illusionist", desc: "You know the Minor Illusion cantrip (INT)." }, { name: "Speak with Small Beasts", desc: "Communicate simple ideas with Small or smaller beasts." }] }
     }
   },
@@ -23226,7 +23664,8 @@ const WIZARD_RACE_PROFILES = {
     languages: ["Common", "Auran"], profs: [], skills: ["ste", "dec"],
     classicAsi: { dex: 2, wis: 1 },
     traits: [
-      { name: "Expert Forgery & Mimicry", desc: "Advantage on checks to produce forgeries/duplicates; accurately mimic sounds and voices you have heard." }
+      { name: "Expert Forgery", desc: "You can duplicate other creatures' handwriting and craftwork, with advantage on all checks made to produce a forgery or duplicate." },
+      { name: "Mimicry", desc: "You can accurately mimic sounds you have heard, including voices (Wisdom (Insight) vs. Deception to discern)." }
     ]
   },
   Firbolg: {
@@ -23689,9 +24128,12 @@ const WIZARD_PACKS = {
 let wizState = null;
 
 function createDefaultWizardState() {
+  const rs = typeof getActiveRuleset === "function" ? getActiveRuleset() : "2014";
+  const is24 = rs === "2024";
   return {
     step: 0,
     visitedSteps: new Set([0]),
+    ruleset: rs,
     charName: "",
     playerName: "",
     level: 1,
@@ -23700,14 +24142,21 @@ function createDefaultWizardState() {
     avatarDataUrl: "",
     avatarPresetId: "",
     race: "Human",
-    subrace: "Standard Human",
+    subrace: is24 ? "Human" : "Standard Human",
+    humanOriginFeat: "Alert (2024)",
     asiMode: "flex21",
     asiPlus2: "str",
     asiPlus1A: "con",
     asiPlus1B: "dex",
+    bgAsiMode: "flex21",
+    bgAsiPlus2: "str",
+    bgAsiPlus1A: "con",
+    bgAsiPlus1B: "dex",
     charClass: "Fighter",
     subclass: "",
     customSubclass: "",
+    optionalFeatures: {},
+    weaponMasteries: ["Longsword", "Longbow", "Javelin"],
     hpMethod: "fixed",
     rolledHpPerLevel: {},
     abilityMethod: "standard",
@@ -23740,11 +24189,98 @@ function createDefaultWizardState() {
   };
 }
 
-function wizGetRaceMeta(race, subrace) {
+function wizMapSkillNamesToKeys(list) {
+  const keys = [];
+  (list || []).forEach((item) => {
+    const raw = String(item || "").trim().toLowerCase();
+    if (!raw) return;
+    const matched = WIZARD_SKILLS.find((sk) => sk.key === raw || sk.label.toLowerCase() === raw);
+    if (matched) keys.push(matched.key);
+  });
+  return keys;
+}
+
+function wizGetBackgroundMeta(bgName, ruleset = (wizState?.ruleset || getActiveRuleset())) {
+  const rs = normalizeRuleset(ruleset);
+  if (rs === "2024" && typeof window !== "undefined" && window.DND_BACKGROUNDS_2024) {
+    const raw = window.DND_BACKGROUNDS_2024[bgName] || window.DND_BACKGROUNDS_2024.Soldier || Object.values(window.DND_BACKGROUNDS_2024)[0];
+    if (raw) {
+      const originFeatName = raw.originFeat || "Tough";
+      const featCatalog = Array.isArray(window.DND_FEATS_2024) ? window.DND_FEATS_2024 : [];
+      const matchedFeat = featCatalog.find((f) => {
+        const clean = (f.name || "").replace(/\s*\(2024\)\s*$/i, "").toLowerCase();
+        return clean === originFeatName.toLowerCase() || (f.name || "").toLowerCase() === originFeatName.toLowerCase();
+      });
+      return {
+        is2024: true,
+        skills: wizMapSkillNamesToKeys(raw.skills || []),
+        tools: raw.tool ? [raw.tool] : [],
+        languages: [],
+        gp: typeof raw.gp === "number" ? raw.gp : 15,
+        gear: typeof raw.gear === "string" ? raw.gear.split(/,\s*/).filter(Boolean) : (raw.gear || []),
+        asiOptions: Array.isArray(raw.asiOptions) ? raw.asiOptions : ["str", "con", "dex"],
+        originFeat: matchedFeat ? matchedFeat.name : originFeatName,
+        originFeatDesc: matchedFeat?.desc || raw.desc || "",
+        feature: {
+          name: `Origin Feat: ${matchedFeat ? matchedFeat.name : originFeatName}`,
+          desc: matchedFeat?.desc || raw.desc || ""
+        }
+      };
+    }
+  }
+  return WIZARD_BACKGROUNDS[bgName] || WIZARD_BACKGROUNDS.Soldier;
+}
+
+function wizSyncBackground2024Asi() {
+  if (!wizState || normalizeRuleset(wizState.ruleset) !== "2024") return;
+  const bgMeta = wizGetBackgroundMeta(wizState.background, "2024");
+  const opts = Array.isArray(bgMeta.asiOptions) && bgMeta.asiOptions.length >= 3
+    ? bgMeta.asiOptions
+    : ["str", "con", "dex"];
+  if (!opts.includes(wizState.bgAsiPlus2)) wizState.bgAsiPlus2 = opts[0];
+  if (!opts.includes(wizState.bgAsiPlus1A) || wizState.bgAsiPlus1A === wizState.bgAsiPlus2) {
+    wizState.bgAsiPlus1A = opts.find((k) => k !== wizState.bgAsiPlus2) || opts[1] || opts[0];
+  }
+  wizState.bgAsiPlus1B = opts.find((k) => k !== wizState.bgAsiPlus2 && k !== wizState.bgAsiPlus1A) || opts[2] || opts[0];
+}
+
+function wizGetRaceMeta(race, subrace, ruleset = (wizState?.ruleset || getActiveRuleset())) {
+  const rs = normalizeRuleset(ruleset);
+  if (rs === "2024" && typeof window !== "undefined" && window.DND_SPECIES_2024) {
+    const sp = window.DND_SPECIES_2024[race] || window.DND_SPECIES_2024.Human || Object.values(window.DND_SPECIES_2024)[0];
+    if (sp) {
+      const ln = (sp.lineageDetails && sp.lineageDetails[subrace]) || {};
+      const langs = typeof sp.languages === "string"
+        ? sp.languages.split(/\s*\+\s*/).map((s) => s.trim()).filter(Boolean)
+        : (Array.isArray(sp.languages) ? sp.languages : ["Common"]);
+      const speed = ln.speed || sp.speed || 30;
+      return {
+        is2024: true,
+        size: ln.size || sp.size || "Medium",
+        speed,
+        senses: ln.vision || sp.vision || "",
+        resistances: ln.resistances || sp.resistances || "",
+        languages: langs,
+        profs: [],
+        skills: [],
+        bonusSkillPicks: race === "Human" ? 1 : 0,
+        hpPerLevel: race === "Dwarf" ? 1 : 0,
+        naturalAc: 0,
+        naturalAcAbility: "dex",
+        acBonus: 0,
+        powerfulBuild: race === "Goliath",
+        classicAsi: {},
+        lineages: sp.lineages || [],
+        traits: [...(sp.traits || []), ...(ln.traits || [])],
+        innateSpells: [...(sp.innateSpells || []), ...(ln.innateSpells || [])]
+      };
+    }
+  }
   const base = WIZARD_RACE_PROFILES[race] || WIZARD_RACE_PROFILES.Human;
   const sub = (base.subraceExtras && base.subraceExtras[subrace]) || {};
   const speed = DND_RACE_SPEEDS[subrace] ?? sub.speed ?? DND_RACE_SPEEDS[race] ?? base.speed ?? 30;
   return {
+    is2024: false,
     size: sub.size || base.size || "Medium",
     speed,
     senses: sub.senses || base.senses || "",
@@ -23759,24 +24295,58 @@ function wizGetRaceMeta(race, subrace) {
     acBonus: (base.acBonus || 0) + (sub.acBonus || 0),
     powerfulBuild: Boolean(sub.powerfulBuild || base.powerfulBuild),
     classicAsi: sub.classicAsi || base.classicAsi || { str: 2, con: 1 },
-    traits: [...(base.traits || []), ...(sub.traits || [])]
+    traits: [...(base.traits || []), ...(sub.traits || [])],
+    innateSpells: []
   };
 }
 
-function wizGetClassMeta(cls) {
+function wizGetClassMeta(cls, ruleset = (wizState?.ruleset || getActiveRuleset())) {
+  const rs = normalizeRuleset(ruleset);
   const base = WIZARD_CLASS_PROFILES[cls] || WIZARD_CLASS_PROFILES.Fighter;
-  const catalogSubs = typeof getSubclassesForClass === "function" ? getSubclassesForClass(cls) : [];
+  const catalogSubs = typeof getSubclassesForClass === "function" ? getSubclassesForClass(cls, rs) : [];
+  const feats24 = (rs === "2024" && typeof window !== "undefined" && window.DND_CLASS_FEATURES_2024?.[cls])
+    ? window.DND_CLASS_FEATURES_2024[cls]
+    : null;
+  const feats14 = (rs === "2014" && typeof window !== "undefined" && window.DND_CLASS_FEATURES_2014?.[cls])
+    ? window.DND_CLASS_FEATURES_2014[cls]
+    : null;
+  const masteryCount = rs === "2024"
+    ? (lvl) => {
+        if (cls === "Fighter") return lvl >= 16 ? 6 : lvl >= 10 ? 5 : lvl >= 4 ? 4 : 3;
+        if (cls === "Barbarian") return lvl >= 10 ? 4 : lvl >= 4 ? 3 : 2;
+        if (["Paladin", "Ranger", "Rogue"].includes(cls)) return 2;
+        return 0;
+      }
+    : () => 0;
   return {
     ...base,
-    subclasses: catalogSubs.length > 0 ? catalogSubs : (base.subclasses || [])
+    subclassLevel: rs === "2024" ? 3 : (base.subclassLevel || 3),
+    features: feats24 || feats14 || base.features || [],
+    subclasses: catalogSubs.length > 0 ? catalogSubs : (base.subclasses || []),
+    masteryCount
   };
 }
 
 function wizGetRacialBonuses() {
   const bonuses = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
   if (!wizState) return bonuses;
+  if (normalizeRuleset(wizState.ruleset) === "2024") {
+    const bgMeta = wizGetBackgroundMeta(wizState.background, "2024");
+    const opts = Array.isArray(bgMeta.asiOptions) && bgMeta.asiOptions.length >= 3 ? bgMeta.asiOptions : ["str", "con", "dex"];
+    if (wizState.bgAsiMode === "flex111") {
+      opts.slice(0, 3).forEach((s) => { if (bonuses[s] !== undefined) bonuses[s] += 1; });
+    } else {
+      const p2 = opts.includes(wizState.bgAsiPlus2) ? wizState.bgAsiPlus2 : opts[0];
+      const p1 = (opts.includes(wizState.bgAsiPlus1A) && wizState.bgAsiPlus1A !== p2)
+        ? wizState.bgAsiPlus1A
+        : (opts.find((k) => k !== p2) || opts[1]);
+      if (p2 && bonuses[p2] !== undefined) bonuses[p2] += 2;
+      if (p1 && bonuses[p1] !== undefined) bonuses[p1] += 1;
+    }
+    return bonuses;
+  }
   if (wizState.asiMode === "classic") {
-    const meta = wizGetRaceMeta(wizState.race, wizState.subrace);
+    const meta = wizGetRaceMeta(wizState.race, wizState.subrace, "2014");
     Object.entries(meta.classicAsi || {}).forEach(([k, v]) => {
       if (bonuses[k] !== undefined) bonuses[k] += v;
     });
@@ -23821,8 +24391,10 @@ function wizGetFinalAbilities() {
 }
 
 function wizComputeHp() {
-  const clsMeta = wizGetClassMeta(wizState.charClass);
-  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
   const { mods } = wizGetFinalAbilities();
   const conMod = mods.con || 0;
   const hd = clsMeta.hitDie || 8;
@@ -23830,7 +24402,11 @@ function wizComputeHp() {
   const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
   const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
   const draconicBonus = (wizState.charClass === "Sorcerer" && activeSub.toLowerCase().includes("draconic")) ? 1 : 0;
-  const extraPerLvl = (raceMeta.hpPerLevel || 0) + draconicBonus;
+  const toughFeat24 = rs === "2024" && (
+    /^tough/i.test(bgMeta.originFeat || "")
+    || (wizState.race === "Human" && /^tough/i.test(wizState.humanOriginFeat || ""))
+  ) ? 2 : 0;
+  const extraPerLvl = (raceMeta.hpPerLevel || 0) + draconicBonus + toughFeat24;
 
   let total = Math.max(1, hd + conMod + extraPerLvl);
   for (let l = 2; l <= lvl; l++) {
@@ -23873,19 +24449,20 @@ function wizComputeAc() {
 }
 
 function wizGetEffectiveCasterProfile() {
-  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
   const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
   const subUnlocked = lvl >= (clsMeta.subclassLevel || 3);
   const activeSub = subUnlocked
     ? ((wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "")
     : "";
   const subDef = activeSub && typeof getSubclassDefinition === "function"
-    ? getSubclassDefinition(wizState.charClass, activeSub)
+    ? getSubclassDefinition(wizState.charClass, activeSub, rs)
     : null;
   const autoRole = subDef?.casterRole || getClassCasterRole(wizState.charClass, activeSub);
   let role = wizState.casterOverride === "auto" ? autoRole : wizState.casterOverride;
   if (wizState.casterOverride === "auto") {
-    if (role === "half" && lvl < 2) role = "none";
+    if (rs !== "2024" && role === "half" && lvl < 2) role = "none";
     if ((role === "third" || role === "pact-third") && lvl < 3) role = "none";
   }
 
@@ -23897,10 +24474,10 @@ function wizGetEffectiveCasterProfile() {
 
   const spellListClass = subDef?.spellListClass || wizState.charClass;
   const subclassSpells = activeSub && typeof getSubclassSpellsUpToLevel === "function"
-    ? getSubclassSpellsUpToLevel(wizState.charClass, activeSub, lvl)
+    ? getSubclassSpellsUpToLevel(wizState.charClass, activeSub, lvl, rs)
     : [];
   const subclassSpellSet = new Set(subclassSpells.map((s) => normalizeSpellLookupKey(s.spell)));
-  const isPactPatronExpanded = wizState.charClass === "Warlock" || role === "pact-third";
+  const isPactPatronExpanded = rs !== "2024" && (wizState.charClass === "Warlock" || role === "pact-third");
 
   let slots = [0, 0, 0, 0, 0, 0, 0, 0, 0];
   let pact = { slots: 0, level: 1 };
@@ -23912,7 +24489,7 @@ function wizGetEffectiveCasterProfile() {
     let effLvl = 0;
     if (role === "full") effLvl = lvl;
     else if (role === "half_ceil") effLvl = Math.ceil(lvl / 2);
-    else if (role === "half") effLvl = lvl >= 2 ? Math.ceil(lvl / 2) : 0;
+    else if (role === "half") effLvl = (rs === "2024" || lvl >= 2) ? Math.ceil(lvl / 2) : 0;
     else if (role === "third") effLvl = lvl >= 3 ? Math.ceil(lvl / 3) : 0;
     if (effLvl > 0) slots = [...DND_FULL_CASTER_SLOTS[Math.min(20, effLvl) - 1]];
   }
@@ -23942,9 +24519,10 @@ function wizGetEffectiveCasterProfile() {
 }
 
 function wizGetSkillBreakdown() {
-  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
-  const clsMeta = wizGetClassMeta(wizState.charClass);
-  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
   const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
 
   const fixedRace = new Set(raceMeta.skills || []);
@@ -23963,10 +24541,15 @@ function wizGetSkillBreakdown() {
 }
 
 function wizSyncClassDefaults(newClass) {
-  const meta = wizGetClassMeta(newClass);
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const meta = wizGetClassMeta(newClass, rs);
   wizState.charClass = newClass;
   wizState.subclass = meta.subclasses?.[0] || "";
   wizState.customSubclass = "";
+  wizState.optionalFeatures = {};
+  wizState.weaponMasteries = rs === "2024"
+    ? (newClass === "Barbarian" ? ["Greataxe", "Handaxe"] : newClass === "Rogue" ? ["Rapier", "Shortbow"] : newClass === "Paladin" ? ["Longsword", "Javelin"] : newClass === "Ranger" ? ["Longbow", "Shortsword"] : ["Longsword", "Longbow", "Javelin"])
+    : [];
   wizState.armorId = meta.starterArmor || "unarmored";
   wizState.useShield = !!meta.starterShield;
   wizState.packName = meta.starterPack || "Explorer's Pack";
@@ -23994,11 +24577,14 @@ function wizSyncClassDefaults(newClass) {
 }
 
 function wizGetAllAvailableSpells() {
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
   const list = (Array.isArray(allSpellsCache) && allSpellsCache.length > 0) ? allSpellsCache : BUILTIN_SPELLS;
-  return list.map((s) => {
-    const lvlNum = parseSpellBaseLevel(s);
-    return { ...s, _lvlNum: lvlNum };
-  });
+  return list
+    .filter((s) => normalizeRuleset(s.ruleset || "2014") === rs)
+    .map((s) => {
+      const lvlNum = parseSpellBaseLevel(s);
+      return { ...s, _lvlNum: lvlNum };
+    });
 }
 
 function wizAutoPickStarterSpells() {
@@ -24076,20 +24662,25 @@ function closeCharWizard() {
 
 function renderCharWizard() {
   if (!wizState) return;
+  const rs = normalizeRuleset(wizState.ruleset || getActiveRuleset());
   const stepIdx = wizState.step;
   const stepObj = WIZARD_STEPS[stepIdx];
+  const stepTitle = stepObj.id === "race"
+    ? (rs === "2024" ? "Species & Lineage" : "Race & Subrace")
+    : stepObj.title;
   const subtitle = document.getElementById("wizStepSubtitle");
-  if (subtitle) subtitle.textContent = `Step ${stepIdx + 1} of ${WIZARD_STEPS.length}: ${stepObj.title}`;
+  if (subtitle) subtitle.textContent = `Step ${stepIdx + 1} of ${WIZARD_STEPS.length}: ${stepTitle} (5e ${rs})`;
 
   const stepper = document.getElementById("wizStepper");
   if (stepper) {
     stepper.innerHTML = WIZARD_STEPS.map((s, idx) => {
       const isActive = idx === stepIdx;
       const isDone = idx < stepIdx || wizState.visitedSteps.has(idx);
+      const shortLbl = s.id === "race" ? (rs === "2024" ? "Species" : "Race") : s.short;
       return `
         <button type="button" class="wiz-step-tab ${isActive ? "active" : ""} ${isDone && !isActive ? "done" : ""}" data-wiz-step="${idx}" aria-current="${isActive ? "step" : "false"}">
           <span class="wiz-step-num wiz-num">${isDone && !isActive ? "&#10003;" : idx + 1}</span>
-          <span class="wiz-step-label">${escapeHtml(s.short)}</span>
+          <span class="wiz-step-label">${escapeHtml(shortLbl)}</span>
         </button>
       `;
     }).join("");
@@ -24117,15 +24708,17 @@ function renderCharWizard() {
 function renderWizardLiveSummary() {
   const aside = document.getElementById("wizLiveSummary");
   if (!aside || !wizState) return;
+  const rs = normalizeRuleset(wizState.ruleset || getActiveRuleset());
   const { final, mods } = wizGetFinalAbilities();
   const hp = wizComputeHp();
   const acInfo = wizComputeAc();
-  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
   const prof = getProfBonus(wizState.level);
   const caster = wizGetEffectiveCasterProfile();
   const skillInfo = wizGetSkillBreakdown();
   const activeSub = (wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "";
-  const showSub = wizState.level >= (wizGetClassMeta(wizState.charClass).subclassLevel || 3) && activeSub;
+  const showSub = wizState.level >= (wizGetClassMeta(wizState.charClass, rs).subclassLevel || 3) && activeSub;
 
   const safeWizAvatar = sanitizeAvatarUrl(wizState.avatarDataUrl);
   const avatarHtml = safeWizAvatar
@@ -24161,7 +24754,8 @@ function renderWizardLiveSummary() {
       </div>
 
       <dl class="wiz-sum-meta-list">
-        <div><dt>Background</dt><dd>${escapeHtml(wizState.background)}</dd></div>
+        <div><dt>Ruleset</dt><dd><span class="tag-pill ruleset-pill-${rs}">5e ${rs}</span></dd></div>
+        <div><dt>Background</dt><dd>${escapeHtml(wizState.background)}${rs === "2024" && bgMeta.originFeat ? ` (${escapeHtml(bgMeta.originFeat)})` : ""}</dd></div>
         <div><dt>Alignment</dt><dd>${escapeHtml(wizState.alignment)}</dd></div>
         <div><dt>Skills</dt><dd class="wiz-num">${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</dd></div>
         <div><dt>Hit Dice</dt><dd class="wiz-num">${wizState.level}d${hp.hd}</dd></div>
@@ -24187,13 +24781,25 @@ function buildWizardStepHtml(stepIdx) {
 }
 
 function buildWizStep1Concept() {
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
   const lvl = wizState.level;
   const prof = getProfBonus(lvl);
   const xpSeed = WIZARD_XP_THRESHOLDS[Math.min(19, Math.max(0, lvl - 1))];
   return `
     <div class="wiz-section">
       <div class="wiz-section-head">
-        <h4 class="wiz-section-title">Identity &amp; Level</h4>
+        <h4 class="wiz-section-title">Ruleset Edition &amp; Identity</h4>
+      </div>
+
+      <div class="wiz-ruleset-grid" role="radiogroup" aria-label="D&D 5e Ruleset Edition">
+        <button type="button" class="wiz-ruleset-card ${rs === "2014" ? "active" : ""}" data-wiz-ruleset="2014" role="radio" aria-checked="${rs === "2014"}">
+          <strong>5e 2014 Classic</strong>
+          <span>PHB '14 / XGtE / TCoE &middot; Racial ASI, Optional Class Features, Level 1–3 Subclasses</span>
+        </button>
+        <button type="button" class="wiz-ruleset-card ${rs === "2024" ? "active" : ""}" data-wiz-ruleset="2024" role="radio" aria-checked="${rs === "2024"}">
+          <strong>5e 2024 Revised</strong>
+          <span>PHB '24 &middot; Species, Background ASI + Origin Feat, Weapon Masteries, Lv 3 Subclasses</span>
+        </button>
       </div>
 
       <div class="wiz-grid-2">
@@ -24256,60 +24862,96 @@ function buildWizStep1Concept() {
             `;
           }).join("")}
         </div>
-      ${(() => {
-        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
-        let asiMilestones = 0;
-        for (let al = 4; al <= lvl; al++) {
-          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
-        }
-        if (asiMilestones <= 0) return "";
-        const maxBonusPts = asiMilestones * 2;
-        const startAsi = wizState.startAsi || {};
-        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
-        return `
-          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
-            <div class="wiz-panel-head">
-              <div>
-                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
-                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
-              </div>
-              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
-            </div>
-            <div class="wiz-tag-row" style="gap:0.45rem;">
-              ${WIZARD_STAT_KEYS.map((k) => {
-                const added = startAsi[k] || 0;
-                return `
-                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
-                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      })()}
+      </div>
     </div>
   `;
 }
 
 function buildWizStep2Race() {
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const is24 = rs === "2024";
+  const speciesList24 = (is24 && typeof window !== "undefined" && window.DND_SPECIES_2024)
+    ? Object.keys(window.DND_SPECIES_2024)
+    : [];
+  const originFeats24 = (is24 && typeof window !== "undefined" && Array.isArray(window.DND_FEATS_2024))
+    ? window.DND_FEATS_2024.filter((f) => f.category === "Origin")
+    : [];
+
+  const meta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  if (is24 && speciesList24.length > 0) {
+    const spData = window.DND_SPECIES_2024[wizState.race] || window.DND_SPECIES_2024.Human;
+    const lineages = Array.isArray(spData?.lineages) && spData.lineages.length > 0 ? spData.lineages : [];
+    const activeLn = lineages.includes(wizState.subrace) ? wizState.subrace : (lineages[0] || wizState.race);
+    return `
+      <div class="wiz-section">
+        <div class="wiz-section-head">
+          <h4 class="wiz-section-title">Species &amp; Lineage (5e 2024)</h4>
+        </div>
+
+        <div class="wiz-grid-2">
+          <label class="wiz-field">
+            <span>Species</span>
+            <select id="wizRaceSelect" class="wiz-select">
+              ${speciesList24.map((sp) => `<option value="${escapeHtml(sp)}" ${wizState.race === sp ? "selected" : ""}>${escapeHtml(sp)}</option>`).join("")}
+            </select>
+          </label>
+          <label class="wiz-field">
+            <span>Lineage / Ancestry</span>
+            <select id="wizSubraceSelect" class="wiz-select" ${lineages.length === 0 ? "disabled" : ""}>
+              ${lineages.length > 0
+                ? lineages.map((ln) => `<option value="${escapeHtml(ln)}" ${activeLn === ln ? "selected" : ""}>${escapeHtml(ln)}</option>`).join("")
+                : `<option value="${escapeHtml(wizState.race)}">Standard ${escapeHtml(wizState.race)}</option>`}
+            </select>
+          </label>
+        </div>
+
+        <dl class="wiz-spec-bar">
+          <div><dt>Size</dt><dd>${escapeHtml(meta.size)}</dd></div>
+          <div><dt>Speed</dt><dd class="wiz-num">${meta.speed} ft.</dd></div>
+          <div><dt>Senses</dt><dd>${escapeHtml(meta.senses || "Normal")}</dd></div>
+          <div><dt>Languages</dt><dd>${escapeHtml(meta.languages.join(", "))}</dd></div>
+        </dl>
+
+        <div class="wiz-panel wiz-panel-tight">
+          <span class="wiz-panel-label">Ability Score Increases Come From Background</span>
+          <p class="wiz-hint">In 5e 2024, your Species grants traits, speed, size, and senses, while your +2/+1 or +1/+1/+1 Ability Score Increases come from your Background in Step 5.</p>
+        </div>
+
+        ${wizState.race === "Human" && originFeats24.length > 0 ? `
+          <div class="wiz-panel">
+            <label class="wiz-field">
+              <span>Versatile: Extra Origin Feat (Human)</span>
+              <select id="wizHumanOriginFeatSelect" class="wiz-select">
+                ${originFeats24.map((f) => `<option value="${escapeHtml(f.name)}" ${wizState.humanOriginFeat === f.name ? "selected" : ""}>${escapeHtml(f.name)}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+        ` : ""}
+
+        <div class="wiz-list-block">
+          <h5 class="wiz-subhead">Species Traits (${meta.traits.length})</h5>
+          <div class="wiz-feature-list">
+            ${meta.traits.map((t) => `<div class="wiz-feature-row"><strong>${escapeHtml(t.name)}</strong><p>${escapeHtml(t.desc)}</p></div>`).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   const catalogEntry = DND_RACES_CATALOG.find((r) => r.race === wizState.race) || DND_RACES_CATALOG[0];
   const subraces = catalogEntry.subraces || [wizState.race];
-  const meta = wizGetRaceMeta(wizState.race, wizState.subrace);
   const asiWarning = (wizState.asiMode === "flex21" && wizState.asiPlus2 === wizState.asiPlus1A)
     || (wizState.asiMode === "flex111" && new Set([wizState.asiPlus2, wizState.asiPlus1A, wizState.asiPlus1B]).size < 3);
 
   return `
     <div class="wiz-section">
       <div class="wiz-section-head">
-        <h4 class="wiz-section-title">Species &amp; Subrace</h4>
+        <h4 class="wiz-section-title">Race &amp; Subrace (5e 2014)</h4>
       </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
-          <span>Species / Race</span>
+          <span>Race</span>
           <select id="wizRaceSelect" class="wiz-select">
             ${DND_RACES_CATALOG.map((r) => `<option value="${escapeHtml(r.race)}" ${wizState.race === r.race ? "selected" : ""}>${escapeHtml(r.race)}</option>`).join("")}
           </select>
@@ -24331,9 +24973,9 @@ function buildWizStep2Race() {
 
       <div class="wiz-panel">
         <div class="wiz-panel-head">
-          <span class="wiz-panel-label">Ability Score Increases</span>
+          <span class="wiz-panel-label">Racial Ability Score Increases</span>
           <div class="wiz-seg-group" role="group" aria-label="Racial ability bonus rule">
-            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex21" ? "active" : ""}" data-wiz-asi-mode="flex21">+2 / +1</button>
+            <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex21" ? "active" : ""}" data-wiz-asi-mode="flex21">+2 / +1 (TCoE)</button>
             <button type="button" class="wiz-seg-btn ${wizState.asiMode === "flex111" ? "active" : ""}" data-wiz-asi-mode="flex111">+1 / +1 / +1</button>
             <button type="button" class="wiz-seg-btn ${wizState.asiMode === "classic" ? "active" : ""}" data-wiz-asi-mode="classic">Classic</button>
           </div>
@@ -24388,46 +25030,14 @@ function buildWizStep2Race() {
         <div class="wiz-feature-list">
           ${meta.traits.map((t) => `<div class="wiz-feature-row"><strong>${escapeHtml(t.name)}</strong><p>${escapeHtml(t.desc)}</p></div>`).join("")}
         </div>
-      ${(() => {
-        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
-        let asiMilestones = 0;
-        for (let al = 4; al <= lvl; al++) {
-          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
-        }
-        if (asiMilestones <= 0) return "";
-        const maxBonusPts = asiMilestones * 2;
-        const startAsi = wizState.startAsi || {};
-        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
-        return `
-          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
-            <div class="wiz-panel-head">
-              <div>
-                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
-                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
-              </div>
-              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
-            </div>
-            <div class="wiz-tag-row" style="gap:0.45rem;">
-              ${WIZARD_STAT_KEYS.map((k) => {
-                const added = startAsi[k] || 0;
-                return `
-                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
-                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      })()}
+      </div>
     </div>
   `;
 }
 
 function buildWizStep3ClassHp() {
-  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
   const { mods } = wizGetFinalAbilities();
   const hp = wizComputeHp();
   const lvl = wizState.level;
@@ -24436,10 +25046,30 @@ function buildWizStep3ClassHp() {
     ? ((wizState.subclass === "__custom__" ? wizState.customSubclass : wizState.subclass) || "")
     : "";
   const res = typeof clsMeta.resource === "function" ? clsMeta.resource(lvl, mods) : { name: "", max: 0 };
-  const unlockedFeatures = (clsMeta.features || []).filter((f) => f.lvl <= lvl);
-  const unlockedSubFeatures = activeSub && typeof getSubclassFeaturesUpToLevel === "function"
-    ? getSubclassFeaturesUpToLevel(wizState.charClass, activeSub, lvl)
+
+  const optPool14 = (rs === "2014" && typeof window !== "undefined" && window.DND_OPTIONAL_CLASS_FEATURES_2014?.[wizState.charClass])
+    ? window.DND_OPTIONAL_CLASS_FEATURES_2014[wizState.charClass].filter((f) => f.lvl <= lvl)
     : [];
+  const enabledOptMap = wizState.optionalFeatures || {};
+  const replacedBaseNames = new Set();
+  optPool14.forEach((opt) => {
+    if (enabledOptMap[opt.name] && opt.replaces) {
+      opt.replaces.split(/,\s*/).forEach((r) => replacedBaseNames.add(r.trim().toLowerCase()));
+    }
+  });
+  const baseFeatures = (clsMeta.features || []).filter((f) => f.lvl <= lvl && !replacedBaseNames.has((f.name || "").toLowerCase()));
+  const unlockedOptionalFeatures = optPool14.filter((opt) => enabledOptMap[opt.name]);
+  const unlockedFeatures = [...baseFeatures, ...unlockedOptionalFeatures].sort((a, b) => a.lvl - b.lvl);
+
+  const unlockedSubFeatures = activeSub && typeof getSubclassFeaturesUpToLevel === "function"
+    ? getSubclassFeaturesUpToLevel(wizState.charClass, activeSub, lvl, rs)
+    : [];
+
+  const masteryLimit = typeof clsMeta.masteryCount === "function" ? clsMeta.masteryCount(lvl) : 0;
+  const masteryMap24 = (rs === "2024" && typeof window !== "undefined" && window.DND_WEAPON_MASTERY_MAP_2024)
+    ? window.DND_WEAPON_MASTERY_MAP_2024
+    : {};
+  const selectedMasteries = Array.isArray(wizState.weaponMasteries) ? wizState.weaponMasteries : [];
 
   let perLevelRollsHtml = "";
   if (wizState.hpMethod === "rolled" && lvl > 1) {
@@ -24473,14 +25103,14 @@ function buildWizStep3ClassHp() {
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
-          <span>Class</span>
+          <span>Class (5e ${rs})</span>
           <select id="wizClassSelect" class="wiz-select">
-            ${DND_CLASSES.map((c) => `<option value="${escapeHtml(c)}" ${wizState.charClass === c ? "selected" : ""}>${escapeHtml(c)} (d${DND_CLASS_DEFAULTS[c]?.hitDie || 8})</option>`).join("")}
+            ${(rs === "2024" ? DND_CLASSES.filter((c) => window.DND_CLASS_FEATURES_2024?.[c]) : DND_CLASSES).map((c) => `<option value="${escapeHtml(c)}" ${wizState.charClass === c ? "selected" : ""}>${escapeHtml(c)} (d${DND_CLASS_DEFAULTS[c]?.hitDie || 8})</option>`).join("")}
           </select>
         </label>
 
         <label class="wiz-field">
-          <span>Subclass ${subUnlocked ? "" : `(Level ${clsMeta.subclassLevel})`}</span>
+          <span>Subclass ${subUnlocked ? "" : `(Unlocks at Level ${clsMeta.subclassLevel})`}</span>
           <select id="wizSubclassSelect" class="wiz-select" ${subUnlocked ? "" : "disabled"}>
             ${(clsMeta.subclasses || []).map((sc) => `<option value="${escapeHtml(sc)}" ${wizState.subclass === sc ? "selected" : ""}>${escapeHtml(sc)}</option>`).join("")}
             <option value="__custom__" ${wizState.subclass === "__custom__" ? "selected" : ""}>Custom subclass</option>
@@ -24519,6 +25149,49 @@ function buildWizStep3ClassHp() {
         </div>
         ${perLevelRollsHtml}
       </div>
+
+      ${rs === "2014" && optPool14.length > 0 ? `
+        <div class="wiz-panel">
+          <div class="wiz-panel-head">
+            <span class="wiz-panel-label">Optional Class Features (Tasha's Cauldron of Everything)</span>
+          </div>
+          <div class="wiz-opt-list">
+            ${optPool14.map((opt) => {
+              const checked = !!enabledOptMap[opt.name];
+              return `
+                <label class="wiz-opt-row">
+                  <input type="checkbox" class="wiz-opt-cb" data-wiz-opt-feat="${escapeHtml(opt.name)}" ${checked ? "checked" : ""} />
+                  <div>
+                    <strong>Lvl ${opt.lvl}: ${escapeHtml(opt.name)}</strong>${opt.replaces ? ` <small class="wiz-hint">(Replaces ${escapeHtml(opt.replaces)})</small>` : ""}
+                    <div class="wiz-hint">${escapeHtml(opt.desc)}</div>
+                  </div>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : ""}
+
+      ${rs === "2024" && masteryLimit > 0 ? `
+        <div class="wiz-panel">
+          <div class="wiz-panel-head">
+            <span class="wiz-panel-label">Weapon Masteries (5e 2024)</span>
+            <span class="wiz-status-chip wiz-num">${selectedMasteries.length} / ${masteryLimit} chosen</span>
+          </div>
+          <div class="wiz-mastery-grid">
+            ${Object.entries(masteryMap24).map(([wName, mProp]) => {
+              const isChecked = selectedMasteries.includes(wName);
+              const disabled = !isChecked && selectedMasteries.length >= masteryLimit;
+              return `
+                <label class="wiz-mastery-chip ${isChecked ? "selected" : ""}">
+                  <input type="checkbox" class="wiz-mastery-cb" data-wiz-mastery="${escapeHtml(wName)}" ${isChecked ? "checked" : ""} ${disabled ? "disabled" : ""} />
+                  <span><strong>${escapeHtml(wName)}</strong> <small>(${escapeHtml(mProp)})</small></span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      ` : ""}
 
       <div class="wiz-list-block">
         <h5 class="wiz-subhead">Class Features through Level ${lvl} (${unlockedFeatures.length})</h5>
@@ -24630,7 +25303,7 @@ function buildWizStep4Abilities() {
               ${controlHtml}
               <div class="wiz-ab-math wiz-num">
                 <span>Base ${base[k]}</span>
-                <span class="${racial[k] > 0 ? "wiz-ab-racial" : ""}">${racial[k] > 0 ? `+${racial[k]} species` : "+0 species"}</span>
+                <span class="${racial[k] > 0 ? "wiz-ab-racial" : ""}">${racial[k] > 0 ? `+${racial[k]} ${wizState?.ruleset === "2024" ? "bg" : "race"}` : `+0 ${wizState?.ruleset === "2024" ? "bg" : "race"}`}</span>
               </div>
               <div class="wiz-ab-final wiz-num">
                 <strong>${final[k]}</strong>
@@ -24678,9 +25351,14 @@ function buildWizStep4Abilities() {
 }
 
 function buildWizStep5BackgroundSkills() {
-  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
-  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
-  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const is24 = rs === "2024";
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
+  const bgNames = (is24 && typeof window !== "undefined" && window.DND_BACKGROUNDS_2024)
+    ? Object.keys(window.DND_BACKGROUNDS_2024)
+    : Object.keys(WIZARD_BACKGROUNDS);
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
   const skillInfo = wizGetSkillBreakdown();
   const { mods } = wizGetFinalAbilities();
   const prof = getProfBonus(wizState.level);
@@ -24703,18 +25381,19 @@ function buildWizStep5BackgroundSkills() {
 
   const allLangs = Array.from(new Set([...(raceMeta.languages || []), ...(bgMeta.languages || [])]));
   const allTools = Array.from(new Set([...(clsMeta.toolProfs || []), ...(bgMeta.tools || []), ...(raceMeta.profs || [])]));
+  const asiOpts24 = is24 && Array.isArray(bgMeta.asiOptions) ? bgMeta.asiOptions : [];
 
   return `
     <div class="wiz-section">
       <div class="wiz-section-head">
-        <h4 class="wiz-section-title">Background &amp; Proficiencies</h4>
+        <h4 class="wiz-section-title">Background &amp; Proficiencies (5e ${rs})</h4>
       </div>
 
       <div class="wiz-grid-2">
         <label class="wiz-field">
           <span>Background</span>
           <select id="wizBgSelect" class="wiz-select">
-            ${Object.keys(WIZARD_BACKGROUNDS).map((bg) => `<option value="${escapeHtml(bg)}" ${wizState.background === bg ? "selected" : ""}>${escapeHtml(bg)}</option>`).join("")}
+            ${bgNames.map((bg) => `<option value="${escapeHtml(bg)}" ${wizState.background === bg ? "selected" : ""}>${escapeHtml(bg)}</option>`).join("")}
           </select>
         </label>
         <div class="wiz-panel wiz-panel-tight">
@@ -24722,6 +25401,41 @@ function buildWizStep5BackgroundSkills() {
           <p class="wiz-hint">${escapeHtml(bgMeta.feature.desc)}</p>
         </div>
       </div>
+
+      ${is24 && asiOpts24.length >= 3 ? `
+        <div class="wiz-panel">
+          <div class="wiz-panel-head">
+            <div>
+              <span class="wiz-panel-label">Background Ability Score Increases (${asiOpts24.map((s) => WIZARD_STAT_LABELS[s]).join(" / ")})</span>
+              <div class="wiz-hint">Choose +2/+1 among these three abilities, or +1 to all three.</div>
+            </div>
+            <div class="wiz-seg-group" role="group" aria-label="2024 background ability score split">
+              <button type="button" class="wiz-seg-btn ${wizState.bgAsiMode !== "flex111" ? "active" : ""}" data-wiz-bg-asi-mode="flex21">+2 / +1</button>
+              <button type="button" class="wiz-seg-btn ${wizState.bgAsiMode === "flex111" ? "active" : ""}" data-wiz-bg-asi-mode="flex111">+1 / +1 / +1</button>
+            </div>
+          </div>
+          ${wizState.bgAsiMode !== "flex111" ? `
+            <div class="wiz-grid-2">
+              <label class="wiz-field">
+                <span>+2 Ability</span>
+                <select id="wizBgAsiPlus2" class="wiz-select">
+                  ${asiOpts24.map((k) => `<option value="${k}" ${wizState.bgAsiPlus2 === k ? "selected" : ""}>${WIZARD_STAT_LABELS[k]} (+2)</option>`).join("")}
+                </select>
+              </label>
+              <label class="wiz-field">
+                <span>+1 Ability</span>
+                <select id="wizBgAsiPlus1A" class="wiz-select">
+                  ${asiOpts24.map((k) => `<option value="${k}" ${wizState.bgAsiPlus1A === k ? "selected" : ""} ${k === wizState.bgAsiPlus2 ? "disabled" : ""}>${WIZARD_STAT_LABELS[k]} (+1)${k === wizState.bgAsiPlus2 ? " (used)" : ""}</option>`).join("")}
+                </select>
+              </label>
+            </div>
+          ` : `
+            <div class="wiz-tag-row">
+              ${asiOpts24.slice(0, 3).map((k) => `<span class="wiz-tag wiz-num">${WIZARD_STAT_LABELS[k]} +1</span>`).join("")}
+            </div>
+          `}
+        </div>
+      ` : ""}
 
       <div class="wiz-skill-counters">
         <div class="wiz-inline-actions">
@@ -24784,40 +25498,7 @@ function buildWizStep5BackgroundSkills() {
           <span>Additional Languages or Tools</span>
           <input type="text" id="wizExtraLanguages" class="wiz-input" value="${escapeHtml(wizState.extraLanguages)}" placeholder="Languages or tools (optional)" />
         </label>
-      ${(() => {
-        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
-        let asiMilestones = 0;
-        for (let al = 4; al <= lvl; al++) {
-          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
-        }
-        if (asiMilestones <= 0) return "";
-        const maxBonusPts = asiMilestones * 2;
-        const startAsi = wizState.startAsi || {};
-        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
-        return `
-          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
-            <div class="wiz-panel-head">
-              <div>
-                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
-                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
-              </div>
-              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
-            </div>
-            <div class="wiz-tag-row" style="gap:0.45rem;">
-              ${WIZARD_STAT_KEYS.map((k) => {
-                const added = startAsi[k] || 0;
-                return `
-                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
-                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      })()}
+      </div>
     </div>
   `;
 }
@@ -24975,8 +25656,9 @@ function wizBuildPreviewInventory(clsMeta, bgMeta, acInfo) {
 }
 
 function buildWizStep7EquipmentAc() {
-  const clsMeta = wizGetClassMeta(wizState.charClass);
-  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
   const acInfo = wizComputeAc();
   const weapons = clsMeta.starterWeapons || [];
   const invPreview = wizBuildPreviewInventory(clsMeta, bgMeta, acInfo);
@@ -25061,11 +25743,13 @@ function buildWizStep7EquipmentAc() {
 }
 
 function buildWizStep8Review() {
+  const rs = normalizeRuleset(wizState?.ruleset || getActiveRuleset());
   const { final, mods } = wizGetFinalAbilities();
   const hp = wizComputeHp();
   const acInfo = wizComputeAc();
-  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
-  const clsMeta = wizGetClassMeta(wizState.charClass);
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
   const caster = wizGetEffectiveCasterProfile();
   const skillInfo = wizGetSkillBreakdown();
   const prof = getProfBonus(wizState.level);
@@ -25079,7 +25763,7 @@ function buildWizStep8Review() {
   return `
     <div class="wiz-section">
       <div class="wiz-section-head">
-        <h4 class="wiz-section-title">Details &amp; Final Review</h4>
+        <h4 class="wiz-section-title">Details &amp; Final Review (5e ${rs})</h4>
       </div>
 
       <div class="wiz-grid-2">
@@ -25132,53 +25816,21 @@ function buildWizStep8Review() {
       <div class="wiz-review-card">
         <h5 class="wiz-subhead">Character Summary</h5>
         <dl class="wiz-review-grid">
-          <div><dt>Name</dt><dd>${escapeHtml(wizState.charName || "Untitled Character")}</dd></div>
-          <div><dt>Species</dt><dd>${escapeHtml(wizState.subrace || wizState.race)} (${raceMeta.size}, ${raceMeta.speed} ft.)</dd></div>
+          <div><dt>Name &amp; Ruleset</dt><dd>${escapeHtml(wizState.charName || "Untitled Character")} <span class="tag-pill ruleset-pill-${rs}">5e ${rs}</span></dd></div>
+          <div><dt>${rs === "2024" ? "Species" : "Race"}</dt><dd>${escapeHtml(wizState.subrace && wizState.subrace !== wizState.race ? `${wizState.race} (${wizState.subrace})` : wizState.race)} (${raceMeta.size}, ${raceMeta.speed} ft.)</dd></div>
           <div><dt>Class</dt><dd class="wiz-num">Lvl ${wizState.level} ${escapeHtml(wizState.charClass)}${wizState.level >= clsMeta.subclassLevel && activeSub ? ` (${escapeHtml(activeSub)})` : ""}</dd></div>
-          <div><dt>Background</dt><dd>${escapeHtml(wizState.background)}, ${escapeHtml(wizState.alignment)}</dd></div>
+          <div><dt>Background</dt><dd>${escapeHtml(wizState.background)}${rs === "2024" && bgMeta.originFeat ? ` (${escapeHtml(bgMeta.originFeat)})` : ""}, ${escapeHtml(wizState.alignment)}</dd></div>
           <div><dt>Hit Points</dt><dd class="wiz-num">${hp.total} HP (${wizState.level}d${hp.hd})</dd></div>
           <div><dt>Armor Class</dt><dd class="wiz-num">AC ${acInfo.ac} (${escapeHtml(acInfo.note)})</dd></div>
           <div><dt>Init / Prof</dt><dd class="wiz-num">${formatSigned(mods.dex)} / ${formatSigned(prof)}</dd></div>
           <div><dt>Saving Throws</dt><dd>${clsMeta.saves.map((s) => WIZARD_STAT_LABELS[s]).join(", ")}</dd></div>
           <div><dt>Abilities</dt><dd class="wiz-num">${WIZARD_STAT_KEYS.map((k) => `${WIZARD_STAT_LABELS[k]} ${final[k]}`).join(" · ")}</dd></div>
           <div><dt>Skills</dt><dd class="wiz-num">${skillInfo.allProficient.size} prof${skillInfo.validExpertise.length ? `, ${skillInfo.validExpertise.length} exp` : ""}</dd></div>
+          ${rs === "2024" && (wizState.weaponMasteries || []).length > 0 ? `<div><dt>Masteries</dt><dd>${escapeHtml(wizState.weaponMasteries.join(", "))}</dd></div>` : ""}
           ${caster.role !== "none" ? `<div><dt>Spellcasting</dt><dd class="wiz-num">${escapeHtml(caster.spellAbility)}, DC ${caster.spellDc}, ${formatSigned(caster.spellAtk)}, ${mergedSpellCount} spells</dd></div>` : ""}
-          <div><dt>Wealth &amp; Gear</dt><dd class="wiz-num">${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(WIZARD_BACKGROUNDS[wizState.background]?.gp || 10)} gp, ${escapeHtml(wizState.packName)}`}</dd></div>
+          <div><dt>Wealth &amp; Gear</dt><dd class="wiz-num">${wizState.equipMode === "gold" ? `${wizState.startingGoldGp} gp` : `${(bgMeta.gp || 10)} gp, ${escapeHtml(wizState.packName)}`}</dd></div>
         </dl>
-      ${(() => {
-        const lvl = Math.min(20, Math.max(1, parseInt(wizState.level, 10) || 1));
-        let asiMilestones = 0;
-        for (let al = 4; al <= lvl; al++) {
-          if (isClassAsiLevel(wizState.charClass, al)) asiMilestones += 1;
-        }
-        if (asiMilestones <= 0) return "";
-        const maxBonusPts = asiMilestones * 2;
-        const startAsi = wizState.startAsi || {};
-        const usedPts = WIZARD_STAT_KEYS.reduce((s, k) => s + (startAsi[k] || 0), 0);
-        return `
-          <div class="wiz-panel wiz-panel-tight" style="margin-top:0.8rem;">
-            <div class="wiz-panel-head">
-              <div>
-                <span class="wiz-panel-label">Level ${lvl} Ability Score Increases (${asiMilestones} ASI milestone${asiMilestones > 1 ? "s" : ""})</span>
-                <div class="wiz-hint wiz-num">Distribute up to ${maxBonusPts} points (max 20 per score).</div>
-              </div>
-              <span class="wiz-status-chip wiz-num">${Math.max(0, maxBonusPts - usedPts)} / ${maxBonusPts} left</span>
-            </div>
-            <div class="wiz-tag-row" style="gap:0.45rem;">
-              ${WIZARD_STAT_KEYS.map((k) => {
-                const added = startAsi[k] || 0;
-                return `
-                  <div class="wiz-pb-stepper" style="padding:0.2rem 0.4rem;">
-                    <span><strong>${k.toUpperCase()}</strong> ${final[k]}${added > 0 ? ` (+${added})` : ""}</span>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="-1" ${added <= 0 ? "disabled" : ""}>-</button>
-                    <button type="button" class="wiz-step-mini wiz-start-asi-btn" data-stat="${k}" data-delta="1" ${usedPts >= maxBonusPts || final[k] >= 20 ? "disabled" : ""}>+</button>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </div>
-        `;
-      })()}
+      </div>
     </div>
   `;
 }
@@ -25186,10 +25838,11 @@ function buildWizStep8Review() {
 function commitCharacterFromWizard() {
   if (!wizState) return;
 
+  const rs = normalizeRuleset(wizState.ruleset || getActiveRuleset());
   const { final, mods } = wizGetFinalAbilities();
-  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace);
-  const clsMeta = wizGetClassMeta(wizState.charClass);
-  const bgMeta = WIZARD_BACKGROUNDS[wizState.background] || WIZARD_BACKGROUNDS.Soldier;
+  const raceMeta = wizGetRaceMeta(wizState.race, wizState.subrace, rs);
+  const clsMeta = wizGetClassMeta(wizState.charClass, rs);
+  const bgMeta = wizGetBackgroundMeta(wizState.background, rs);
   const hp = wizComputeHp();
   const acInfo = wizComputeAc();
   const caster = wizGetEffectiveCasterProfile();
@@ -25201,6 +25854,9 @@ function commitCharacterFromWizard() {
 
   // Allocate a fresh roster entry before writing fields so prior characters stay untouched.
   resetSheet({ skipSave: true });
+  myCharacterRuleset = rs;
+  myWeaponMasteries = rs === "2024" ? [...(wizState.weaponMasteries || [])] : [];
+  myOptionalFeatures = rs === "2014" ? { ...(wizState.optionalFeatures || {}) } : {};
 
   const setVal = (id, val) => {
     const el = document.getElementById(id);
@@ -25209,11 +25865,14 @@ function commitCharacterFromWizard() {
     else setFieldInputValue(el, val ?? "");
   };
 
+  const raceLabel = (rs === "2024" && wizState.subrace && wizState.subrace !== wizState.race)
+    ? `${wizState.race} (${wizState.subrace})`
+    : (wizState.subrace || wizState.race);
   const charName = (wizState.charName || "").trim() || "Untitled Character";
   setVal("charName", charName);
   setVal("charClass", wizState.charClass);
   setVal("charSubclass", activeSub);
-  setVal("charRace", wizState.subrace || wizState.race);
+  setVal("charRace", raceLabel);
   setVal("charBackground", wizState.background);
   setVal("charAlignment", wizState.alignment);
   setVal("charLevel", lvl);
@@ -25253,6 +25912,7 @@ function commitCharacterFromWizard() {
     `Armor: ${clsMeta.armorProfs.join(", ") || "None"}`,
     `Weapons: ${clsMeta.weaponProfs.join(", ") || "None"}`,
     tools.length ? `Tools & Other: ${tools.join(", ")}` : "",
+    myWeaponMasteries.length ? `Weapon Masteries (2024): ${myWeaponMasteries.join(", ")}` : "",
     `Languages: ${langs.join(", ") || "Common"}`
   ].filter(Boolean);
   setVal("otherProfs", otherProfsLines.join("\n"));
@@ -25266,33 +25926,78 @@ function commitCharacterFromWizard() {
   }
 
   const seededTraits = [];
-  (raceMeta.traits || []).forEach((t) => {
-    seededTraits.push({ name: t.name, type: "Racial Trait", desc: t.desc, maxUses: t.maxUses || 0, curUses: t.maxUses || 0, restType: t.restType || "long" });
+  const pushTraitSeed = (t, typeLbl, sourceLbl) => {
+    if (!t || !t.name) return;
+    const maxU = computeFeatureMaxUses(t, lvl, mods);
+    seededTraits.push({
+      name: t.name,
+      type: typeLbl,
+      ruleset: rs,
+      source: t.source || sourceLbl,
+      desc: t.desc || "",
+      maxUses: maxU,
+      curUses: maxU,
+      restType: t.restType || "long"
+    });
+  };
+
+  (raceMeta.traits || []).forEach((t) => pushTraitSeed(t, rs === "2024" ? "Species Trait" : "Racial Trait", rs === "2024" ? "PHB '24" : "PHB '14"));
+
+  const optPool14 = (rs === "2014" && typeof window !== "undefined" && window.DND_OPTIONAL_CLASS_FEATURES_2014?.[wizState.charClass])
+    ? window.DND_OPTIONAL_CLASS_FEATURES_2014[wizState.charClass].filter((f) => f.lvl <= lvl)
+    : [];
+  const replacedBaseNames = new Set();
+  optPool14.forEach((opt) => {
+    if (myOptionalFeatures[opt.name] && opt.replaces) {
+      opt.replaces.split(/,\s*/).forEach((r) => replacedBaseNames.add(r.trim().toLowerCase()));
+    }
   });
-  (clsMeta.features || []).filter((f) => f.lvl <= lvl).forEach((f) => {
-    seededTraits.push({ name: f.name, type: "Class Feature", desc: f.desc, maxUses: f.maxUses || 0, curUses: f.maxUses || 0, restType: f.restType || "long" });
-  });
+  (clsMeta.features || []).filter((f) => f.lvl <= lvl && !replacedBaseNames.has((f.name || "").toLowerCase()))
+    .forEach((f) => pushTraitSeed(f, "Class Feature", rs === "2024" ? "PHB '24" : "PHB '14"));
+  optPool14.filter((opt) => myOptionalFeatures[opt.name])
+    .forEach((opt) => pushTraitSeed(opt, "Optional Class Feature (TCoE)", opt.source || "TCoE"));
+
   if (activeSub && typeof getSubclassFeaturesUpToLevel === "function") {
     const seenTraitNames = new Set(seededTraits.map((t) => (t.name || "").toLowerCase()));
-    getSubclassFeaturesUpToLevel(wizState.charClass, activeSub, lvl).forEach((f) => {
+    getSubclassFeaturesUpToLevel(wizState.charClass, activeSub, lvl, rs).forEach((f) => {
+      if (f.optional && !myOptionalFeatures[f.name]) return;
       if (seenTraitNames.has(f.name.toLowerCase())) return;
       seenTraitNames.add(f.name.toLowerCase());
-      seededTraits.push({
-        name: f.name,
-        type: `${activeSub} (Lvl ${f.lvl})`,
-        desc: f.desc,
-        maxUses: f.maxUses || 0,
-        curUses: f.maxUses || 0,
-        restType: f.restType || "long"
-      });
+      pushTraitSeed(f, `${activeSub} (Lvl ${f.lvl})`, f.source || (rs === "2024" ? "PHB '24" : "PHB '14"));
     });
   }
   if (bgMeta.feature) {
-    seededTraits.push({ name: bgMeta.feature.name, type: "Background Feature", desc: bgMeta.feature.desc, maxUses: 0, curUses: 0, restType: "long" });
+    pushTraitSeed(bgMeta.feature, rs === "2024" ? "Origin Feat" : "Background Feature", rs === "2024" ? "PHB '24" : "PHB '14");
+  }
+  if (rs === "2024" && wizState.race === "Human" && wizState.humanOriginFeat && Array.isArray(window.DND_FEATS_2024)) {
+    const hFeat = window.DND_FEATS_2024.find((f) => f.name === wizState.humanOriginFeat);
+    if (hFeat && !seededTraits.some((t) => t.name.toLowerCase() === hFeat.name.toLowerCase())) {
+      pushTraitSeed(hFeat, "Origin Feat (Human)", "PHB '24");
+    }
+  }
+  if (rs === "2024" && myWeaponMasteries.length > 0 && window.DND_WEAPON_MASTERIES_2024) {
+    myWeaponMasteries.forEach((wName) => {
+      const prop = window.DND_WEAPON_MASTERY_MAP_2024?.[wName];
+      const propDesc = prop ? window.DND_WEAPON_MASTERIES_2024[prop]?.desc : "";
+      pushTraitSeed({
+        name: `Weapon Mastery: ${wName} (${prop || "Mastery"})`,
+        desc: propDesc || `You can use the ${prop || ""} mastery property of ${wName}.`
+      }, "Weapon Mastery", "PHB '24");
+    });
   }
   myCharacterTraits = seededTraits;
 
-  if (caster.role !== "none" || (caster.subclassSpells && caster.subclassSpells.length > 0)) {
+  const autoInnateSpells = [];
+  if (rs === "2024") {
+    (raceMeta.innateSpells || []).forEach((s) => {
+      if (lvl >= (s.lvl || 1)) autoInnateSpells.push(s.name);
+    });
+    if (wizState.charClass === "Ranger") autoInnateSpells.push("Hunter's Mark");
+    if (wizState.charClass === "Paladin" && lvl >= 2) autoInnateSpells.push("Divine Smite");
+    if (wizState.charClass === "Paladin" && lvl >= 5) autoInnateSpells.push("Find Steed");
+  }
+
+  if (caster.role !== "none" || (caster.subclassSpells && caster.subclassSpells.length > 0) || autoInnateSpells.length > 0) {
     if (caster.role !== "none") {
       setVal("spellAbility", caster.spellAbility || "INT");
       setVal("autoCalcSpellStatsCb", true);
@@ -25339,6 +26044,8 @@ function commitCharacterFromWizard() {
         duration: sp.duration || "Instantaneous",
         concentration: typeof sp.concentration === "boolean" ? sp.concentration : undefined,
         ritual: typeof sp.ritual === "boolean" ? sp.ritual : undefined,
+        ruleset: rs,
+        source: sp.source || (rs === "2024" ? "PHB '24" : "PHB '14"),
         desc: Array.isArray(sp.desc) ? sp.desc.join("\n\n") : (sp.desc || ""),
         prepared: forcePrepared || sp._lvlNum > 0,
         alwaysPrepared: Boolean(forcePrepared)
@@ -25361,6 +26068,11 @@ function commitCharacterFromWizard() {
       pushSpellObj(byName.get(name) || byNormName.get(normalizeSpellLookupKey(name)));
     });
 
+    autoInnateSpells.forEach((name) => {
+      const matched = byNormName.get(normalizeSpellLookupKey(name));
+      if (matched) pushSpellObj(matched, true);
+    });
+
     if (!caster.isPactPatronExpanded) {
       (caster.subclassSpells || []).forEach((entry) => {
         const key = normalizeSpellLookupKey(entry.spell);
@@ -25376,6 +26088,7 @@ function commitCharacterFromWizard() {
             casting_time: "1 Action",
             range: "Self",
             duration: "Instantaneous",
+            ruleset: rs,
             desc: `Bonus spell granted by ${caster.activeSub} at level ${entry.unlockLevel}.`,
             prepared: true,
             alwaysPrepared: true
@@ -25438,6 +26151,7 @@ function commitCharacterFromWizard() {
     setVal("campaignNotes", `Player: ${wizState.playerName.trim()}`);
   }
 
+  updateRulesetBadgeUI();
   renderAvatar();
   renderCustomResources();
   renderWeapons();
@@ -25450,7 +26164,7 @@ function commitCharacterFromWizard() {
 
   closeCharWizard();
   switchMainTab("tab-stats");
-  showStatus(`Created ${charName} (Lvl ${lvl} ${wizState.charClass})`, { duration: 4000 });
+  showStatus(`Created ${charName} (5e ${rs}, Lvl ${lvl} ${wizState.charClass})`, { duration: 4000 });
 }
 
 function initCharWizard() {
@@ -25624,11 +26338,17 @@ function initCharWizard() {
       reader.readAsDataURL(t.files[0]);
     } else if (t.id === "wizRaceSelect") {
       wizState.race = t.value;
-      const entry = DND_RACES_CATALOG.find((r) => r.race === wizState.race);
-      wizState.subrace = entry?.subraces?.[0] || wizState.race;
+      if (normalizeRuleset(wizState.ruleset) === "2024" && window.DND_SPECIES_2024) {
+        const sp = window.DND_SPECIES_2024[wizState.race];
+        wizState.subrace = sp?.lineages?.[0] || wizState.race;
+      } else {
+        const entry = DND_RACES_CATALOG.find((r) => r.race === wizState.race);
+        wizState.subrace = entry?.subraces?.[0] || wizState.race;
+      }
       if (wizState.race === "Tortle") wizState.armorId = "tortle";
       renderCharWizard();
     } else if (t.id === "wizSubraceSelect") { wizState.subrace = t.value; renderCharWizard(); }
+    else if (t.id === "wizHumanOriginFeatSelect") { wizState.humanOriginFeat = t.value; renderCharWizard(); }
     else if (t.id === "wizAsiPlus2") {
       wizState.asiPlus2 = t.value;
       if (wizState.asiPlus1A === wizState.asiPlus2) {
@@ -25645,13 +26365,42 @@ function initCharWizard() {
       }
       renderCharWizard();
     } else if (t.id === "wizAsiPlus1B") { wizState.asiPlus1B = t.value; renderCharWizard(); }
-    else if (t.id === "wizClassSelect") { wizSyncClassDefaults(t.value); renderCharWizard(); }
+    else if (t.id === "wizBgAsiPlus2") {
+      wizState.bgAsiPlus2 = t.value;
+      wizSyncBackground2024Asi();
+      renderCharWizard();
+    } else if (t.id === "wizBgAsiPlus1A") {
+      wizState.bgAsiPlus1A = t.value;
+      wizSyncBackground2024Asi();
+      renderCharWizard();
+    } else if (t.id === "wizClassSelect") { wizSyncClassDefaults(t.value); renderCharWizard(); }
     else if (t.id === "wizSubclassSelect") {
       wizState.subclass = t.value;
       if (wizState.charClass === "Sorcerer" && t.value.toLowerCase().includes("draconic")) {
         wizState.armorId = "draconic";
       }
       renderCharWizard();
+    } else if (t.classList.contains("wiz-opt-cb")) {
+      const optName = t.dataset.wizOptFeat;
+      if (optName) {
+        if (!wizState.optionalFeatures) wizState.optionalFeatures = {};
+        wizState.optionalFeatures[optName] = !!t.checked;
+        renderCharWizard();
+      }
+    } else if (t.classList.contains("wiz-mastery-cb")) {
+      const wName = t.dataset.wizMastery;
+      if (wName) {
+        const limit = wizGetClassMeta(wizState.charClass, wizState.ruleset).masteryCount(wizState.level);
+        if (!Array.isArray(wizState.weaponMasteries)) wizState.weaponMasteries = [];
+        if (t.checked) {
+          if (!wizState.weaponMasteries.includes(wName) && wizState.weaponMasteries.length < limit) {
+            wizState.weaponMasteries.push(wName);
+          }
+        } else {
+          wizState.weaponMasteries = wizState.weaponMasteries.filter((x) => x !== wName);
+        }
+        renderCharWizard();
+      }
     } else if (t.classList.contains("wiz-std-select")) {
       const stat = t.dataset.wizStdStat;
       const newVal = parseInt(t.value, 10);
@@ -25670,7 +26419,11 @@ function initCharWizard() {
       }
       wizState.rolledAssign[stat] = newId;
       renderCharWizard();
-    } else if (t.id === "wizBgSelect") { wizState.background = t.value; renderCharWizard(); }
+    } else if (t.id === "wizBgSelect") {
+      wizState.background = t.value;
+      wizSyncBackground2024Asi();
+      renderCharWizard();
+    }
     else if (t.classList.contains("wiz-skill-cb")) {
       const key = t.dataset.wizSkill;
       if (t.checked) {
@@ -25727,6 +26480,27 @@ function initCharWizard() {
       renderCharWizard();
       return;
     }
+    const rulesetBtn = e.target.closest("[data-wiz-ruleset]");
+    if (rulesetBtn) {
+      const nextRs = normalizeRuleset(rulesetBtn.dataset.wizRuleset);
+      if (wizState.ruleset !== nextRs) {
+        wizState.ruleset = nextRs;
+        wizState.race = "Human";
+        wizState.subrace = nextRs === "2024" ? "Human" : "Standard Human";
+        wizState.background = "Soldier";
+        if (nextRs === "2024" && !window.DND_CLASS_FEATURES_2024?.[wizState.charClass]) {
+          wizState.charClass = "Fighter";
+        }
+        wizSyncBackground2024Asi();
+        wizSyncClassDefaults(wizState.charClass);
+        renderCharWizard();
+      }
+      return;
+    }
+
+    const bgAsiBtn = e.target.closest("[data-wiz-bg-asi-mode]");
+    if (bgAsiBtn) { wizState.bgAsiMode = bgAsiBtn.dataset.wizBgAsiMode; renderCharWizard(); return; }
+
     const asiBtn = e.target.closest("[data-wiz-asi-mode]");
     if (asiBtn) { wizState.asiMode = asiBtn.dataset.wizAsiMode; renderCharWizard(); return; }
 
@@ -25852,6 +26626,7 @@ function initCharWizard() {
 }
 
 loadSheet();
+updateRulesetBadgeUI();
 loadAllSpells();
 loadAllTraits();
 initCharWizard();

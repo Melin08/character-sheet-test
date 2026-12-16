@@ -1,6 +1,6 @@
 // Complete D&D 5e subclass catalog across all 13 official classes plus Blood Hunter.
 // Spell maps are keyed by the class level at which the subclass grants those spells.
-const DND_SUBCLASS_CATALOG = {
+const DND_SUBCLASS_CATALOG_2014 = {
   Artificer: {
     Alchemist: {
       spells: { 3: ["Healing Word", "Ray of Sickness"], 5: ["Flaming Sphere", "Melf's Acid Arrow"], 9: ["Gaseous Form", "Mass Healing Word"], 13: ["Blight", "Death Ward"], 17: ["Cloudkill", "Raise Dead"] },
@@ -171,7 +171,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "College of Swords": {
       features: [
-        { lvl: 3, name: "Bonus Proficiencies & Fighting Style", desc: "Gain medium armor and scimitar proficiency; choose Dueling or Two-Weapon Fighting and use weapons as spellcasting focuses." },
+        { lvl: 3, name: "Bonus Proficiencies (College of Swords)", desc: "Gain proficiency with medium armor and the scimitar, and you can use a simple or martial melee weapon you are proficient with as a spellcasting focus for your Bard spells." },
+        { lvl: 3, name: "Fighting Style (College of Swords)", desc: "Adopt Dueling (+2 damage when wielding one melee weapon in one hand) or Two-Weapon Fighting (add ability modifier to off-hand damage roll)." },
         { lvl: 3, name: "Blade Flourish", desc: "When taking the Attack action, gain +10 ft speed and expend Bardic Inspiration on a hit for Defensive, Slashing, or Mobile Flourish." },
         { lvl: 6, name: "Extra Attack", desc: "Attack twice whenever you take the Attack action on your turn." },
         { lvl: 14, name: "Master's Flourish", desc: "Roll a d6 for Blade Flourish instead of expending a Bardic Inspiration die." }
@@ -209,7 +210,8 @@ const DND_SUBCLASS_CATALOG = {
     "Death Domain": {
       spells: { 1: ["False Life", "Ray of Sickness"], 3: ["Blindness/Deafness", "Ray of Enfeeblement"], 5: ["Animate Dead", "Vampiric Touch"], 7: ["Blight", "Death Ward"], 9: ["Antilife Shell", "Cloudkill"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiency & Reaper", desc: "Gain martial weapon proficiency and one necromancy cantrip; necromancy cantrips that target one creature can target two adjacent creatures." },
+        { lvl: 1, name: "Bonus Proficiency (Death Domain)", desc: "Gain proficiency with martial weapons." },
+        { lvl: 1, name: "Reaper", desc: "Learn one necromancy cantrip from any spell list. When you cast a necromancy cantrip that normally targets one creature, it can instead target two creatures within 5 feet of each other." },
         { lvl: 2, name: "Channel Divinity: Touch of Death", desc: "When you hit with a melee attack, deal extra necrotic damage equal to 5 + twice your cleric level." },
         { lvl: 6, name: "Inescapable Destruction", desc: "Necrotic damage dealt by your cleric spells and Channel Divinity ignores resistance to necrotic damage." },
         { lvl: 8, name: "Divine Strike (Necrotic)", desc: "Once per turn on a weapon hit, deal +1d8 necrotic damage (+2d8 at 14th level)." },
@@ -219,7 +221,8 @@ const DND_SUBCLASS_CATALOG = {
     "Forge Domain": {
       spells: { 1: ["Identify", "Searing Smite"], 3: ["Heat Metal", "Magic Weapon"], 5: ["Elemental Weapon", "Protection from Energy"], 7: ["Fabricate", "Wall of Fire"], 9: ["Animate Objects", "Creation"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiencies & Blessing of the Forge", desc: "Gain heavy armor and smith's tools proficiency; imbue one nonmagical weapon or armor with +1 after a long rest." },
+        { lvl: 1, name: "Bonus Proficiencies (Forge Domain)", desc: "Gain proficiency with heavy armor and smith's tools." },
+        { lvl: 1, name: "Blessing of the Forge", maxUses: 1, restType: "long", desc: "At the end of a long rest, touch one nonmagical object (suit of armor or simple/martial weapon) to make it a +1 magic item until your next long rest (1/Long Rest)." },
         { lvl: 2, name: "Channel Divinity: Artisan's Blessing", desc: "1-hour ritual: forge a nonmagical metal item worth up to 100 gp from metal of equal value." },
         { lvl: 6, name: "Soul of the Forge", desc: "Gain fire resistance and +1 AC while wearing heavy armor." },
         { lvl: 8, name: "Divine Strike (Fire)", desc: "Once per turn on a weapon hit, deal +1d8 fire damage (+2d8 at 14th level)." },
@@ -250,7 +253,8 @@ const DND_SUBCLASS_CATALOG = {
     "Life Domain": {
       spells: { 1: ["Bless", "Cure Wounds"], 3: ["Lesser Restoration", "Spiritual Weapon"], 5: ["Beacon of Hope", "Revivify"], 7: ["Death Ward", "Guardian of Faith"], 9: ["Mass Cure Wounds", "Raise Dead"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiency & Disciple of Life", desc: "Gain heavy armor proficiency; healing spells of 1st level or higher restore an extra 2 + spell level HP." },
+        { lvl: 1, name: "Bonus Proficiency (Life Domain)", desc: "Gain proficiency with heavy armor." },
+        { lvl: 1, name: "Disciple of Life", desc: "Whenever you use a spell of 1st level or higher to restore hit points to a creature, the creature regains additional hit points equal to 2 + the spell's level." },
         { lvl: 2, name: "Channel Divinity: Preserve Life", desc: "Action: restore 5 x cleric level HP divided among creatures within 30 ft (up to half their max HP)." },
         { lvl: 6, name: "Blessed Healer", desc: "When you cast a healing spell on another creature, you also regain 2 + spell level HP." },
         { lvl: 8, name: "Divine Strike (Radiant)", desc: "Once per turn on a weapon hit, deal +1d8 radiant damage (+2d8 at 14th level)." },
@@ -260,7 +264,8 @@ const DND_SUBCLASS_CATALOG = {
     "Light Domain": {
       spells: { 1: ["Burning Hands", "Faerie Fire"], 3: ["Flaming Sphere", "Scorching Ray"], 5: ["Daylight", "Fireball"], 7: ["Guardian of Faith", "Wall of Fire"], 9: ["Flame Strike", "Scrying"] },
       features: [
-        { lvl: 1, name: "Bonus Cantrip & Warding Flare", desc: "Learn Light cantrip; reaction to impose disadvantage on an attacker within 30 ft (WIS mod/LR)." },
+        { lvl: 1, name: "Bonus Cantrip (Light Domain)", desc: "Learn the Light cantrip if you don't already know it." },
+        { lvl: 1, name: "Warding Flare", maxUses: 1, usesFormula: "wis", restType: "long", desc: "Reaction: when a creature you can see within 30 ft attacks you (must not be immune to Blinded), flash light to impose disadvantage on its attack roll before knowing hit/miss. Uses equal WIS mod (min 1) per Long Rest." },
         { lvl: 2, name: "Channel Divinity: Radiance of the Dawn", desc: "Action: dispel magical darkness and deal 2d10 + cleric level radiant damage in a 30-ft radius (CON save half)." },
         { lvl: 6, name: "Improved Flare", desc: "Use Warding Flare to protect an ally within 30 ft." },
         { lvl: 8, name: "Potent Spellcasting", desc: "Add your Wisdom modifier to cleric cantrip damage." },
@@ -270,7 +275,8 @@ const DND_SUBCLASS_CATALOG = {
     "Nature Domain": {
       spells: { 1: ["Animal Friendship", "Speak with Animals"], 3: ["Barkskin", "Spike Growth"], 5: ["Plant Growth", "Wind Wall"], 7: ["Dominate Beast", "Grasping Vine"], 9: ["Insect Plague", "Tree Stride"] },
       features: [
-        { lvl: 1, name: "Acolyte of Nature & Bonus Proficiency", desc: "Gain heavy armor proficiency, one druid cantrip, and proficiency in Animal Handling, Nature, or Survival." },
+        { lvl: 1, name: "Acolyte of Nature", desc: "Learn one druid cantrip of your choice and gain proficiency in one of Animal Handling, Nature, or Survival." },
+        { lvl: 1, name: "Bonus Proficiency (Nature Domain)", desc: "Gain proficiency with heavy armor." },
         { lvl: 2, name: "Channel Divinity: Charm Animals and Plants", desc: "Action: charm beasts and plants within 30 ft for 1 minute on a failed WIS save." },
         { lvl: 6, name: "Dampen Elements", desc: "Reaction: grant yourself or an ally within 30 ft resistance to acid, cold, fire, lightning, or thunder damage." },
         { lvl: 8, name: "Divine Strike (Elemental)", desc: "Once per turn on a weapon hit, deal +1d8 cold, fire, or lightning damage (+2d8 at 14th level)." },
@@ -280,7 +286,8 @@ const DND_SUBCLASS_CATALOG = {
     "Order Domain": {
       spells: { 1: ["Command", "Heroism"], 3: ["Hold Person", "Zone of Truth"], 5: ["Mass Healing Word", "Slow"], 7: ["Compulsion", "Locate Creature"], 9: ["Commune", "Dominate Person"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiencies & Voice of Authority", desc: "Gain heavy armor and Intimidation or Persuasion; when you cast a 1st+ level spell on an ally, it can make a reaction weapon attack." },
+        { lvl: 1, name: "Bonus Proficiencies (Order Domain)", desc: "Gain proficiency with heavy armor and in either Intimidation or Persuasion." },
+        { lvl: 1, name: "Voice of Authority", desc: "If you cast a 1st-level or higher spell targeting an ally, that ally can immediately use its reaction to make one weapon attack against a creature of your choice that you can see (1 ally per casting)." },
         { lvl: 2, name: "Channel Divinity: Order's Demand", desc: "Action: charm creatures within 30 ft on a failed WIS save and compel them to drop what they are holding." },
         { lvl: 6, name: "Embodiment of the Law", desc: "Cast enchantment spells with a casting time of 1 action as a bonus action (WIS mod/LR)." },
         { lvl: 8, name: "Divine Strike (Psychic)", desc: "Once per turn on a weapon hit, deal +1d8 psychic damage (+2d8 at 14th level)." },
@@ -290,7 +297,8 @@ const DND_SUBCLASS_CATALOG = {
     "Peace Domain": {
       spells: { 1: ["Heroism", "Sanctuary"], 3: ["Aid", "Warding Bond"], 5: ["Beacon of Hope", "Sending"], 7: ["Aura of Purity", "Otiluke's Resilient Sphere"], 9: ["Greater Restoration", "Rary's Telepathic Bond"] },
       features: [
-        { lvl: 1, name: "Implement of Peace & Emboldening Bond", desc: "Gain Insight, Performance, or Persuasion; bond PB creatures for 10 min so each can add 1d4 to one attack/check/save per turn while within 30 ft of another bonded ally (PB/LR)." },
+        { lvl: 1, name: "Implement of Peace", desc: "Gain proficiency in Insight, Performance, or Persuasion." },
+        { lvl: 1, name: "Emboldening Bond", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Action: bond up to PB willing creatures within 30 ft for 10 minutes. Once per turn while within 30 ft of another bonded creature, a bonded creature can roll 1d4 and add it to an attack roll, ability check, or saving throw. PB uses per Long Rest." },
         { lvl: 2, name: "Channel Divinity: Balm of Peace", desc: "Action: move up to your speed without OAs and heal each creature you pass within 5 ft for 2d6 + WIS mod HP." },
         { lvl: 6, name: "Protective Bond", desc: "Reaction: a bonded ally can teleport up to 30 ft to take damage intended for another bonded ally." },
         { lvl: 8, name: "Potent Spellcasting", desc: "Add your Wisdom modifier to cleric cantrip damage." },
@@ -300,7 +308,8 @@ const DND_SUBCLASS_CATALOG = {
     "Tempest Domain": {
       spells: { 1: ["Fog Cloud", "Thunderwave"], 3: ["Gust of Wind", "Shatter"], 5: ["Call Lightning", "Sleet Storm"], 7: ["Control Water", "Ice Storm"], 9: ["Destructive Wave", "Insect Plague"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiencies & Wrath of the Storm", desc: "Gain martial weapons and heavy armor; reaction when hit within 5 ft to deal 2d8 lightning or thunder damage (DEX save half, WIS mod/LR)." },
+        { lvl: 1, name: "Bonus Proficiencies (Tempest Domain)", desc: "Gain proficiency with martial weapons and heavy armor." },
+        { lvl: 1, name: "Wrath of the Storm", maxUses: 1, usesFormula: "wis", restType: "long", desc: "Reaction: when a creature within 5 ft hits you with an attack, force a DEX save dealing 2d8 lightning or thunder damage (half on success). Uses equal WIS mod (min 1) per Long Rest." },
         { lvl: 2, name: "Channel Divinity: Destructive Wrath", desc: "Deal maximum damage instead of rolling when dealing lightning or thunder damage." },
         { lvl: 6, name: "Thunderbolt Strike", desc: "When you deal lightning damage to a Large or smaller creature, push it up to 10 ft away." },
         { lvl: 8, name: "Divine Strike (Thunder)", desc: "Once per turn on a weapon hit, deal +1d8 thunder damage (+2d8 at 14th level)." },
@@ -320,7 +329,8 @@ const DND_SUBCLASS_CATALOG = {
     "Twilight Domain": {
       spells: { 1: ["Faerie Fire", "Sleep"], 3: ["Moonbeam", "See Invisibility"], 5: ["Aura of Vitality", "Leomund's Tiny Hut"], 7: ["Aura of Life", "Greater Invisibility"], 9: ["Circle of Power", "Mislead"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiencies & Eyes of Night", desc: "Gain martial weapons, heavy armor, and 300-ft Darkvision shareable with WIS mod allies for 1 hour." },
+        { lvl: 1, name: "Bonus Proficiencies (Twilight Domain)", desc: "Gain proficiency with martial weapons and heavy armor." },
+        { lvl: 1, name: "Eyes of Night", maxUses: 1, restType: "long", desc: "Gain 300-ft Darkvision. As an action, share this 300-ft Darkvision with up to WIS mod willing creatures within 10 ft for 1 hour (1/Long Rest or expend any spell slot)." },
         { lvl: 1, name: "Vigilant Blessing", desc: "Action: touch a creature to grant it advantage on its next initiative roll." },
         { lvl: 2, name: "Channel Divinity: Twilight Sanctuary", desc: "Action: 30-ft dim-light sphere for 1 minute; grant allies ending their turn inside 1d6 + cleric level temp HP or end charmed/frightened." },
         { lvl: 6, name: "Steps of Night", desc: "Bonus action in dim light or darkness: gain a flying speed equal to your walking speed for 1 minute (PB/LR)." },
@@ -331,7 +341,8 @@ const DND_SUBCLASS_CATALOG = {
     "War Domain": {
       spells: { 1: ["Divine Favor", "Shield of Faith"], 3: ["Magic Weapon", "Spiritual Weapon"], 5: ["Crusader's Mantle", "Spirit Guardians"], 7: ["Freedom of Movement", "Stoneskin"], 9: ["Flame Strike", "Hold Monster"] },
       features: [
-        { lvl: 1, name: "Bonus Proficiencies & War Priest", desc: "Gain martial weapons and heavy armor; bonus action weapon attack after taking the Attack action (WIS mod/LR)." },
+        { lvl: 1, name: "Bonus Proficiencies (War Domain)", desc: "Gain proficiency with martial weapons and heavy armor." },
+        { lvl: 1, name: "War Priest", maxUses: 1, usesFormula: "wis", restType: "long", desc: "When you use the Attack action, make one weapon attack as a Bonus Action. Uses equal WIS mod (min 1) per Long Rest." },
         { lvl: 2, name: "Channel Divinity: Guided Strike", desc: "Grant yourself a +10 bonus to an attack roll after seeing the die." },
         { lvl: 6, name: "Channel Divinity: War God's Blessing", desc: "Reaction: grant an ally within 30 ft a +10 bonus to an attack roll." },
         { lvl: 8, name: "Divine Strike (Weapon)", desc: "Once per turn on a weapon hit, deal +1d8 weapon damage (+2d8 at 14th level)." },
@@ -352,7 +363,8 @@ const DND_SUBCLASS_CATALOG = {
     "Circle of the Land": {
       spells: { 3: ["Misty Step", "Pass without Trace"], 5: ["Call Lightning", "Haste"], 7: ["Freedom of Movement", "Polymorph"], 9: ["Commune with Nature", "Tree Stride"] },
       features: [
-        { lvl: 2, name: "Bonus Cantrip & Natural Recovery", maxUses: 1, restType: "long", desc: "Learn one extra druid cantrip; during a short rest recover spell slots up to half your druid level (rounded up)." },
+        { lvl: 2, name: "Bonus Cantrip (Circle of the Land)", desc: "Learn one additional druid cantrip of your choice." },
+        { lvl: 2, name: "Natural Recovery", maxUses: 1, restType: "long", desc: "During a short rest, recover expended spell slots with a combined level equal to or less than half your druid level (rounded up), max 5th level (1/Long Rest)." },
         { lvl: 3, name: "Circle Spells (Land)", desc: "Always have your chosen terrain's Circle Spells prepared (Arctic, Coast, Desert, Forest, Grassland, Mountain, Swamp, or Underdark)." },
         { lvl: 6, name: "Land's Stride", desc: "Move through nonmagical difficult terrain and plants without extra cost; advantage on saves vs magical impeding plants." },
         { lvl: 10, name: "Nature's Ward", desc: "Immune to poison and disease, and cannot be charmed or frightened by elementals or fey." },
@@ -413,7 +425,8 @@ const DND_SUBCLASS_CATALOG = {
       features: [
         { lvl: 3, name: "Arcane Archer Lore", desc: "Gain Arcana or Nature proficiency and learn Prestidigitation or Druidcraft." },
         { lvl: 3, name: "Arcane Shot", maxUses: 2, restType: "short", desc: "Learn two Arcane Shot options (e.g. Banishing, Grasping, Seeking, Shadow Arrow); fire twice per short or long rest." },
-        { lvl: 7, name: "Magic Arrow & Curving Shot", desc: "Nonmagical arrows count as magical; bonus action to redirect a missed magic arrow at another target within 60 ft." },
+        { lvl: 7, name: "Magic Arrow", desc: "Whenever you fire a nonmagical arrow from a shortbow or longbow, you can make it magical for the purpose of overcoming resistance and immunity to nonmagical attacks and damage." },
+        { lvl: 7, name: "Curving Shot", desc: "Bonus Action: when you make an attack roll with a magic arrow and miss, reroll the attack roll against a different target within 60 feet of the original target." },
         { lvl: 10, name: "Additional Arcane Shot", desc: "Learn an additional Arcane Shot option (more at 15th and 18th)." },
         { lvl: 15, name: "Ever-Ready Shot", desc: "Regain 1 use of Arcane Shot if you roll initiative with none remaining." },
         { lvl: 18, name: "Improved Arcane Shots", desc: "All Arcane Shot damage effects scale up to their 18th-level dice." }
@@ -431,7 +444,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     Cavalier: {
       features: [
-        { lvl: 3, name: "Bonus Proficiency & Born to the Saddle", desc: "Gain a skill or language; advantage on saves vs falling off your mount and mount/dismount costs 5 ft." },
+        { lvl: 3, name: "Bonus Proficiency (Cavalier)", desc: "Gain proficiency in Animal Handling, History, Insight, Performance, or Persuasion (or learn one language)." },
+        { lvl: 3, name: "Born to the Saddle", desc: "Advantage on saving throws made to avoid falling off your mount; land on your feet if fallen <=10 ft; mounting/dismounting costs only 5 ft of movement." },
         { lvl: 3, name: "Unwavering Mark", desc: "Hit targets are marked: disadvantage on attacks vs others; bonus action special attack with +half fighter level damage if they hurt an ally (STR mod/LR)." },
         { lvl: 7, name: "Warding Maneuver", desc: "Reaction: add +1d8 AC to yourself or an adjacent ally and grant resistance on a hit (CON mod/LR)." },
         { lvl: 10, name: "Hold the Line", desc: "Creatures provoke OAs when moving 5 ft within your reach; OAs reduce target speed to 0." },
@@ -490,7 +504,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "Rune Knight": {
       features: [
-        { lvl: 3, name: "Bonus Proficiencies & Rune Carver", desc: "Gain smith's tools and Giant language; inscribe 2 giant runes (Cloud, Fire, Frost, Stone; Hill/Storm at 7th) for passive and active powers." },
+        { lvl: 3, name: "Bonus Proficiencies (Rune Knight)", desc: "Gain proficiency with smith's tools and learn to speak, read, and write Giant." },
+        { lvl: 3, name: "Rune Carver", desc: "Inscribe 2 Giant runes into weapons/armor/shields after a Long Rest (3 @7, 4 @10, 5 @15): Cloud, Fire, Frost, Stone (Hill and Storm unlocked at 7th level); each rune recharges on Short or Long Rest." },
         { lvl: 3, name: "Giant's Might", desc: "Bonus action: become Large for 1 minute, gain STR check/save advantage, and deal +1d6 once/turn (PB/LR)." },
         { lvl: 7, name: "Runic Shield", desc: "Reaction: force an attacker within 60 ft to reroll a hit against an ally (PB/LR)." },
         { lvl: 10, name: "Great Stature", desc: "Giant's Might extra damage increases to 1d8." },
@@ -500,7 +515,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     Samurai: {
       features: [
-        { lvl: 3, name: "Bonus Proficiency & Fighting Spirit", maxUses: 3, restType: "long", desc: "Gain a social/lore skill; bonus action for advantage on all weapon attacks this turn plus 5 temp HP (10 at 10th, 15 at 15th; 3/LR)." },
+        { lvl: 3, name: "Bonus Proficiency (Samurai)", desc: "Gain proficiency in History, Insight, Performance, or Persuasion (or learn one language)." },
+        { lvl: 3, name: "Fighting Spirit", maxUses: 3, restType: "long", desc: "Bonus Action: gain advantage on weapon attack rolls until end of your turn plus 5 Temporary HP (10 @10, 15 @15). 3 uses per Long Rest." },
         { lvl: 7, name: "Elegant Courtier", desc: "Add WIS modifier to Persuasion checks and gain Wisdom saving throw proficiency." },
         { lvl: 10, name: "Tireless Spirit", desc: "Regain 1 use of Fighting Spirit if you roll initiative with none remaining." },
         { lvl: 15, name: "Rapid Strike", desc: "Once per turn, forgo advantage on one weapon attack to make an additional weapon attack." },
@@ -529,7 +545,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "Way of the Drunken Master": {
       features: [
-        { lvl: 3, name: "Bonus Proficiencies & Drunken Technique", desc: "Gain Performance and brewer's supplies; Flurry of Blows grants Disengage and +10 ft speed." },
+        { lvl: 3, name: "Bonus Proficiencies (Drunken Master)", desc: "Gain proficiency in Performance and with brewer's supplies." },
+        { lvl: 3, name: "Drunken Technique", desc: "Whenever you use Flurry of Blows, gain the benefit of the Disengage action and +10 feet walking speed until the end of the current turn." },
         { lvl: 6, name: "Tipsy Sway", desc: "Stand from prone for 5 ft movement; reaction (1 Ki) to redirect a missed melee attack at another creature within 5 ft." },
         { lvl: 11, name: "Drunkard's Luck", desc: "Spend 2 Ki to cancel disadvantage on an ability check, attack roll, or saving throw." },
         { lvl: 17, name: "Intoxicated Frenzy", desc: "Make up to three additional Flurry of Blows attacks against distinct targets." }
@@ -562,7 +579,8 @@ const DND_SUBCLASS_CATALOG = {
     "Way of Mercy": {
       features: [
         { lvl: 3, name: "Implements of Mercy", desc: "Gain Insight, Medicine, and herbalism kit proficiency." },
-        { lvl: 3, name: "Hand of Healing & Hand of Harm", desc: "Spend 1 Ki to heal 1 Martial Arts die + WIS mod (replaces a Flurry strike) or deal +1 Martial Arts die + WIS mod necrotic on an unarmed hit." },
+        { lvl: 3, name: "Hand of Healing", desc: "Action (1 Ki): touch a creature to restore HP equal to 1 roll of your Martial Arts die + WIS mod. You can also replace one Flurry of Blows unarmed strike with Hand of Healing without extra Ki." },
+        { lvl: 3, name: "Hand of Harm", desc: "Once per turn when hitting with an unarmed strike, spend 1 Ki to deal extra necrotic damage equal to 1 roll of your Martial Arts die + WIS mod." },
         { lvl: 6, name: "Physician's Touch", desc: "Hand of Healing cures disease/conditions; Hand of Harm inflicts the poisoned condition without a save until your next turn." },
         { lvl: 11, name: "Flurry of Healing and Harm", desc: "Use Hand of Healing on both Flurry strikes and Hand of Harm once per turn during Flurry without extra Ki." },
         { lvl: 17, name: "Hand of Ultimate Mercy", maxUses: 1, restType: "long", desc: "Action (5 Ki): restore a creature dead within 24 hours to life with 4d10 + WIS mod HP (1/LR)." }
@@ -681,7 +699,8 @@ const DND_SUBCLASS_CATALOG = {
   Ranger: {
     "Beast Master": {
       features: [
-        { lvl: 3, name: "Ranger's Companion / Primal Companion", desc: "Bond with a loyal beast (Beast of the Land, Sea, or Sky) commanded via your bonus action." },
+        { lvl: 3, name: "Ranger's Companion", desc: "PHB '14 Base: Bond with a beast of CR 1/4 or lower (Medium or smaller). Add your Proficiency Bonus to its AC, attacks, damage, and proficient skills/saves; command it to Attack using your Action (or sacrifice one attack starting at 5th level)." },
+        { lvl: 3, name: "Primal Companion", optional: true, replaces: "Ranger's Companion", source: "TCoE", desc: "TCoE Optional Replacement: Summon a Beast of the Land, Sea, or Sky imbued with primal magic; command it via your Bonus Action (or sacrifice one Attack action attack) and revive it within 1 hour using any spell slot." },
         { lvl: 7, name: "Exceptional Training", desc: "Your beast's attacks count as magical, and it can Dash, Disengage, or Help as a bonus action." },
         { lvl: 11, name: "Bestial Fury", desc: "Your companion can make two attacks when commanded to take the Attack action." },
         { lvl: 15, name: "Share Spells", desc: "When you cast a spell targeting yourself, you can also affect your beast companion within 30 ft." }
@@ -785,7 +804,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     Inquisitive: {
       features: [
-        { lvl: 3, name: "Ear for Deceit & Eye for Detail", desc: "Treat Insight rolls of 7 or lower as 8 when detecting lies; bonus action Perception/Investigation checks." },
+        { lvl: 3, name: "Ear for Deceit", desc: "Whenever you make a WIS (Insight) check to determine whether a creature is lying, treat a d20 roll of 7 or lower as an 8." },
+        { lvl: 3, name: "Eye for Detail", desc: "Use Cunning Action (Bonus Action) to make a WIS (Perception) check to spot hidden creatures/objects or an INT (Investigation) check to uncover/decipher clues." },
         { lvl: 3, name: "Insightful Fighting", desc: "Bonus action: Insight vs Deception lets you Sneak Attack the target for 1 minute without needing advantage." },
         { lvl: 9, name: "Steady Eye", desc: "Advantage on Perception and Investigation checks if you move no more than half your speed." },
         { lvl: 13, name: "Unerring Eye", desc: "Action: sense illusions, shapechangers, and deceptive magic within 30 ft (WIS mod/LR)." },
@@ -839,7 +859,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     Thief: {
       features: [
-        { lvl: 3, name: "Fast Hands & Second-Story Work", desc: "Use Cunning Action for Sleight of Hand, thieves' tools, or Use an Object; climbing costs no extra movement." },
+        { lvl: 3, name: "Fast Hands", desc: "Use the Bonus Action granted by Cunning Action to make a DEX (Sleight of Hand) check, use Thieves' Tools to disarm traps/open locks, or take the Use an Object action." },
+        { lvl: 3, name: "Second-Story Work", desc: "Climbing no longer costs extra movement, and when you make a running jump, distance covered increases by a number of feet equal to your DEX modifier." },
         { lvl: 9, name: "Supreme Sneak", desc: "Advantage on Stealth checks if you move no more than half your speed on the same turn." },
         { lvl: 13, name: "Use Magic Device", desc: "Ignore all class, race, and level requirements on the use of magic items." },
         { lvl: 17, name: "Thief's Reflexes", desc: "Take two turns during the first round of any combat (at your normal initiative and at initiative minus 10)." }
@@ -853,7 +874,8 @@ const DND_SUBCLASS_CATALOG = {
       features: [
         { lvl: 1, name: "Telepathic Speech", desc: "Bonus action: form a telepathic link with a creature within 30 ft for sorcerer level minutes." },
         { lvl: 1, name: "Psionic Spells", desc: "Learn expanded psionic spells at levels 1, 3, 5, 7, and 9." },
-        { lvl: 6, name: "Psionic Sorcery & Psychic Defenses", desc: "Cast Psionic Spells using Sorcery Points equal to spell level (no V/S components); gain psychic resistance and adv vs charmed/frightened." },
+        { lvl: 6, name: "Psionic Sorcery", desc: "When casting any spell of 1st level or higher from your Psionic Spells feature, cast it by expending Sorcery Points equal to the spell's level (no V, S, or non-costly M components required)." },
+        { lvl: 6, name: "Psychic Defenses", desc: "Gain resistance to psychic damage and advantage on saving throws against being charmed or frightened." },
         { lvl: 14, name: "Revelation in Flesh", desc: "Spend 1+ Sorcery Points as a bonus action for 10-min see invisibility, flight, swim/breathe, or squeeze through 1-inch spaces." },
         { lvl: 18, name: "Warping Implosion", maxUses: 1, restType: "long", desc: "Action: teleport 120 ft and pull enemies within 30 ft of origin for 3d10 force damage (1/LR or 5 SP)." }
       ]
@@ -890,8 +912,10 @@ const DND_SUBCLASS_CATALOG = {
     "Lunar Sorcery": {
       spells: { 1: ["Sacred Flame", "Shield", "Ray of Sickness", "Color Spray"], 3: ["Lesser Restoration", "Blindness/Deafness", "Alter Self"], 5: ["Dispel Magic", "Vampiric Touch", "Phantom Steed"], 7: ["Death Ward", "Confusion", "Hallucinatory Terrain"], 9: ["Rary's Telepathic Bond", "Hold Monster", "Mislead"] },
       features: [
-        { lvl: 1, name: "Lunar Embodiment & Moon Fire", desc: "Learn Sacred Flame (can target two adjacent foes) and switch Lunar Phase (Full, New, Crescent) after a long rest for bonus spells." },
-        { lvl: 6, name: "Lunar Boons & Waxing and Waning", desc: "Reduce Metamagic cost by 1 SP on phase schools (PB/LR); spend 1 SP as a bonus action to switch Lunar Phase." },
+        { lvl: 1, name: "Lunar Embodiment", desc: "Learn extra Lunar Spells and choose Full, New, or Crescent Moon phase after each Long Rest (switching spells prepared)." },
+        { lvl: 1, name: "Moon Fire", desc: "Learn the Sacred Flame cantrip, which doesn't count against cantrips known and can target two creatures within 5 ft of each other." },
+        { lvl: 6, name: "Lunar Boons", maxUses: 2, usesFormula: "pb", restType: "long", desc: "Reduce the Sorcery Point cost of Metamagic used on spells from your current Lunar Phase schools by 1 (PB uses per Long Rest)." },
+        { lvl: 6, name: "Waxing and Waning", desc: "Spend 1 Sorcery Point as a Bonus Action to change your Lunar Phase to another phase." },
         { lvl: 14, name: "Lunar Empowerment", desc: "Gain passive Full (bright light + adv on Investigation/Perception), New (adv on Stealth + enemy attack disadv in dim light), or Crescent (necrotic/radiant resistance) buffs." },
         { lvl: 18, name: "Lunar Phenomenon", maxUses: 1, restType: "long", desc: "Bonus action: unleash a phase-specific burst of blinding light/healing, necrotic darkness, or teleportation (1/LR or 5 SP)." }
       ]
@@ -908,15 +932,18 @@ const DND_SUBCLASS_CATALOG = {
     },
     "Storm Sorcery": {
       features: [
-        { lvl: 1, name: "Wind Speaker & Tempestuous Magic", desc: "Learn Primordial; bonus action before or after casting a 1st+ level spell to fly 10 ft without OAs." },
-        { lvl: 6, name: "Heart of the Storm & Storm Guide", desc: "Gain lightning/thunder resistance and deal half sorcerer level damage within 10 ft when casting lightning/thunder spells; control local rain/wind." },
+        { lvl: 1, name: "Wind Speaker", desc: "You can speak, read, and write Primordial (including Aquan, Auran, Ignan, and Terran dialects)." },
+        { lvl: 1, name: "Tempestuous Magic", desc: "Bonus Action: immediately before or after casting a spell of 1st level or higher, fly up to 10 feet without provoking opportunity attacks." },
+        { lvl: 6, name: "Heart of the Storm", desc: "Gain resistance to lightning and thunder damage. When casting a 1st+ level spell dealing lightning or thunder damage, deal half Sorcerer level lightning/thunder damage to chosen creatures within 10 ft." },
+        { lvl: 6, name: "Storm Guide", desc: "Action: stop rain within 20 ft of you (or bonus action to redirect wind direction within 100 ft until end of your next turn)." },
         { lvl: 14, name: "Storm's Fury", desc: "Reaction when hit in melee: deal sorcerer level lightning damage and push 20 ft (STR save)." },
         { lvl: 18, name: "Wind Soul", desc: "Gain lightning/thunder immunity and 60-ft fly speed (share 30-ft flight with allies once/SR)." }
       ]
     },
     "Wild Magic": {
       features: [
-        { lvl: 1, name: "Wild Magic Surge & Tides of Chaos", maxUses: 1, restType: "long", desc: "Gain advantage on one attack, ability check, or saving throw; DM may trigger a Wild Magic Surge to recharge it." },
+        { lvl: 1, name: "Wild Magic Surge", desc: "Immediately after you cast a sorcerer spell of 1st level or higher, the DM can have you roll a d20; on a 1, roll on the Wild Magic Surge table." },
+        { lvl: 1, name: "Tides of Chaos", maxUses: 1, restType: "long", desc: "Gain advantage on one attack roll, ability check, or saving throw once per Long Rest (the DM can trigger a Wild Magic Surge to restore this use)." },
         { lvl: 6, name: "Bend Luck", desc: "Reaction (2 SP): add or subtract 1d4 from another creature's attack, check, or save within 30 ft." },
         { lvl: 14, name: "Controlled Chaos", desc: "Roll twice on the Wild Magic Surge table and choose either result." },
         { lvl: 18, name: "Spell Bombardment", desc: "When rolling max on a spell damage die, roll it again and add the result once per turn." }
@@ -938,7 +965,8 @@ const DND_SUBCLASS_CATALOG = {
       cantrips: ["Light", "Sacred Flame"],
       spells: { 1: ["Cure Wounds", "Guiding Bolt"], 3: ["Flaming Sphere", "Lesser Restoration"], 5: ["Daylight", "Revivify"], 7: ["Guardian of Faith", "Wall of Fire"], 9: ["Flame Strike", "Greater Restoration"] },
       features: [
-        { lvl: 1, name: "Bonus Cantrips & Healing Light", desc: "Learn Light and Sacred Flame; pool of 1 + warlock level d6s to heal an ally within 60 ft as a bonus action." },
+        { lvl: 1, name: "Bonus Cantrips (The Celestial)", desc: "Learn the Light and Sacred Flame cantrips (they count as warlock cantrips for you and don't count against cantrips known)." },
+        { lvl: 1, name: "Healing Light", maxUses: 2, usesFormula: "1+lvl", restType: "long", desc: "Bonus Action: heal a creature within 60 ft by spending d6s from a pool equal to 1 + Warlock level (max dice spent per turn = CHA mod, min 1)." },
         { lvl: 6, name: "Radiant Soul", desc: "Gain radiant resistance and add CHA modifier to one radiant or fire spell damage roll." },
         { lvl: 10, name: "Celestial Resilience", desc: "Gain warlock level + CHA mod temp HP after any rest, and grant up to 5 allies half warlock level + CHA temp HP." },
         { lvl: 14, name: "Searing Vengeance", maxUses: 1, restType: "long", desc: "When making a death save, spring back with half max HP and deal 2d8 + CHA radiant + blind to enemies within 30 ft (1/LR)." }
@@ -949,7 +977,8 @@ const DND_SUBCLASS_CATALOG = {
       features: [
         { lvl: 1, name: "Tentacle of the Deeps", desc: "Bonus action: summon a 10-ft spectral tentacle for 1 min (1d8 cold + -10 ft speed; 2d8 at 10th; PB/LR)." },
         { lvl: 1, name: "Gift of the Sea", desc: "Gain a 40-ft swimming speed and breathe underwater." },
-        { lvl: 6, name: "Oceanic Soul & Guardian Coil", desc: "Gain cold resistance and underwater telepathy; reaction for your tentacle to reduce damage within 10 ft by 1d8 (2d8 at 10th)." },
+        { lvl: 6, name: "Oceanic Soul", desc: "Gain resistance to cold damage and understand/communicate telepathically with submerged creatures within 30 ft." },
+        { lvl: 6, name: "Guardian Coil", desc: "Reaction when you or a creature within 10 ft of your Tentacle of the Deeps takes damage: reduce damage by 1d8 (2d8 at 10th level)." },
         { lvl: 10, name: "Grasping Tentacles", maxUses: 1, restType: "long", desc: "Learn Evard's Black Tentacles; cast once per long rest without a slot, gaining warlock level temp HP and unbreakable concentration." },
         { lvl: 14, name: "Fathomless Plunge", maxUses: 1, restType: "short", desc: "Action: teleport yourself and up to 5 willing creatures up to 1 mile to a known body of water (1/SR)." }
       ]
@@ -1040,7 +1069,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "Order of Scribes": {
       features: [
-        { lvl: 2, name: "Wizardly Quill & Awakened Spellbook", desc: "Copy spells in 2 min/level, swap a spell's damage type to another spell of the same level in your book, and cast 1 ritual at normal casting time/LR." },
+        { lvl: 2, name: "Wizardly Quill", desc: "Bonus Action: conjure a tiny quill that needs no ink, writes fast (2 min per spell level to copy spells), and erases writing within 5 ft." },
+        { lvl: 2, name: "Awakened Spellbook", maxUses: 1, restType: "long", desc: "Use spellbook as arcane focus, swap a leveled wizard spell's damage type to another spell of the same level in your book, and cast 1 ritual spell at its normal casting time 1/Long Rest." },
         { lvl: 6, name: "Manifest Mind", maxUses: 1, restType: "long", desc: "Bonus action: summon a spectral mind within 60 ft and cast PB spells/LR from its space." },
         { lvl: 10, name: "Master Scrivener", desc: "Create a free 1st- or 2nd-level spell scroll (upcast by +1 level) after every long rest." },
         { lvl: 14, name: "One with the Word", maxUses: 1, restType: "long", desc: "Gain adv on Arcana; reaction to dismiss Manifest Mind and negate all damage from one source (temporarily erasing 3d6 spell levels)." }
@@ -1048,7 +1078,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Abjuration": {
       features: [
-        { lvl: 2, name: "Abjuration Savant & Arcane Ward", desc: "Halve abjuration copying cost/time; create a protective ward with 2 x wizard level + INT mod HP recharged by abjuration spells." },
+        { lvl: 2, name: "Abjuration Savant", desc: "Halve the gold and time required to copy an Abjuration spell into your spellbook." },
+        { lvl: 2, name: "Arcane Ward", desc: "Create a protective ward with HP equal to 2 x Wizard level + INT modifier whenever casting a 1st+ level Abjuration spell; regain 2 x spell level HP when casting Abjuration spells." },
         { lvl: 6, name: "Projected Ward", desc: "Reaction: absorb damage dealt to a creature within 30 ft using your Arcane Ward." },
         { lvl: 10, name: "Improved Abjuration", desc: "Add your Proficiency Bonus to ability checks made for abjuration spells such as Counterspell and Dispel Magic." },
         { lvl: 14, name: "Spell Resistance", desc: "Gain advantage on saving throws against spells and resistance against the damage of spells." }
@@ -1056,7 +1087,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Conjuration": {
       features: [
-        { lvl: 2, name: "Conjuration Savant & Minor Conjuration", desc: "Halve conjuration copying cost/time; action to conjure a small inanimate object up to 10 lbs for 1 hour." },
+        { lvl: 2, name: "Conjuration Savant", desc: "Halve the gold and time required to copy a Conjuration spell into your spellbook." },
+        { lvl: 2, name: "Minor Conjuration", desc: "Action: conjure a small inanimate object (max 3 ft on a side, 10 lbs) in an unoccupied space within 10 ft for 1 hour (vanishes if damaged or dealing damage)." },
         { lvl: 6, name: "Benign Transposition", maxUses: 1, restType: "long", desc: "Action: teleport 30 ft or swap places with a willing ally within 30 ft (recharges when casting a 1st+ conjuration spell)." },
         { lvl: 10, name: "Focused Conjuration", desc: "Damage cannot break your concentration on a conjuration spell." },
         { lvl: 14, name: "Durable Summons", desc: "Creatures you summon or create with a conjuration spell gain 30 temporary HP." }
@@ -1064,7 +1096,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Divination": {
       features: [
-        { lvl: 2, name: "Divination Savant & Portent", maxUses: 2, restType: "long", desc: "Roll two d20s after each long rest (three at 14th) and replace any visible attack, save, or check roll before it is rolled." },
+        { lvl: 2, name: "Divination Savant", desc: "Halve the gold and time required to copy a Divination spell into your spellbook." },
+        { lvl: 2, name: "Portent", maxUses: 2, restType: "long", desc: "After finishing a Long Rest, roll two d20s (three at 14th level) and record the numbers; replace any visible attack roll, saving throw, or ability check before rolling (1/turn)." },
         { lvl: 6, name: "Expert Divination", desc: "Casting a 2nd+ level divination spell restores one expended lower-level spell slot (max 5th)." },
         { lvl: 10, name: "The Third Eye", maxUses: 1, restType: "short", desc: "Action: gain 60-ft darkvision, ethereal sight, read any language, or see invisibility (1/SR)." },
         { lvl: 14, name: "Greater Portent", desc: "Roll three Portent d20s after each long rest instead of two." }
@@ -1072,7 +1105,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Enchantment": {
       features: [
-        { lvl: 2, name: "Enchantment Savant & Hypnotic Gaze", desc: "Action: incapacitate and drop speed to 0 for a creature within 5 ft on a failed WIS save." },
+        { lvl: 2, name: "Enchantment Savant", desc: "Halve the gold and time required to copy an Enchantment spell into your spellbook." },
+        { lvl: 2, name: "Hypnotic Gaze", desc: "Action: charm and incapacitate (speed 0) one creature within 5 ft on a failed WIS save until end of your next turn (maintain using subsequent Actions)." },
         { lvl: 6, name: "Instinctive Charm", desc: "Reaction: force an attacker within 30 ft to pass a WIS save or redirect its attack to the nearest other creature." },
         { lvl: 10, name: "Split Enchantment", desc: "Single-target enchantment spells of 1st level or higher can target a second creature." },
         { lvl: 14, name: "Alter Memories", desc: "Charmed targets stay unaware of your magic and you can erase up to 1 + CHA mod hours of memory." }
@@ -1080,7 +1114,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Evocation": {
       features: [
-        { lvl: 2, name: "Evocation Savant & Sculpt Spells", desc: "Protect 1 + spell level allies inside your evocation spell areas so they automatically succeed and take 0 damage." },
+        { lvl: 2, name: "Evocation Savant", desc: "Halve the gold and time required to copy an Evocation spell into your spellbook." },
+        { lvl: 2, name: "Sculpt Spells", desc: "Protect 1 + spell level creatures inside your Evocation spell areas so they automatically succeed on their saves and take 0 damage." },
         { lvl: 6, name: "Potent Cantrip", desc: "Creatures that succeed on a saving throw against your cantrip still take half damage." },
         { lvl: 10, name: "Empowered Evocation", desc: "Add your Intelligence modifier to one damage roll of any wizard evocation spell." },
         { lvl: 14, name: "Overchannel", desc: "Deal maximum damage with a 1st- to 5th-level wizard spell (subsequent uses before a long rest deal necrotic recoil)." }
@@ -1088,7 +1123,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Illusion": {
       features: [
-        { lvl: 2, name: "Illusion Savant & Improved Minor Illusion", desc: "Learn Minor Illusion and create both sound and image with a single casting." },
+        { lvl: 2, name: "Illusion Savant", desc: "Halve the gold and time required to copy an Illusion spell into your spellbook." },
+        { lvl: 2, name: "Improved Minor Illusion", desc: "Learn the Minor Illusion cantrip (or another wizard cantrip if already known), and create both sound and an image with a single casting." },
         { lvl: 6, name: "Malleable Illusions", desc: "Action: change the nature of an ongoing illusion spell with a duration of 1 minute or longer." },
         { lvl: 10, name: "Illusory Self", maxUses: 1, restType: "short", desc: "Reaction: interpose an illusory duplicate so an attack against you automatically misses (1/SR)." },
         { lvl: 14, name: "Illusory Reality", desc: "Bonus action: make one inanimate, nonmagical object inside your illusion physically real for 1 minute." }
@@ -1096,7 +1132,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Necromancy": {
       features: [
-        { lvl: 2, name: "Necromancy Savant & Grim Harvest", desc: "Regain 2 x spell level HP (3x for necromancy) once per turn when you kill a creature with a 1st+ level spell." },
+        { lvl: 2, name: "Necromancy Savant", desc: "Halve the gold and time required to copy a Necromancy spell into your spellbook." },
+        { lvl: 2, name: "Grim Harvest", desc: "Once per turn when killing one or more creatures (not constructs/undead) with a 1st+ level spell, regain HP equal to 2 x spell level (3 x spell level if Necromancy)." },
         { lvl: 6, name: "Undead Thralls", desc: "Add Animate Dead to your spellbook; animate one extra corpse, and your undead gain +wizard level max HP and +PB weapon damage." },
         { lvl: 10, name: "Inured to Undeath", desc: "Gain necrotic resistance and your hit point maximum cannot be reduced." },
         { lvl: 14, name: "Command Undead", desc: "Action: force an undead within 60 ft to pass a CHA save or come under your control." }
@@ -1104,7 +1141,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "School of Transmutation": {
       features: [
-        { lvl: 2, name: "Transmutation Savant & Minor Alchemy", desc: "Temporarily transform wood, stone, iron, copper, or silver into another material for 1 hour." },
+        { lvl: 2, name: "Transmutation Savant", desc: "Halve the gold and time required to copy a Transmutation spell into your spellbook." },
+        { lvl: 2, name: "Minor Alchemy", desc: "Perform a 10-minute alchemical transformation turning wood, stone, iron, copper, or silver into another of those materials (1 cubic ft per 10 min, concentration up to 1 hour)." },
         { lvl: 6, name: "Transmuter's Stone", desc: "Create a stone granting 60-ft darkvision, +10 ft speed, CON save proficiency, or elemental resistance." },
         { lvl: 10, name: "Shapechanger", maxUses: 1, restType: "short", desc: "Add Polymorph to your spellbook and cast it on yourself (CR 1 or lower) without a slot once/SR." },
         { lvl: 14, name: "Master Transmuter", desc: "Consume your Transmuter's Stone for Major Transformation, Panacea, Restore Life, or Restore Youth." }
@@ -1112,7 +1150,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "War Magic": {
       features: [
-        { lvl: 2, name: "Arcane Deflection & Tactical Wit", desc: "Add INT modifier to initiative; reaction for +2 AC vs one attack or +4 to a failed save (cantrips only on next turn)." },
+        { lvl: 2, name: "Arcane Deflection", desc: "Reaction when hit by an attack or failing a saving throw: gain +2 AC against that attack or +4 bonus to that saving throw (can only cast cantrips until the end of your next turn)." },
+        { lvl: 2, name: "Tactical Wit", desc: "Add your Intelligence modifier to your Initiative rolls." },
         { lvl: 6, name: "Power Surge", desc: "Store surges via Counterspell/Dispel Magic to add half your wizard level force damage to a spell." },
         { lvl: 10, name: "Durable Magic", desc: "While concentrating on a spell, gain +2 bonus to AC and all saving throws." },
         { lvl: 14, name: "Deflecting Shroud", desc: "Arcane Deflection deals half your wizard level force damage to up to three creatures within 60 ft." }
@@ -1132,7 +1171,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "Order of the Lycan": {
       features: [
-        { lvl: 3, name: "Heightened Senses & Hybrid Transformation", maxUses: 1, restType: "short", desc: "Bonus action: transform for 1 hour (+1 AC, nonmagical B/P/S resistance, bonus unarmed claw strike, +1 melee damage)." },
+        { lvl: 3, name: "Heightened Senses", desc: "Advantage on WIS (Perception) checks that rely on hearing or smell." },
+        { lvl: 3, name: "Hybrid Transformation", maxUses: 1, restType: "short", desc: "Bonus Action: transform for 1 hour (+1 AC, nonmagical B/P/S resistance, Predator Strikes unarmed attacks with DEX, +1 melee damage; 1/SR)." },
         { lvl: 7, name: "Stalker's Prowess", desc: "+10 ft speed, improved jump, and magical unarmed strikes in Hybrid form." },
         { lvl: 11, name: "Advanced Transformation", desc: "Use Hybrid Transformation twice/SR and regenerate 1 + CON mod HP per turn while below half HP." },
         { lvl: 15, name: "Brand of the Voracious", desc: "Advantage on attacks against your branded creature and adv on Bloodlust WIS saves." }
@@ -1140,7 +1180,8 @@ const DND_SUBCLASS_CATALOG = {
     },
     "Order of the Mutant": {
       features: [
-        { lvl: 3, name: "Formulas & Mutagencraft", maxUses: 1, restType: "short", desc: "Concoct mutagens during a short or long rest granting potent stat or combat buffs with a side effect." },
+        { lvl: 3, name: "Formulas", desc: "Learn 4 mutagen formulas (5 @7, 6 @11, 7 @15, 8 @18) and craft mutagens during a Short or Long Rest." },
+        { lvl: 3, name: "Mutagencraft", maxUses: 1, restType: "short", desc: "Concoct 1 mutagen (2 @7, 3 @15) during a Short or Long Rest; Bonus Action to consume for potency gains with a corresponding side effect until your next rest." },
         { lvl: 7, name: "Strange Metabolism", maxUses: 1, restType: "long", desc: "Immune to poison damage/condition; bonus action to ignore one mutagen's side effect for 1 minute." },
         { lvl: 11, name: "Brand of Axiom", desc: "Branded creature reverts from illusions/invisibility and cannot shapechange." },
         { lvl: 15, name: "Blood Curse of Corrosion", desc: "Poison a target and deal ongoing necrotic damage on failed CON saves." }
@@ -1151,7 +1192,8 @@ const DND_SUBCLASS_CATALOG = {
       spellAbility: "INT",
       spellListClass: "Warlock",
       features: [
-        { lvl: 3, name: "Otherworldly Patron & Pact Magic", desc: "Cast Warlock spells via Pact Magic slots fueled by your Hemocraft ability." },
+        { lvl: 3, name: "Otherworldly Patron (Profane Soul)", desc: "Make a pact with an Otherworldly Patron (Archfey, Celestial, Fathomless, Fiend, Genie, Great Old One, Hexblade, Undead, or Undying) granting unique Rite Focus effects." },
+        { lvl: 3, name: "Pact Magic (Profane Soul)", desc: "Cast Warlock spells using Pact Magic slots that recharge on a Short or Long Rest (uses Hemocraft ability)." },
         { lvl: 3, name: "Rite Focus", desc: "Use a Crimson Rite weapon as a spellcasting focus and gain a patron-specific rite bonus." },
         { lvl: 7, name: "Mystic Frenzy", desc: "When you cast a cantrip as an action, make one weapon attack as a bonus action." },
         { lvl: 11, name: "Brand of the Sapping Scar", desc: "Branded target has disadvantage on saving throws against your Warlock spells." },
@@ -1161,47 +1203,58 @@ const DND_SUBCLASS_CATALOG = {
   }
 };
 
-function getSubclassesForClass(className) {
-  if (!className) return [];
-  const key = Object.keys(DND_SUBCLASS_CATALOG).find((c) => c.toLowerCase() === String(className).trim().toLowerCase());
-  return key ? Object.keys(DND_SUBCLASS_CATALOG[key]) : [];
+const DND_SUBCLASS_CATALOG = DND_SUBCLASS_CATALOG_2014;
+
+function getSubclassCatalog(ruleset = "2014") {
+  if (String(ruleset || "").trim() === "2024" && typeof window !== "undefined" && window.DND_SUBCLASS_CATALOG_2024) {
+    return window.DND_SUBCLASS_CATALOG_2024;
+  }
+  return DND_SUBCLASS_CATALOG_2014;
 }
 
-function getSubclassDefinition(className, subclassName) {
+function getSubclassesForClass(className, ruleset = "2014") {
+  if (!className) return [];
+  const catalog = getSubclassCatalog(ruleset);
+  const key = Object.keys(catalog).find((c) => c.toLowerCase() === String(className).trim().toLowerCase());
+  return key ? Object.keys(catalog[key]) : [];
+}
+
+function getSubclassDefinition(className, subclassName, ruleset = "2014") {
   if (!subclassName) return null;
   const subLower = String(subclassName).trim().toLowerCase();
   if (!subLower) return null;
 
+  const catalog = getSubclassCatalog(ruleset);
   const classKeys = className
-    ? [Object.keys(DND_SUBCLASS_CATALOG).find((c) => c.toLowerCase() === String(className).trim().toLowerCase())].filter(Boolean)
-    : Object.keys(DND_SUBCLASS_CATALOG);
+    ? [Object.keys(catalog).find((c) => c.toLowerCase() === String(className).trim().toLowerCase())].filter(Boolean)
+    : Object.keys(catalog);
 
   for (const clsKey of classKeys) {
-    const subs = DND_SUBCLASS_CATALOG[clsKey];
+    const subs = catalog[clsKey];
     const keys = Object.keys(subs);
     const exactKey = keys.find((s) => s.toLowerCase() === subLower);
     const matchKey = exactKey || keys.find((s) => subLower.includes(s.toLowerCase()) || s.toLowerCase().includes(subLower));
-    if (matchKey) return { className: clsKey, subclassName: matchKey, ...subs[matchKey] };
+    if (matchKey) return { className: clsKey, subclassName: matchKey, ruleset: String(ruleset || "2014"), ...subs[matchKey] };
   }
   return null;
 }
 
-function getSubclassFeaturesUpToLevel(className, subclassName, level = 20) {
-  const def = getSubclassDefinition(className, subclassName);
+function getSubclassFeaturesUpToLevel(className, subclassName, level = 20, ruleset = "2014") {
+  const def = getSubclassDefinition(className, subclassName, ruleset);
   if (!def || !Array.isArray(def.features)) return [];
   const lvlNum = Math.min(20, Math.max(1, parseInt(level, 10) || 1));
   return def.features.filter((f) => f.lvl <= lvlNum);
 }
 
-function getSubclassFeaturesAtLevel(className, subclassName, level) {
-  const def = getSubclassDefinition(className, subclassName);
+function getSubclassFeaturesAtLevel(className, subclassName, level, ruleset = "2014") {
+  const def = getSubclassDefinition(className, subclassName, ruleset);
   if (!def || !Array.isArray(def.features)) return [];
   const lvlNum = parseInt(level, 10) || 0;
   return def.features.filter((f) => f.lvl === lvlNum);
 }
 
-function getSubclassSpellsUpToLevel(className, subclassName, level = 20) {
-  const def = getSubclassDefinition(className, subclassName);
+function getSubclassSpellsUpToLevel(className, subclassName, level = 20, ruleset = "2014") {
+  const def = getSubclassDefinition(className, subclassName, ruleset);
   if (!def || !def.spells) return [];
   const lvlNum = Math.min(20, Math.max(1, parseInt(level, 10) || 1));
   const list = [];
@@ -1223,20 +1276,30 @@ function getSubclassSpellsUpToLevel(className, subclassName, level = 20) {
   return list;
 }
 
-function buildSubclassTraitEntries() {
+function buildSubclassTraitEntries(ruleset = "all") {
   const entries = [];
-  Object.entries(DND_SUBCLASS_CATALOG).forEach(([clsName, subs]) => {
-    Object.entries(subs).forEach(([subName, def]) => {
-      (def.features || []).forEach((f) => {
-        entries.push({
-          name: f.name,
-          type: `${subName} (Lvl ${f.lvl})`,
-          classes: [clsName],
-          subclass: subName,
-          level: f.lvl,
-          maxUses: f.maxUses || 0,
-          restType: f.restType || "long",
-          desc: f.desc
+  const editions = ruleset === "all" ? ["2014", "2024"] : [String(ruleset || "2014")];
+  editions.forEach((ed) => {
+    const catalog = getSubclassCatalog(ed);
+    if (!catalog) return;
+    Object.entries(catalog).forEach(([clsName, subs]) => {
+      Object.entries(subs).forEach(([subName, def]) => {
+        (def.features || []).forEach((f) => {
+          entries.push({
+            name: f.name,
+            type: f.optional ? `${subName} Optional (Lvl ${f.lvl})` : `${subName} (Lvl ${f.lvl})`,
+            classes: [clsName],
+            subclass: subName,
+            ruleset: ed,
+            source: f.source || (ed === "2024" ? "PHB '24" : "PHB '14"),
+            optional: Boolean(f.optional),
+            replaces: f.replaces || "",
+            level: f.lvl,
+            maxUses: f.maxUses || 0,
+            usesFormula: f.usesFormula || "",
+            restType: f.restType || "long",
+            desc: f.desc
+          });
         });
       });
     });

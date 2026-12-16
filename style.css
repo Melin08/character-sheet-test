@@ -15636,3 +15636,220 @@ body.theme-parchment .studio-tab.active { color: #ffffff; }
   .btn:active:not(:disabled),
   .qa-btn:active { transform: none; }
 }
+
+/* ==========================================================================
+   DUAL-EDITION RULESET (2014 / 2024) BADGES, FILTERS & WIZARD CONTROLS
+   ========================================================================== */
+.hero-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.hero-name-row .hero-name-input {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.ruleset-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  flex-shrink: 0;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-input);
+  color: var(--text-main);
+  transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+.ruleset-badge-btn.ruleset-2014 {
+  border-color: color-mix(in srgb, var(--accent-gold) 45%, var(--border-medium));
+  background: color-mix(in srgb, var(--accent-gold) 12%, var(--bg-card));
+  color: var(--accent-gold);
+}
+.ruleset-badge-btn.ruleset-2024 {
+  border-color: color-mix(in srgb, var(--accent-blue) 55%, var(--border-medium));
+  background: color-mix(in srgb, var(--accent-blue) 14%, var(--bg-card));
+  color: var(--accent-blue);
+}
+.ruleset-badge-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-gold);
+}
+.ruleset-badge-btn:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+
+.compendium-ruleset-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--bg-surface) 88%, var(--bg-card));
+}
+.compendium-ruleset-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-dim);
+  margin-right: 0.2rem;
+}
+.compendium-ruleset-btn {
+  padding: 0.22rem 0.62rem;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.compendium-ruleset-btn:hover {
+  color: var(--text-main);
+  border-color: var(--border-medium);
+}
+.compendium-ruleset-btn.active {
+  background: var(--primary-red);
+  border-color: var(--primary-red);
+  color: var(--primary-fg, #0b090f);
+}
+
+.tag-pill.ruleset-pill-2014 {
+  color: var(--accent-gold);
+  border-color: color-mix(in srgb, var(--accent-gold) 45%, transparent);
+  background: color-mix(in srgb, var(--accent-gold) 12%, transparent);
+  font-family: var(--font-mono);
+  font-weight: 800;
+}
+.tag-pill.ruleset-pill-2024 {
+  color: var(--accent-blue);
+  border-color: color-mix(in srgb, var(--accent-blue) 45%, transparent);
+  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
+  font-family: var(--font-mono);
+  font-weight: 800;
+}
+.tag-pill.source-pill {
+  color: var(--text-dim);
+  border-color: var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.72rem;
+}
+
+.wiz-ruleset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.wiz-ruleset-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.22rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+.wiz-ruleset-card strong {
+  font-size: 0.86rem;
+  color: var(--text-main);
+}
+.wiz-ruleset-card small {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+.wiz-ruleset-card.active {
+  border-color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 14%, var(--bg-card));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-gold) 35%, transparent);
+}
+.wiz-opt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.wiz-opt-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 7px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+}
+.wiz-opt-row:has(input:checked) {
+  border-color: var(--accent-gold);
+  background: color-mix(in srgb, var(--accent-gold) 10%, var(--bg-card));
+}
+.wiz-mastery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.wiz-mastery-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.58rem;
+  border-radius: 6px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.wiz-mastery-chip:has(input:checked) {
+  border-color: var(--accent-blue);
+  background: color-mix(in srgb, var(--accent-blue) 14%, var(--bg-card));
+  color: var(--text-main);
+}
+
+body.theme-parchment .ruleset-badge-btn.ruleset-2014 {
+  background: rgba(156, 101, 17, 0.14);
+  border-color: rgba(156, 101, 17, 0.48);
+  color: #7a4b06;
+}
+body.theme-parchment .ruleset-badge-btn.ruleset-2024 {
+  background: rgba(28, 82, 122, 0.12);
+  border-color: rgba(28, 82, 122, 0.48);
+  color: #1c527a;
+}
+body.theme-parchment .compendium-ruleset-btn.active {
+  color: #ffffff;
+}
+body.theme-parchment .tag-pill.ruleset-pill-2014 {
+  color: #7a4b06;
+  border-color: rgba(156, 101, 17, 0.45);
+  background: rgba(156, 101, 17, 0.12);
+}
+body.theme-parchment .tag-pill.ruleset-pill-2024 {
+  color: #1c527a;
+  border-color: rgba(28, 82, 122, 0.45);
+  background: rgba(28, 82, 122, 0.1);
+}
+body.theme-monolith .compendium-ruleset-btn.active {
+  color: #000000 !important;
+}
+@media (max-width: 600px) {
+  .wiz-ruleset-grid {
+    grid-template-columns: 1fr;
+  }
+}
