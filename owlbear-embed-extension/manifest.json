@@ -26,7 +26,10 @@
     },
     {
       "matches": [
-        "<all_urls>"
+        "https://adventurercodex.xyz/*",
+        "https://melin08.github.io/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
       ],
       "js": ["content-sheet.js"],
       "run_at": "document_idle"

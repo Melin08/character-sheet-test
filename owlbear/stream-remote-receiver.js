@@ -168,23 +168,38 @@
     }
   }
 
+  const ALLOWED_ORIGINS = [
+    "https://adventurercodex.xyz",
+    "https://melin08.github.io"
+  ];
+  function isAllowedOrigin(origin) {
+    if (!origin) return false;
+    return origin === window.location.origin ||
+      ALLOWED_ORIGINS.includes(origin) ||
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  }
+  let lastVerifiedReplyOrigin = "";
+
   function notifyBridgeAlive() {
     const ack = {
       type: "OBR_STREAM_BRIDGE_READY",
-      url: window.location.href,
+      origin: window.location.origin,
       title: document.title || "Owlbear Rodeo",
       timestamp: Date.now()
     };
-    try {
-      if (window.opener && !window.opener.closed) {
-        window.opener.postMessage(ack, "*");
-      }
-    } catch (e) {}
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage(ack, "*");
-      }
-    } catch (e) {}
+    const targets = lastVerifiedReplyOrigin ? [lastVerifiedReplyOrigin] : ALLOWED_ORIGINS;
+    targets.forEach((targetOrigin) => {
+      try {
+        if (window.opener && !window.opener.closed) {
+          window.opener.postMessage(ack, targetOrigin);
+        }
+      } catch (e) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(ack, targetOrigin);
+        }
+      } catch (e) {}
+    });
     try {
       if (bc) bc.postMessage(ack);
     } catch (e) {}
@@ -203,7 +218,10 @@
   }
 
   window.addEventListener("message", (ev) => {
+    if (!isAllowedOrigin(ev.origin)) return;
+    if (ev.source !== window && ev.source !== window.parent && ev.source !== window.opener) return;
     if (ev.data && ev.data.type === "OBR_REMOTE_INPUT") {
+      lastVerifiedReplyOrigin = ev.origin;
       dispatchRemoteInput(ev.data);
     }
   });
