@@ -15331,7 +15331,6 @@ body.theme-amber:not([data-custom-primary="true"])[data-btn-style] .btn.red {
 #appearanceStudioModal .modal-header,
 #appearanceStudioModal .studio-scope-bar,
 #appearanceStudioModal .studio-nav-tabs,
-#appearanceStudioModal .studio-live-target-bar,
 #appearanceStudioModal .rest-modal-footer {
   flex-shrink: 0;
 }
@@ -15666,52 +15665,6 @@ body.theme-amber:not([data-custom-primary="true"])[data-btn-style] .btn.red {
 /* ==========================================================================
    LIVE PREVIEW DOCK & TARGET SPOTLIGHT
    ========================================================================== */
-.studio-live-target-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.44rem 0.95rem;
-  background: var(--bg-input);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-.studio-live-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--effect-positive, #34d399);
-  box-shadow: 0 0 8px var(--effect-positive, #34d399);
-  flex-shrink: 0;
-  animation: studioLivePulse 1.8s ease-in-out infinite;
-}
-@keyframes studioLivePulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.55; transform: scale(0.86); }
-}
-.studio-live-target-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  line-height: 1.35;
-}
-.studio-live-target-text strong {
-  color: var(--accent-gold);
-}
-.studio-live-clear-btn {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  color: var(--text-dim);
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 0.16rem 0.48rem;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.studio-live-clear-btn:hover {
-  border-color: var(--accent-gold);
-  color: var(--text-main);
-}
 .studio-color-cell {
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
@@ -16031,14 +15984,6 @@ body.theme-parchment #appearanceStudioModal .modal-header h3 {
 }
 body.theme-parchment .studio-scope-btn.active,
 body.theme-parchment .studio-tab.active { color: var(--primary-fg, #ffffff); }
-body.theme-parchment .studio-live-target-bar {
-  background: var(--bg-input);
-  border-bottom-color: var(--border-medium);
-  color: var(--text-muted);
-}
-body.theme-parchment .studio-live-target-text strong {
-  color: var(--accent-gold);
-}
 
 @media (max-width: 640px) {
   .studio-theme-grid,
@@ -16060,7 +16005,6 @@ body.theme-parchment .studio-live-target-text strong {
 @media (prefers-reduced-motion: reduce) {
   .codex-ambient-layer { animation: none !important; }
   .hp-card.critical-hp .vital-liquid-fill.hp-fill { animation: none !important; }
-  .studio-live-dot { animation: none !important; }
   .sheet-container { transition: none !important; }
   .btn:active:not(:disabled),
   .qa-btn:active { transform: none; }

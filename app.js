@@ -23882,12 +23882,6 @@ function clearStudioLivePreview() {
   document.querySelectorAll(".studio-color-cell.is-previewing").forEach((el) => {
     el.classList.remove("is-previewing");
   });
-
-  const barText = document.getElementById("studioLiveTargetText");
-  if (barText) {
-    barText.textContent = "Live Preview active - pick any color to jump to it on your sheet";
-  }
-  document.getElementById("studioClearSpotlightBtn")?.classList.add("is-hidden");
 }
 
 function activateStudioLivePreview(targetKey, options = {}) {
@@ -23923,12 +23917,6 @@ function activateStudioLivePreview(targetKey, options = {}) {
   targets.forEach((el) => el.classList.add(spotCls));
 
   document.querySelector(`.studio-color-cell[data-live-preview="${targetKey}"]`)?.classList.add("is-previewing");
-
-  const barText = document.getElementById("studioLiveTargetText");
-  if (barText) {
-    barText.innerHTML = `Previewing <strong>${escapeHtml(spec.label)}</strong> - ${escapeHtml(spec.desc)}`;
-  }
-  document.getElementById("studioClearSpotlightBtn")?.classList.remove("is-hidden");
 
   const scrollEl = (spec.scrollSelector ? document.querySelector(spec.scrollSelector) : null) || primaryEl;
   const scrollBehavior = prefersReducedMotionActive() ? "auto" : "smooth";
@@ -24278,10 +24266,6 @@ function bindAppearanceStudioAndQuickActionEvents() {
     }
     if (e.target.id === "closeAppearanceStudioDoneBtn" || e.target.id === "closeAppearanceStudioModal") {
       closeAppearanceStudio();
-      return;
-    }
-    if (e.target.id === "studioClearSpotlightBtn") {
-      clearStudioLivePreview();
       return;
     }
     const colorCell = e.target.closest(".studio-color-cell[data-live-preview]");
