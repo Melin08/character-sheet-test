@@ -5275,6 +5275,10 @@ function switchMainTab(targetId) {
 }
 
 function closeModal(modalId) {
+  if (modalId === "appearanceStudioModal" && typeof closeAppearanceStudio === "function") {
+    closeAppearanceStudio();
+    return;
+  }
   document.getElementById(modalId)?.classList.remove("open");
 }
 
@@ -5327,6 +5331,9 @@ function initModalFocusTrapAndRestore() {
           }
         });
       } else {
+        if (m.id === "appearanceStudioModal" && typeof cleanupAppearanceStudioCloseState === "function") {
+          cleanupAppearanceStudioCloseState();
+        }
         const idx = modalFocusReturnStack.findLastIndex((entry) => entry.modal === m);
         const removed = idx >= 0 ? modalFocusReturnStack.splice(idx, 1)[0] : null;
         const stillOpen = document.querySelector(".modal-backdrop.open:not(.is-hidden)");
@@ -5382,6 +5389,9 @@ if (document.readyState === "loading") {
 function closeAllModals() {
   if (document.getElementById("adminModal")?.classList.contains("open")) {
     closeAdminModal();
+  }
+  if (document.getElementById("appearanceStudioModal")?.classList.contains("open") && typeof closeAppearanceStudio === "function") {
+    closeAppearanceStudio();
   }
   const createChat = document.getElementById("createChatModal");
   if (createChat?.classList.contains("open")) {
@@ -10131,6 +10141,7 @@ document.addEventListener("click", async (e) => {
     e.preventDefault();
     const modalEl = e.target.closest(".modal-backdrop");
     if (modalEl?.id === "adminModal") closeAdminModal();
+    else if (modalEl?.id === "appearanceStudioModal" && typeof closeAppearanceStudio === "function") closeAppearanceStudio();
     else if (modalEl?.id === "createChatModal") closeCreateChannelModal();
     else modalEl?.classList.remove("open");
     if (e.target.closest("#dmInspectModal")) currentInspectedMemberId = null;
@@ -10145,6 +10156,7 @@ document.addEventListener("click", async (e) => {
   if (e.target.classList.contains("modal-backdrop")) {
     e.preventDefault();
     if (e.target.id === "adminModal") closeAdminModal();
+    else if (e.target.id === "appearanceStudioModal" && typeof closeAppearanceStudio === "function") closeAppearanceStudio();
     else if (e.target.id === "createChatModal") closeCreateChannelModal();
     else e.target.classList.remove("open");
     if (e.target.id === "dmInspectModal") currentInspectedMemberId = null;
@@ -23407,6 +23419,7 @@ let accountAppearancePrefs = (() => {
 
 let appearanceStudioScope = "account";
 let appearanceCloudSyncTimer = null;
+let studioLivePersistTimer = null;
 let isSyncingBaseThemeToAppearance = false;
 
 function getEffectiveAppearancePrefs() {
@@ -23513,44 +23526,77 @@ function applyAppearancePrefs(prefsInput) {
   isSyncingBaseThemeToAppearance = false;
 
   const rootStyle = document.documentElement.style;
+  const bodyStyle = document.body.style;
   const cols = prefs.customColors || {};
 
-  const setOrClear = (prop, val) => {
-    if (val) rootStyle.setProperty(prop, val);
-    else rootStyle.removeProperty(prop);
+  // Set overrides directly on document.body.style because body.theme-* rules declare
+  // theme tokens on <body>, which would otherwise shadow values set only on <html>.
+  const setOrClearBody = (prop, val) => {
+    if (val) {
+      bodyStyle.setProperty(prop, val);
+    } else {
+      bodyStyle.removeProperty(prop);
+      rootStyle.removeProperty(prop);
+    }
   };
 
-  setOrClear("--bg-deep", cols.bgDeep);
-  document.body.style.backgroundColor = cols.bgDeep ? cols.bgDeep : "";
-  setOrClear("--bg-card", cols.bgCard);
+  setOrClearBody("--bg-deep", cols.bgDeep);
+  if (cols.bgDeep) {
+    rootStyle.setProperty("--bg-deep", cols.bgDeep);
+    bodyStyle.backgroundColor = cols.bgDeep;
+    document.body.dataset.customBgDeep = "true";
+  } else {
+    bodyStyle.backgroundColor = "";
+    delete document.body.dataset.customBgDeep;
+  }
+
+  setOrClearBody("--bg-card", cols.bgCard);
   if (cols.bgCard) {
     const bgLum = relativeLuminance(hexToRgbTuple(cols.bgCard) || [24, 19, 32]);
     const step = bgLum > 0.45 ? -10 : 8;
-    rootStyle.setProperty("--bg-surface", shiftHexColor(cols.bgCard, -step));
-    rootStyle.setProperty("--bg-input", shiftHexColor(cols.bgCard, step));
-    rootStyle.setProperty("--bg-hover", shiftHexColor(cols.bgCard, step * 2));
-    rootStyle.setProperty("--card-gradient", `linear-gradient(180deg, ${cols.bgCard} 0%, ${shiftHexColor(cols.bgCard, -step)} 100%)`);
+    const surfHex = shiftHexColor(cols.bgCard, -step);
+    bodyStyle.setProperty("--bg-surface", surfHex);
+    bodyStyle.setProperty("--bg-input", shiftHexColor(cols.bgCard, step));
+    bodyStyle.setProperty("--bg-hover", shiftHexColor(cols.bgCard, step * 2));
+    bodyStyle.setProperty("--card-gradient", `linear-gradient(180deg, ${cols.bgCard} 0%, ${surfHex} 100%)`);
   } else {
-    ["--bg-surface", "--bg-input", "--bg-hover", "--card-gradient"].forEach((p) => rootStyle.removeProperty(p));
+    ["--bg-surface", "--bg-input", "--bg-hover", "--card-gradient"].forEach((p) => {
+      bodyStyle.removeProperty(p);
+      rootStyle.removeProperty(p);
+    });
   }
 
-  setOrClear("--primary-red", cols.primary);
+  setOrClearBody("--primary-red", cols.primary);
   if (cols.primary) {
     const fgInfo = computeContrastSafeFg(cols.primary);
-    rootStyle.setProperty("--primary-fg", fgInfo.fg);
-    rootStyle.setProperty("--primary-red-hover", shiftHexColor(cols.primary, -18));
+    bodyStyle.setProperty("--primary-fg", fgInfo.fg);
+    bodyStyle.setProperty("--primary-red-hover", shiftHexColor(cols.primary, -18));
+    document.body.dataset.customPrimary = "true";
   } else {
-    rootStyle.removeProperty("--primary-fg");
-    rootStyle.removeProperty("--primary-red-hover");
+    ["--primary-fg", "--primary-red-hover"].forEach((p) => {
+      bodyStyle.removeProperty(p);
+      rootStyle.removeProperty(p);
+    });
+    delete document.body.dataset.customPrimary;
   }
 
-  setOrClear("--accent-gold", cols.accentGold);
-  setOrClear("--text-main", cols.textMain);
-  setOrClear("--border-active", cols.borderActive);
-  if (cols.borderActive) {
-    rootStyle.setProperty("--border-medium", cols.borderActive);
+  setOrClearBody("--accent-gold", cols.accentGold);
+  if (cols.accentGold) {
+    document.body.dataset.customGold = "true";
   } else {
-    rootStyle.removeProperty("--border-medium");
+    delete document.body.dataset.customGold;
+  }
+
+  setOrClearBody("--text-main", cols.textMain);
+  setOrClearBody("--border-active", cols.borderActive);
+  if (cols.borderActive) {
+    bodyStyle.setProperty("--border-medium", cols.borderActive);
+    bodyStyle.setProperty("--theme-rim", `color-mix(in srgb, ${cols.borderActive} 45%, transparent)`);
+  } else {
+    ["--border-medium", "--theme-rim"].forEach((p) => {
+      bodyStyle.removeProperty(p);
+      rootStyle.removeProperty(p);
+    });
   }
 
   document.body.dataset.surfaceStyle = prefs.surfaceStyle;
@@ -23587,7 +23633,63 @@ function applyAppearancePrefs(prefsInput) {
   }
 }
 
+function flushPendingStudioSave() {
+  if (!studioLivePersistTimer) return;
+  clearTimeout(studioLivePersistTimer);
+  studioLivePersistTimer = null;
+  if (appearanceStudioScope === "character") {
+    saveSheet(true);
+  } else {
+    saveAccountAppearancePrefs();
+  }
+}
+
+function persistStudioChangesDebounced(delayMs = 260) {
+  if (studioLivePersistTimer) clearTimeout(studioLivePersistTimer);
+  studioLivePersistTimer = setTimeout(() => {
+    studioLivePersistTimer = null;
+    if (appearanceStudioScope === "character") {
+      saveSheet(true);
+    } else {
+      saveAccountAppearancePrefs();
+    }
+  }, delayMs);
+}
+
+function applyStudioLiveColorInput(key, hexValue) {
+  const working = getWorkingAppearancePrefs();
+  if (!working.customColors || typeof working.customColors !== "object") {
+    working.customColors = { bgDeep: "", bgCard: "", primary: "", accentGold: "", textMain: "", borderActive: "" };
+  }
+  working.customColors[key] = hexValue;
+  applyAppearancePrefs(getEffectiveAppearancePrefs());
+
+  const hexLabelMap = {
+    bgDeep: "custHexBgDeep",
+    bgCard: "custHexBgCard",
+    primary: "custHexPrimary",
+    accentGold: "custHexAccentGold",
+    textMain: "custHexTextMain",
+    borderActive: "custHexBorderActive"
+  };
+  const codeEl = document.getElementById(hexLabelMap[key]);
+  if (codeEl) codeEl.textContent = hexValue || "Preset";
+
+  if (key === "primary") {
+    const contrastBadge = document.getElementById("studioContrastBadge");
+    if (contrastBadge) {
+      const info = computeContrastSafeFg(hexValue || "#c59b27");
+      contrastBadge.textContent = `FG Contrast: ${info.ratio.toFixed(1)}:1 (${info.fg === "#0b090f" ? "Dark Ink" : "Light Ink"})`;
+    }
+  }
+  persistStudioChangesDebounced();
+}
+
 function persistStudioChanges() {
+  if (studioLivePersistTimer) {
+    clearTimeout(studioLivePersistTimer);
+    studioLivePersistTimer = null;
+  }
   if (appearanceStudioScope === "character") {
     applyAppearancePrefs(getEffectiveAppearancePrefs());
     saveSheet(true);
@@ -23681,10 +23783,328 @@ function renderAppearanceStudioControls() {
   if (bScrimVal) bScrimVal.textContent = `${scrimPct}%`;
 }
 
+const STUDIO_LIVE_PREVIEW_TARGETS = {
+  bgDeep: {
+    tab: "tab-stats",
+    selector: "#sheetContainer",
+    scrollToTop: true,
+    label: "Page Canvas",
+    desc: "Background canvas behind all sheet panels",
+    spotlightClass: "studio-live-spotlight-canvas"
+  },
+  bgCard: {
+    tab: "tab-stats",
+    selector: ".vitals-card.ac-card",
+    extraSelectors: [".vitals-card.hp-card"],
+    label: "Card Surface",
+    desc: "Vitals, ability pods & content card surfaces"
+  },
+  primary: {
+    tab: "tab-stats",
+    selector: "#mainNavDock .main-tab.active",
+    extraSelectors: ["#partyModalBtn", "#addWeaponBtn"],
+    scrollToTop: true,
+    label: "Primary Accent",
+    desc: "Active navigation tab & primary action buttons"
+  },
+  accentGold: {
+    tab: "tab-stats",
+    selector: ".ac-shield-box",
+    extraSelectors: ["#heroCodexBanner"],
+    scrollSelector: "#heroCodexBanner",
+    label: "Gold / Highlight",
+    desc: "Section accents, AC shield & highlight badges"
+  },
+  textMain: {
+    tab: "tab-stats",
+    selector: "#heroCodexBanner .hero-identity-cluster",
+    extraSelectors: [".vitals-card.hp-card"],
+    scrollSelector: "#heroCodexBanner",
+    label: "Primary Text",
+    desc: "Character name, primary stats & readable copy"
+  },
+  borderActive: {
+    tab: "tab-stats",
+    selector: ".vitals-card.ac-card",
+    extraSelectors: ["#mainNavDock .main-tab.active"],
+    label: "Active Border",
+    desc: "Active borders, selection outlines & focus rims",
+    spotlightClass: "studio-live-spotlight-border"
+  },
+  surfaces: {
+    tab: "tab-stats",
+    selector: ".vitals-hud",
+    extraSelectors: [".hero-codex-card"],
+    scrollSelector: ".vitals-hud",
+    label: "Card Materiality",
+    desc: "Card borders, sheen & surface texture"
+  },
+  buttons: {
+    tab: "tab-stats",
+    selector: "#quickActionsSection",
+    fallbackSelector: "#heroCodexBanner",
+    scrollSelector: "#quickActionsSection",
+    label: "Button Architecture",
+    desc: "Action buttons & quick macros"
+  },
+  typography: {
+    tab: "tab-stats",
+    selector: "#heroCodexBanner",
+    extraSelectors: [".vitals-hud"],
+    scrollSelector: "#heroCodexBanner",
+    label: "Typography & Density",
+    desc: "Headings, UI labels & card spacing"
+  },
+  portrait: {
+    tab: "tab-stats",
+    selector: "#avatarFrame",
+    scrollToTop: true,
+    label: "Portrait Frame",
+    desc: "Character avatar shape & class aura"
+  },
+  banner: {
+    tab: "tab-stats",
+    selector: "#heroCodexBanner",
+    scrollToTop: true,
+    label: "Hero Header Banner",
+    desc: "Banner artwork, focal point & scrim"
+  }
+};
+
+let studioDockMode = true;
+let activeStudioPreviewKey = "";
+let studioSpotlightTrackingBound = false;
+let studioSpotlightFollowTimer = null;
+
+function prefersReducedMotionActive() {
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function getOrCreateStudioSpotlightTag() {
+  let tag = document.getElementById("studioSpotlightTag");
+  if (!tag) {
+    tag = document.createElement("div");
+    tag.id = "studioSpotlightTag";
+    tag.className = "studio-spotlight-tag is-hidden";
+    tag.setAttribute("aria-hidden", "true");
+    document.body.appendChild(tag);
+  }
+  return tag;
+}
+
+function positionStudioSpotlightTag() {
+  const tag = document.getElementById("studioSpotlightTag");
+  if (!tag || !activeStudioPreviewKey) return;
+  const spec = STUDIO_LIVE_PREVIEW_TARGETS[activeStudioPreviewKey];
+  if (!spec) return;
+  const primaryEl = document.querySelector(spec.selector) || (spec.fallbackSelector ? document.querySelector(spec.fallbackSelector) : null);
+  if (!primaryEl) {
+    tag.classList.add("is-hidden");
+    return;
+  }
+
+  const modal = document.getElementById("appearanceStudioModal");
+  if (!modal?.classList.contains("open") || !studioDockMode) {
+    tag.classList.add("is-hidden");
+    return;
+  }
+
+  const rect = primaryEl.getBoundingClientRect();
+  const inTopBar = Boolean(primaryEl.closest("#codexTopBar"));
+  const topBarRect = document.getElementById("codexTopBar")?.getBoundingClientRect();
+  const topSafe = inTopBar || document.body.classList.contains("top-bar-hidden")
+    ? 8
+    : Math.max(10, (topBarRect?.bottom || 0) + 6);
+  const studioBoxRect = modal.querySelector(".appearance-studio-box")?.getBoundingClientRect();
+  const isMobileDock = window.innerWidth <= 860;
+  const bottomLimit = isMobileDock && studioBoxRect ? studioBoxRect.top - 10 : window.innerHeight - 10;
+
+  if (rect.width === 0 || rect.height === 0 || rect.bottom < topSafe - 16 || rect.top > bottomLimit) {
+    tag.classList.add("is-hidden");
+    return;
+  }
+
+  tag.textContent = `Live: ${spec.label}`;
+  tag.classList.remove("is-hidden");
+
+  const tagRect = tag.getBoundingClientRect();
+  const tagW = tagRect.width || 160;
+  const tagH = tagRect.height || 26;
+  const rightLimit = !isMobileDock && studioBoxRect ? studioBoxRect.left - 12 : window.innerWidth - 12;
+
+  let topPos = inTopBar ? Math.min(bottomLimit - tagH - 4, rect.bottom + 8) : rect.top - tagH - 10;
+  if (!inTopBar && topPos < topSafe) {
+    topPos = Math.min(Math.max(topSafe, rect.top + 8), Math.max(topSafe, bottomLimit - tagH - 4));
+  }
+  const leftPos = Math.max(12, Math.min(rect.left + 8, Math.max(12, rightLimit - tagW)));
+
+  tag.style.top = `${Math.round(topPos)}px`;
+  tag.style.left = `${Math.round(leftPos)}px`;
+}
+
+function bindStudioSpotlightTracking(active) {
+  if (active && !studioSpotlightTrackingBound) {
+    studioSpotlightTrackingBound = true;
+    window.addEventListener("scroll", positionStudioSpotlightTag, { passive: true });
+    window.addEventListener("resize", positionStudioSpotlightTag, { passive: true });
+  } else if (!active && studioSpotlightTrackingBound) {
+    studioSpotlightTrackingBound = false;
+    window.removeEventListener("scroll", positionStudioSpotlightTag);
+    window.removeEventListener("resize", positionStudioSpotlightTag);
+  }
+}
+
+function clearStudioLivePreview() {
+  activeStudioPreviewKey = "";
+  if (studioSpotlightFollowTimer) {
+    clearTimeout(studioSpotlightFollowTimer);
+    studioSpotlightFollowTimer = null;
+  }
+  document.querySelectorAll(".studio-live-spotlight, .studio-live-spotlight-border, .studio-live-spotlight-canvas").forEach((el) => {
+    el.classList.remove("studio-live-spotlight", "studio-live-spotlight-border", "studio-live-spotlight-canvas");
+  });
+  document.querySelectorAll(".studio-color-cell.is-previewing").forEach((el) => {
+    el.classList.remove("is-previewing");
+  });
+  const tag = document.getElementById("studioSpotlightTag");
+  if (tag) tag.classList.add("is-hidden");
+  bindStudioSpotlightTracking(false);
+
+  const barText = document.getElementById("studioLiveTargetText");
+  if (barText) {
+    barText.textContent = "Live Preview active — pick any color to jump to it on your sheet";
+  }
+  document.getElementById("studioClearSpotlightBtn")?.classList.add("is-hidden");
+}
+
+function ensureStudioDockedState(docked) {
+  studioDockMode = Boolean(docked);
+  const modal = document.getElementById("appearanceStudioModal");
+  const toggleBtn = document.getElementById("studioDockToggleBtn");
+  const isOpen = Boolean(modal?.classList.contains("open"));
+
+  if (modal) {
+    modal.classList.toggle("studio-live-dock", studioDockMode);
+  }
+  document.body.classList.toggle("studio-live-preview-open", isOpen && studioDockMode);
+  if (toggleBtn) {
+    toggleBtn.textContent = studioDockMode ? "Center Modal" : "Live Side Dock";
+    toggleBtn.title = studioDockMode
+      ? "Switch to centered modal view"
+      : "Dock to side/bottom to watch live sheet changes";
+  }
+  if (!studioDockMode) {
+    const tag = document.getElementById("studioSpotlightTag");
+    if (tag) tag.classList.add("is-hidden");
+  } else if (isOpen && activeStudioPreviewKey) {
+    requestAnimationFrame(() => positionStudioSpotlightTag());
+  }
+}
+
+function activateStudioLivePreview(targetKey, options = {}) {
+  const spec = STUDIO_LIVE_PREVIEW_TARGETS[targetKey];
+  const modal = document.getElementById("appearanceStudioModal");
+  if (!spec || !modal?.classList.contains("open")) return;
+
+  if (!studioDockMode && options.autoDock !== false) {
+    ensureStudioDockedState(true);
+  }
+  if (!studioDockMode) return;
+
+  if (spec.tab) {
+    const tabPane = document.getElementById(spec.tab);
+    if (tabPane && !tabPane.classList.contains("active") && typeof switchMainTab === "function") {
+      switchMainTab(spec.tab);
+    }
+  }
+
+  document.querySelectorAll(".studio-live-spotlight, .studio-live-spotlight-border, .studio-live-spotlight-canvas").forEach((el) => {
+    el.classList.remove("studio-live-spotlight", "studio-live-spotlight-border", "studio-live-spotlight-canvas");
+  });
+  document.querySelectorAll(".studio-color-cell.is-previewing").forEach((el) => {
+    el.classList.remove("is-previewing");
+  });
+
+  activeStudioPreviewKey = targetKey;
+  const spotCls = spec.spotlightClass || "studio-live-spotlight";
+  const primaryEl = document.querySelector(spec.selector) || (spec.fallbackSelector ? document.querySelector(spec.fallbackSelector) : null);
+  const targets = [];
+  if (primaryEl) targets.push(primaryEl);
+  if (Array.isArray(spec.extraSelectors)) {
+    spec.extraSelectors.forEach((sel) => {
+      const extra = document.querySelector(sel);
+      if (extra && !targets.includes(extra)) targets.push(extra);
+    });
+  }
+  targets.forEach((el) => el.classList.add(spotCls));
+
+  document.querySelector(`.studio-color-cell[data-live-preview="${targetKey}"]`)?.classList.add("is-previewing");
+
+  const barText = document.getElementById("studioLiveTargetText");
+  if (barText) {
+    barText.innerHTML = `Previewing <strong>${escapeHtml(spec.label)}</strong> — ${escapeHtml(spec.desc)}`;
+  }
+  document.getElementById("studioClearSpotlightBtn")?.classList.remove("is-hidden");
+
+  const scrollEl = (spec.scrollSelector ? document.querySelector(spec.scrollSelector) : null) || primaryEl;
+  const scrollBehavior = prefersReducedMotionActive() ? "auto" : "smooth";
+
+  const topBarRect = document.getElementById("codexTopBar")?.getBoundingClientRect();
+  const topOffset = document.body.classList.contains("top-bar-hidden") ? 20 : Math.max(24, (topBarRect?.height || 92) + 22);
+  const isMobileDock = window.innerWidth <= 860;
+  const studioBoxRect = modal.querySelector(".appearance-studio-box")?.getBoundingClientRect();
+  const unobstructedBottom = isMobileDock
+    ? Math.min(window.innerHeight * 0.52, (studioBoxRect?.top || window.innerHeight * 0.54) - 16)
+    : window.innerHeight - 24;
+
+  let shouldScroll = true;
+  if (options.skipScrollIfVisible && scrollEl) {
+    const r = scrollEl.getBoundingClientRect();
+    if (r.top >= topOffset - 16 && r.top <= unobstructedBottom - 48) {
+      shouldScroll = false;
+    }
+  }
+
+  if (shouldScroll) {
+    if (spec.scrollToTop) {
+      window.scrollTo({ top: 0, behavior: scrollBehavior });
+    } else if (scrollEl) {
+      const r = scrollEl.getBoundingClientRect();
+      const absTop = r.top + window.scrollY;
+      const availH = Math.max(120, unobstructedBottom - topOffset);
+      const centerSlack = Math.max(0, (availH - r.height) * 0.25);
+      const desiredTop = Math.max(0, absTop - topOffset - centerSlack);
+      window.scrollTo({ top: desiredTop, behavior: scrollBehavior });
+    }
+  }
+
+  getOrCreateStudioSpotlightTag();
+  bindStudioSpotlightTracking(true);
+  requestAnimationFrame(() => positionStudioSpotlightTag());
+  if (studioSpotlightFollowTimer) clearTimeout(studioSpotlightFollowTimer);
+  studioSpotlightFollowTimer = setTimeout(() => {
+    studioSpotlightFollowTimer = null;
+    positionStudioSpotlightTag();
+  }, 300);
+}
+
+function cleanupAppearanceStudioCloseState() {
+  flushPendingStudioSave();
+  clearStudioLivePreview();
+  document.body.classList.remove("studio-live-preview-open");
+}
+
+function closeAppearanceStudio() {
+  document.getElementById("appearanceStudioModal")?.classList.remove("open");
+  cleanupAppearanceStudioCloseState();
+}
+
 function openAppearanceStudio() {
   appearanceStudioScope = myCharacterAppearance ? "character" : "account";
   renderAppearanceStudioControls();
-  document.getElementById("appearanceStudioModal")?.classList.add("open");
+  const modal = document.getElementById("appearanceStudioModal");
+  modal?.classList.add("open");
+  ensureStudioDockedState(true);
 }
 
 function renderQuickActions() {
@@ -23955,8 +24375,25 @@ function bindAppearanceStudioAndQuickActionEvents() {
       return;
     }
     if (e.target.id === "closeAppearanceStudioDoneBtn" || e.target.id === "closeAppearanceStudioModal") {
-      closeModal("appearanceStudioModal");
+      closeAppearanceStudio();
       return;
+    }
+    if (e.target.id === "studioDockToggleBtn") {
+      if (studioDockMode) {
+        clearStudioLivePreview();
+        ensureStudioDockedState(false);
+      } else {
+        ensureStudioDockedState(true);
+      }
+      return;
+    }
+    if (e.target.id === "studioClearSpotlightBtn") {
+      clearStudioLivePreview();
+      return;
+    }
+    const colorCell = e.target.closest(".studio-color-cell[data-live-preview]");
+    if (colorCell) {
+      activateStudioLivePreview(colorCell.dataset.livePreview);
     }
     const scopeBtn = e.target.closest(".studio-scope-btn");
     if (scopeBtn) {
@@ -23981,48 +24418,56 @@ function bindAppearanceStudioAndQuickActionEvents() {
     if (themeCard) {
       getWorkingAppearancePrefs().baseTheme = themeCard.dataset.studioTheme;
       persistStudioChanges();
+      activateStudioLivePreview("bgCard");
       return;
     }
     const surfCard = e.target.closest("[data-surface-val]");
     if (surfCard) {
       getWorkingAppearancePrefs().surfaceStyle = surfCard.dataset.surfaceVal;
       persistStudioChanges();
+      activateStudioLivePreview("surfaces");
       return;
     }
     const btnStyleCard = e.target.closest("[data-btn-val]");
     if (btnStyleCard) {
       getWorkingAppearancePrefs().btnStyle = btnStyleCard.dataset.btnVal;
       persistStudioChanges();
+      activateStudioLivePreview("buttons");
       return;
     }
     const ambCard = e.target.closest("[data-ambient-val]");
     if (ambCard) {
       getWorkingAppearancePrefs().ambientFx = ambCard.dataset.ambientVal;
       persistStudioChanges();
+      activateStudioLivePreview("bgDeep");
       return;
     }
     const fontCard = e.target.closest("[data-font-val]");
     if (fontCard) {
       getWorkingAppearancePrefs().fontPreset = fontCard.dataset.fontVal;
       persistStudioChanges();
+      activateStudioLivePreview("typography");
       return;
     }
     const densCard = e.target.closest("[data-density-val]");
     if (densCard) {
       getWorkingAppearancePrefs().density = densCard.dataset.densityVal;
       persistStudioChanges();
+      activateStudioLivePreview("typography");
       return;
     }
     const frameCard = e.target.closest("[data-frame-val]");
     if (frameCard) {
       getWorkingAppearancePrefs().portraitFrame = frameCard.dataset.frameVal;
       persistStudioChanges();
+      activateStudioLivePreview("portrait");
       return;
     }
     const bannerCard = e.target.closest("[data-banner-val]");
     if (bannerCard) {
       getWorkingAppearancePrefs().heroBannerPreset = bannerCard.dataset.bannerVal;
       persistStudioChanges();
+      activateStudioLivePreview("banner");
       return;
     }
     if (e.target.id === "studioResetColorsBtn") {
@@ -24162,33 +24607,49 @@ function bindAppearanceStudioAndQuickActionEvents() {
     ["custColBorderActive", "borderActive"]
   ];
   colorPairs.forEach(([id, key]) => {
-    document.getElementById(id)?.addEventListener("input", (e) => {
-      getWorkingAppearancePrefs().customColors[key] = e.target.value;
-      persistStudioChanges();
+    const inp = document.getElementById(id);
+    if (!inp) return;
+    inp.addEventListener("pointerdown", () => {
+      activateStudioLivePreview(key);
+    });
+    inp.addEventListener("focus", () => {
+      activateStudioLivePreview(key);
+    });
+    inp.addEventListener("input", (e) => {
+      activateStudioLivePreview(key, { skipScrollIfVisible: true });
+      applyStudioLiveColorInput(key, e.target.value);
+    });
+    inp.addEventListener("change", () => {
+      flushPendingStudioSave();
     });
   });
 
   document.getElementById("studioFontScaleRange")?.addEventListener("input", (e) => {
     getWorkingAppearancePrefs().fontScale = (parseInt(e.target.value, 10) || 100) / 100;
     persistStudioChanges();
+    activateStudioLivePreview("typography", { skipScrollIfVisible: true });
   });
   document.getElementById("studioPortraitAuraCb")?.addEventListener("change", (e) => {
     getWorkingAppearancePrefs().portraitAura = e.target.checked;
     persistStudioChanges();
+    activateStudioLivePreview("portrait");
   });
   document.getElementById("studioBannerUrlInput")?.addEventListener("input", (e) => {
     const p = getWorkingAppearancePrefs();
     p.heroBannerUrl = e.target.value.trim();
     if (p.heroBannerUrl && p.heroBannerPreset !== "custom") p.heroBannerPreset = "custom";
     persistStudioChanges();
+    activateStudioLivePreview("banner", { skipScrollIfVisible: true });
   });
   document.getElementById("studioBannerPosYRange")?.addEventListener("input", (e) => {
     getWorkingAppearancePrefs().heroBannerPosY = parseInt(e.target.value, 10) || 50;
     persistStudioChanges();
+    activateStudioLivePreview("banner", { skipScrollIfVisible: true });
   });
   document.getElementById("studioBannerScrimRange")?.addEventListener("input", (e) => {
     getWorkingAppearancePrefs().heroBannerScrim = (parseInt(e.target.value, 10) || 55) / 100;
     persistStudioChanges();
+    activateStudioLivePreview("banner", { skipScrollIfVisible: true });
   });
   document.getElementById("qaTypeSelect")?.addEventListener("change", updateQuickActionModalTypeVisibility);
 }
