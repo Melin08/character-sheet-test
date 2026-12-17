@@ -15776,35 +15776,6 @@ body.studio-live-preview-open .bottom-left-chat-trigger {
   outline-offset: 6px;
   border-radius: var(--radius-lg);
 }
-.studio-spotlight-tag {
-  position: fixed;
-  z-index: 8990;
-  pointer-events: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  background: var(--bg-surface);
-  color: var(--accent-gold);
-  border: 1.5px solid var(--accent-gold);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  max-width: calc(100vw - 24px);
-  white-space: nowrap;
-}
-.studio-spotlight-tag::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-gold);
-  flex-shrink: 0;
-}
 
 /* ==========================================================================
    QUICK ACTIONS & CUSTOM MACRO BUTTONS
@@ -15971,13 +15942,8 @@ body.theme-parchment .studio-live-target-bar {
   color: var(--text-muted);
 }
 body.theme-parchment .studio-live-target-text strong,
-body.theme-parchment .studio-color-cell.is-previewing .studio-color-peek-tag,
-body.theme-parchment .studio-spotlight-tag {
+body.theme-parchment .studio-color-cell.is-previewing .studio-color-peek-tag {
   color: var(--accent-gold);
-}
-body.theme-parchment .studio-spotlight-tag {
-  background: var(--bg-card);
-  box-shadow: 0 6px 16px rgba(70, 42, 14, 0.22);
 }
 
 @media (max-width: 640px) {

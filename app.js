@@ -23873,102 +23873,19 @@ const STUDIO_LIVE_PREVIEW_TARGETS = {
 
 let studioDockMode = true;
 let activeStudioPreviewKey = "";
-let studioSpotlightTrackingBound = false;
-let studioSpotlightFollowTimer = null;
 
 function prefersReducedMotionActive() {
   return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 
-function getOrCreateStudioSpotlightTag() {
-  let tag = document.getElementById("studioSpotlightTag");
-  if (!tag) {
-    tag = document.createElement("div");
-    tag.id = "studioSpotlightTag";
-    tag.className = "studio-spotlight-tag is-hidden";
-    tag.setAttribute("aria-hidden", "true");
-    document.body.appendChild(tag);
-  }
-  return tag;
-}
-
-function positionStudioSpotlightTag() {
-  const tag = document.getElementById("studioSpotlightTag");
-  if (!tag || !activeStudioPreviewKey) return;
-  const spec = STUDIO_LIVE_PREVIEW_TARGETS[activeStudioPreviewKey];
-  if (!spec) return;
-  const primaryEl = document.querySelector(spec.selector) || (spec.fallbackSelector ? document.querySelector(spec.fallbackSelector) : null);
-  if (!primaryEl) {
-    tag.classList.add("is-hidden");
-    return;
-  }
-
-  const modal = document.getElementById("appearanceStudioModal");
-  if (!modal?.classList.contains("open") || !studioDockMode) {
-    tag.classList.add("is-hidden");
-    return;
-  }
-
-  const rect = primaryEl.getBoundingClientRect();
-  const inTopBar = Boolean(primaryEl.closest("#codexTopBar"));
-  const topBarRect = document.getElementById("codexTopBar")?.getBoundingClientRect();
-  const topSafe = inTopBar || document.body.classList.contains("top-bar-hidden")
-    ? 8
-    : Math.max(10, (topBarRect?.bottom || 0) + 6);
-  const studioBoxRect = modal.querySelector(".appearance-studio-box")?.getBoundingClientRect();
-  const isMobileDock = window.innerWidth <= 860;
-  const bottomLimit = isMobileDock && studioBoxRect ? studioBoxRect.top - 10 : window.innerHeight - 10;
-
-  if (rect.width === 0 || rect.height === 0 || rect.bottom < topSafe - 16 || rect.top > bottomLimit) {
-    tag.classList.add("is-hidden");
-    return;
-  }
-
-  tag.textContent = `Live: ${spec.label}`;
-  tag.classList.remove("is-hidden");
-
-  const tagRect = tag.getBoundingClientRect();
-  const tagW = tagRect.width || 160;
-  const tagH = tagRect.height || 26;
-  const rightLimit = !isMobileDock && studioBoxRect ? studioBoxRect.left - 12 : window.innerWidth - 12;
-
-  let topPos = inTopBar ? Math.min(bottomLimit - tagH - 4, rect.bottom + 8) : rect.top - tagH - 10;
-  if (!inTopBar && topPos < topSafe) {
-    topPos = Math.min(Math.max(topSafe, rect.top + 8), Math.max(topSafe, bottomLimit - tagH - 4));
-  }
-  const leftPos = Math.max(12, Math.min(rect.left + 8, Math.max(12, rightLimit - tagW)));
-
-  tag.style.top = `${Math.round(topPos)}px`;
-  tag.style.left = `${Math.round(leftPos)}px`;
-}
-
-function bindStudioSpotlightTracking(active) {
-  if (active && !studioSpotlightTrackingBound) {
-    studioSpotlightTrackingBound = true;
-    window.addEventListener("scroll", positionStudioSpotlightTag, { passive: true });
-    window.addEventListener("resize", positionStudioSpotlightTag, { passive: true });
-  } else if (!active && studioSpotlightTrackingBound) {
-    studioSpotlightTrackingBound = false;
-    window.removeEventListener("scroll", positionStudioSpotlightTag);
-    window.removeEventListener("resize", positionStudioSpotlightTag);
-  }
-}
-
 function clearStudioLivePreview() {
   activeStudioPreviewKey = "";
-  if (studioSpotlightFollowTimer) {
-    clearTimeout(studioSpotlightFollowTimer);
-    studioSpotlightFollowTimer = null;
-  }
   document.querySelectorAll(".studio-live-spotlight, .studio-live-spotlight-border, .studio-live-spotlight-canvas").forEach((el) => {
     el.classList.remove("studio-live-spotlight", "studio-live-spotlight-border", "studio-live-spotlight-canvas");
   });
   document.querySelectorAll(".studio-color-cell.is-previewing").forEach((el) => {
     el.classList.remove("is-previewing");
   });
-  const tag = document.getElementById("studioSpotlightTag");
-  if (tag) tag.classList.add("is-hidden");
-  bindStudioSpotlightTracking(false);
 
   const barText = document.getElementById("studioLiveTargetText");
   if (barText) {
@@ -23992,12 +23909,6 @@ function ensureStudioDockedState(docked) {
     toggleBtn.title = studioDockMode
       ? "Switch to centered modal view"
       : "Dock to side/bottom to watch live sheet changes";
-  }
-  if (!studioDockMode) {
-    const tag = document.getElementById("studioSpotlightTag");
-    if (tag) tag.classList.add("is-hidden");
-  } else if (isOpen && activeStudioPreviewKey) {
-    requestAnimationFrame(() => positionStudioSpotlightTag());
   }
 }
 
@@ -24077,15 +23988,6 @@ function activateStudioLivePreview(targetKey, options = {}) {
       window.scrollTo({ top: desiredTop, behavior: scrollBehavior });
     }
   }
-
-  getOrCreateStudioSpotlightTag();
-  bindStudioSpotlightTracking(true);
-  requestAnimationFrame(() => positionStudioSpotlightTag());
-  if (studioSpotlightFollowTimer) clearTimeout(studioSpotlightFollowTimer);
-  studioSpotlightFollowTimer = setTimeout(() => {
-    studioSpotlightFollowTimer = null;
-    positionStudioSpotlightTag();
-  }, 300);
 }
 
 function cleanupAppearanceStudioCloseState() {
