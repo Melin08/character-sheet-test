@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=115" />
+  <link rel="stylesheet" href="style.css?v=116" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -1051,15 +1051,16 @@
               <div id="quickActionsBar" class="quick-actions-bar"></div>
             </div>
 
-            <div class="pane-header flex-header">
+            <div class="pane-header flex-header weapons-arsenal-header">
               <h2 class="section-title">Weapons Arsenal</h2>
-              <div style="display:flex; gap:0.4rem; align-items:center;">
+              <div class="weapons-header-actions">
                 <button type="button" class="btn btn-outline btn-xs" id="openGearCompendiumWeaponsBtn" title="Browse &amp; add official 5e weapons">5e Catalog</button>
                 <button type="button" class="btn btn-add-weapon" id="addWeaponBtn">+ Add Weapon</button>
               </div>
             </div>
 
             <div class="combat-riders-bar" id="combatRidersBar" role="group" aria-label="Combat attack and damage riders">
+              <span class="combat-riders-label">Riders</span>
               <label class="combat-rider-chip" title="Add Sneak Attack dice to finesse/ranged weapon damage (auto-scales by Rogue level)">
                 <input type="checkbox" id="riderSneakAttackCb" class="save-field" />
                 <span>Sneak Atk <small id="riderSneakBadge">1d6</small></span>
@@ -1074,18 +1075,25 @@
               </label>
             </div>
 
-            <div class="attacks-table-wrapper">
-              <div class="attacks-table">
-                <div class="attack-headers">
-                  <span>Weapon</span>
-                  <span class="center">Attack</span>
-                  <span class="center">Damage</span>
-                  <span class="center">Dmg Type</span>
-                  <span></span>
-                </div>
-                <div class="attack-rows-container" id="weaponsContainer"></div>
-              </div>
+            <div class="weapons-arsenal-rack">
+              <div class="weapons-cards-stack" id="weaponsContainer"></div>
             </div>
+
+            <datalist id="dndDamageTypesList">
+              <option value="Slashing"></option>
+              <option value="Piercing"></option>
+              <option value="Bludgeoning"></option>
+              <option value="Acid"></option>
+              <option value="Cold"></option>
+              <option value="Fire"></option>
+              <option value="Force"></option>
+              <option value="Lightning"></option>
+              <option value="Necrotic"></option>
+              <option value="Poison"></option>
+              <option value="Psychic"></option>
+              <option value="Radiant"></option>
+              <option value="Thunder"></option>
+            </datalist>
 
             <div class="trackers-conditions-split">
               <!-- Dynamic Custom Resource Trackers -->
@@ -4368,6 +4376,6 @@
   <script src="subclasses-data.js?v=3"></script>
   <script src="rules5e-data.js?v=3"></script>
   <script src="rules2024-data.js?v=2"></script>
-  <script src="app.js?v=111"></script>
+  <script src="app.js?v=112"></script>
 </body>
 </html>

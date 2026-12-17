@@ -66,10 +66,8 @@ let activeDMRoomCode = localStorage.getItem(DM_ROOM_KEY) || "";
 let myCharacterAvatar = "";
 let myCharacterSpells = [];
 let myCharacterTraits = [];
-let myCharacterWeapons = [
-  { name: "", dmg: "", type: "", notes: "" },
-  { name: "", dmg: "", type: "", notes: "" }
-];
+let myCharacterWeapons = [];
+let expandedWeaponIndices = new Set();
 let myCustomResources = [];
 let myStructuredInventory = [];
 let myCompanions = [];
@@ -2348,55 +2346,433 @@ function getActiveCombatRidersState() {
   };
 }
 
-function computeSmartWeaponStats(wpn, mods, prof, spellMod) {
-  const abil = wpn?.ability || "manual";
-  if (abil === "manual") return null;
-  let abilMod = mods.str || 0;
-  if (abil === "dex") abilMod = mods.dex || 0;
-  else if (abil === "finesse") abilMod = Math.max(mods.str || 0, mods.dex || 0);
-  else if (abil === "spell") abilMod = spellMod || 0;
+const DND_DAMAGE_TYPES = [
+  "Slashing", "Piercing", "Bludgeoning", "Acid", "Cold", "Fire", "Force",
+  "Lightning", "Necrotic", "Poison", "Psychic", "Radiant", "Thunder"
+];
 
-  const isProf = wpn.prof !== false;
-  const magic = parseInt(wpn.magic, 10) || 0;
-  const atkTotal = abilMod + (isProf ? prof : 0) + magic;
-  const dmgMod = abilMod + magic;
+const DAMAGE_TYPE_STEMS = {
+  slash: "Slashing",
+  slashing: "Slashing",
+  pierc: "Piercing",
+  pierce: "Piercing",
+  piercing: "Piercing",
+  bludgeon: "Bludgeoning",
+  bludgeoning: "Bludgeoning",
+  blunt: "Bludgeoning",
+  acid: "Acid",
+  cold: "Cold",
+  fire: "Fire",
+  force: "Force",
+  lightning: "Lightning",
+  necrotic: "Necrotic",
+  poison: "Poison",
+  psychic: "Psychic",
+  radiant: "Radiant",
+  thunder: "Thunder"
+};
 
-  let rawDmg = stripRichHtmlToPlainText(wpn.dmg || "");
-  if (rawDmg.includes("/")) {
-    const parts = rawDmg.split("/");
-    rawDmg = (wpn.versatile2h ? parts[1] : parts[0]) || parts[0];
-  }
-  const cleanExpr = extractRollableDiceExpression(rawDmg);
-  const diceTerms = cleanExpr ? cleanExpr.match(/[+-]?\d*d\d+/gi) : null;
-  let nextDmg = rawDmg;
-  if (diceTerms && diceTerms.length > 0) {
-    const dicePart = diceTerms.map((t, idx) => (idx === 0 ? t.replace(/^\+/, "") : (/^[+-]/.test(t) ? t : `+${t}`))).join("");
-    nextDmg = `${dicePart}${dmgMod !== 0 ? (dmgMod > 0 ? `+${dmgMod}` : `${dmgMod}`) : ""}`;
-  }
-  return {
-    atk: formatSigned(atkTotal),
-    dmg: nextDmg
+function canonicalizeDamageType(raw) {
+  const txt = stripRichHtmlToPlainText(raw || "").trim();
+  if (!txt) return "";
+  const low = txt.toLowerCase();
+  if (DAMAGE_TYPE_STEMS[low]) return DAMAGE_TYPE_STEMS[low];
+  const exact = DND_DAMAGE_TYPES.find((t) => t.toLowerCase() === low);
+  if (exact) return exact;
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
+}
+
+function getDamageTypeSlug(type) {
+  const canon = canonicalizeDamageType(type).toLowerCase();
+  if (!canon) return "neutral";
+  const match = DND_DAMAGE_TYPES.find((t) => canon.includes(t.toLowerCase()));
+  return match ? match.toLowerCase() : "neutral";
+}
+
+function getDamageTypeIconSvg(type) {
+  const slug = getDamageTypeSlug(type);
+  const icons = {
+    slashing: '<path d="M5 19L19 5M14 5h5v5"/>',
+    piercing: '<path d="M4 20L19 5m-6 0l6 0 0 6"/><circle cx="7" cy="17" r="1.5"/>',
+    bludgeoning: '<path d="M9 5h7v5H9zM12 10v10"/>',
+    fire: '<path d="M12 3c2 3.5 5 5.5 5 9a5 5 0 1 1-10 0c0-2 1-3.8 2.2-5 0 2 1.2 3 2.3 3C11.3 8 11.5 5.5 12 3z"/>',
+    cold: '<path d="M12 2v20M4.9 6l14.2 12M19.1 6L4.9 18"/>',
+    lightning: '<polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/>',
+    acid: '<path d="M9 3h6m-5 0v5l-4.5 9A2 2 0 0 0 7.3 20h9.4a2 2 0 0 0 1.8-3L14 8V3"/>',
+    poison: '<circle cx="12" cy="10" r="5"/><path d="M9 17h6M10 20h4M10 10h.01M14 10h.01"/>',
+    necrotic: '<path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 4 2 5v3h8v-3c.8-1 2-2.8 2-5a6 6 0 0 0-6-6z"/><path d="M10 20h4"/>',
+    radiant: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2.2 2.2M16.8 16.8L19 19M19 5l-2.2 2.2M7.2 16.8L5 19"/>',
+    force: '<polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/>',
+    psychic: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',
+    thunder: '<path d="M3 10c2-3 4-3 6 0s4 3 6 0 4-3 6 0M5 15c1.5-2 3-2 4.5 0s3 2 4.5 0 3-2 4.5 0"/>'
   };
+  const body = icons[slug] || '<circle cx="12" cy="12" r="4"/>';
+  return `<svg class="wpn-dmg-svg" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+
+function getWeaponCategorySvg(name, notes = "", ability = "str") {
+  const txt = `${name || ""} ${notes || ""}`.toLowerCase();
+  let paths = '<path d="M14.5 3.5l6 6L9 21H3v-6L14.5 3.5z"/><path d="M12 6l6 6M6 15l3 3"/>';
+  if (/crossbow/.test(txt)) {
+    paths = '<path d="M5 19L19 5M7 5c5 0 12 7 12 12M11 13l7 7M4 13h9v9"/>';
+  } else if (/shortbow|longbow|\bbow\b/.test(txt)) {
+    paths = '<path d="M7 3c7 3 7 15 0 18"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="4" y1="12" x2="19" y2="12"/><polyline points="16 9 19 12 16 15"/>';
+  } else if (/dagger|dirk|shiv|kunai|stiletto/.test(txt)) {
+    paths = '<path d="M15 4l5 5-9 9H6v-5L15 4z"/><path d="M8 14l2 2M4 20l2-2"/>';
+  } else if (/greataxe|battleaxe|handaxe|\baxe\b|halberd/.test(txt)) {
+    paths = '<path d="M6 20L18 4"/><path d="M14 5c4 1 6 4 5 8-3 0-5-2-6-5z"/>';
+  } else if (/spear|glaive|pike|lance|trident|javelin|yklwa/.test(txt)) {
+    paths = '<line x1="4" y1="20" x2="19" y2="5"/><polygon points="15 5 20 4 19 9"/>';
+  } else if (/mace|hammer|maul|flail|morningstar|club|warhammer/.test(txt)) {
+    paths = '<rect x="11" y="4" width="9" height="6" rx="1.5" transform="rotate(45 15 7)"/><line x1="5" y1="19" x2="13" y2="11"/>';
+  } else if (/quarterstaff|staff|wand|rod|focus/.test(txt) || ability === "spell") {
+    paths = '<line x1="5" y1="19" x2="19" y2="5"/><circle cx="19" cy="5" r="2.2"/>';
+  } else if (/sling|boomerang|dart|blowgun|pistol|musket|net|thrown/.test(txt)) {
+    paths = '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>';
+  } else if (/unarmed|fist|claw|bite|talon|horn|hooves/.test(txt)) {
+    paths = '<path d="M7 11V6a2 2 0 0 1 4 0v5M11 10V5a2 2 0 0 1 4 0v5M15 11V7a2 2 0 0 1 4 0v7a6 6 0 0 1-12 0v-2a2 2 0 0 1 3-1.7"/>';
+  }
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+function lookupWeaponCatalogMeta(rawName) {
+  const clean = stripRichHtmlToPlainText(rawName || "")
+    .replace(/\(\s*x\d+\s*\)/gi, "")
+    .replace(/\+\d+\b/g, "")
+    .replace(/\bmasterwork\b/gi, "")
+    .trim()
+    .toLowerCase();
+  if (!clean) return null;
+  const list = Array.isArray(SIMPLE_WEAPONS) ? SIMPLE_WEAPONS : [];
+  const metaMap = (typeof window !== "undefined" && window.DND_WEAPON_METADATA) ? window.DND_WEAPON_METADATA : {};
+  let match = list.find((w) => (w.name || "").toLowerCase() === clean);
+  if (!match) {
+    match = list.find((w) => {
+      const wn = (w.name || "").toLowerCase();
+      return wn.length >= 3 && clean.includes(wn);
+    });
+  }
+  const metaKey = match ? match.name : Object.keys(metaMap).find((k) => clean === k.toLowerCase() || clean.includes(k.toLowerCase()));
+  const meta = metaKey ? metaMap[metaKey] : null;
+  if (!match && !meta) return null;
+  return {
+    name: match?.name || metaKey,
+    ability: match?.ability || meta?.ability || "",
+    dmg: match?.dmg || meta?.dmg || "",
+    type: match?.type || meta?.type || "",
+    notes: match?.notes || meta?.notes || "",
+    thrown: Boolean(match?.thrown || meta?.thrown),
+    mastery: (typeof window !== "undefined" && window.DND_WEAPON_MASTERY_MAP_2024 && (window.DND_WEAPON_MASTERY_MAP_2024[match?.name || metaKey] || "")) || ""
+  };
+}
+
+function stripFlatBonusFromDmgExpr(rawDmg) {
+  const clean = stripRichHtmlToPlainText(rawDmg || "").trim();
+  if (!clean) return "";
+  if (clean === "—" || clean === "-") return "—";
+  const diceTokens = clean.match(/[+-]?\d*d\d+(?:k[hl]\d+)?/gi);
+  if (diceTokens && diceTokens.length > 0) {
+    return diceTokens.map((t, i) => (i === 0 ? t.replace(/^\+/, "") : (/^[+-]/.test(t) ? t : `+${t}`))).join("");
+  }
+  const flatMatch = clean.match(/^1\b/);
+  if (flatMatch) return "1";
+  return clean;
+}
+
+function normalizeWeaponEntry(rawWpn) {
+  const wpn = (rawWpn && typeof rawWpn === "object") ? { ...rawWpn } : {};
+  const namePlain = stripRichHtmlToPlainText(wpn.name || "").trim();
+  const catMeta = lookupWeaponCatalogMeta(namePlain);
+
+  // Repair legacy weapons where damage type ("Pierce", "Slashing", etc.) landed in wpn.atk
+  const atkPlain = stripRichHtmlToPlainText(wpn.atk || "").trim();
+  const typePlain = stripRichHtmlToPlainText(wpn.type || "").trim();
+  const atkWordClean = atkPlain.replace(/\bdamage\b/i, "").trim().toLowerCase();
+  if (atkWordClean && DAMAGE_TYPE_STEMS[atkWordClean] && !typePlain) {
+    wpn.type = DAMAGE_TYPE_STEMS[atkWordClean];
+    wpn.atk = "";
+    if (!wpn.ability || wpn.ability === "manual") wpn.ability = "";
+  } else if (typePlain) {
+    wpn.type = canonicalizeDamageType(typePlain);
+  }
+
+  // Infer ability cleanly when missing or repaired from invalid damage-type atk text
+  if (!wpn.ability) {
+    if (atkPlain && !DAMAGE_TYPE_STEMS[atkWordClean] && /[+-]?\d+/.test(atkPlain)) {
+      wpn.ability = "manual";
+    } else if (catMeta?.ability) {
+      wpn.ability = catMeta.ability;
+    } else if (/\b(longbow|shortbow|crossbow|sling|blowgun|pistol|musket|bow)\b/i.test(namePlain)) {
+      wpn.ability = "dex";
+    } else if (/\b(dagger|shortsword|rapier|scimitar|whip|dart)\b/i.test(namePlain)) {
+      wpn.ability = "finesse";
+    } else {
+      wpn.ability = "str";
+    }
+  }
+
+  if (!wpn.type && catMeta?.type) {
+    wpn.type = canonicalizeDamageType(catMeta.type);
+  }
+
+  // Non-destructive baseDmg + versatileDmg storage
+  const rawDmgPlain = stripRichHtmlToPlainText(wpn.dmg || "").trim();
+  if (!wpn.baseDmg) {
+    if (rawDmgPlain.includes("/")) {
+      const parts = rawDmgPlain.split("/");
+      wpn.baseDmg = stripFlatBonusFromDmgExpr(parts[0]) || parts[0].trim();
+      if (!wpn.versatileDmg && parts[1]) {
+        wpn.versatileDmg = stripFlatBonusFromDmgExpr(parts[1]) || parts[1].trim();
+      }
+    } else if (wpn.ability === "manual") {
+      wpn.baseDmg = rawDmgPlain;
+    } else {
+      wpn.baseDmg = stripFlatBonusFromDmgExpr(rawDmgPlain) || catMeta?.dmg?.split("/")[0] || rawDmgPlain || "1d6";
+    }
+  }
+  if (!wpn.versatileDmg) {
+    const notesPlain = stripRichHtmlToPlainText(wpn.notes || "");
+    const verMatch = notesPlain.match(/versatile\s*\(\s*([^)]+)\s*\)/i);
+    if (verMatch && verMatch[1]) {
+      wpn.versatileDmg = stripFlatBonusFromDmgExpr(verMatch[1]) || verMatch[1].trim();
+    } else if (catMeta?.dmg && catMeta.dmg.includes("/")) {
+      wpn.versatileDmg = catMeta.dmg.split("/")[1].trim();
+    }
+  }
+
+  if (wpn.ability === "manual" && wpn.manualAtk === undefined && wpn.atk && !DAMAGE_TYPE_STEMS[atkWordClean]) {
+    wpn.manualAtk = wpn.atk;
+  }
+
+  wpn.prof = wpn.prof !== false;
+  wpn.magic = parseInt(wpn.magic, 10) || 0;
+  wpn.critRange = parseInt(wpn.critRange, 10) || 20;
+  wpn.versatile2h = Boolean(wpn.versatile2h);
+  wpn.thrown = Boolean(wpn.thrown || catMeta?.thrown || /\bthrown\b/i.test(stripRichHtmlToPlainText(wpn.notes || "")));
+  wpn.ammoResName = wpn.ammoResName || "";
+  wpn.autoSpendAmmo = wpn.autoSpendAmmo !== false;
+  wpn.equipped = wpn.equipped !== false;
+  if (wpn.mastery === undefined) {
+    wpn.mastery = (myCharacterRuleset === "2024" && catMeta?.mastery) ? catMeta.mastery : "";
+  }
+  return wpn;
+}
+
+function parseWeaponPropertyPills(notesRaw = "", thrown = false) {
+  const txt = stripRichHtmlToPlainText(notesRaw || "").trim();
+  const pills = [];
+  const seen = new Set();
+  const push = (lbl) => {
+    const k = lbl.toLowerCase();
+    if (!lbl || seen.has(k)) return;
+    seen.add(k);
+    pills.push(lbl);
+  };
+  const rangeMatch = txt.match(/(\d+\s*\/\s*\d+)/);
+  if (rangeMatch) push(`${rangeMatch[1].replace(/\s+/g, "")} ft`);
+  ["Finesse", "Light", "Heavy", "Reach", "Two-Handed", "Thrown", "Loading", "Special"].forEach((prop) => {
+    if (new RegExp(`\\b${prop}\\b`, "i").test(txt)) push(prop);
+  });
+  if (thrown && !seen.has("thrown")) push("Thrown");
+  return pills.slice(0, 5);
+}
+
+function computeSmartWeaponStats(wpn, mods, prof, spellMod, ridersOverride = null) {
+  const ability = wpn?.ability || "str";
+  const isProf = wpn?.prof !== false;
+  const magic = parseInt(wpn?.magic, 10) || 0;
+  const critRange = parseInt(wpn?.critRange, 10) || 20;
+  const namePlain = stripRichHtmlToPlainText(wpn?.name || "");
+  const notesPlain = stripRichHtmlToPlainText(wpn?.notes || "");
+  const riders = ridersOverride || getActiveCombatRidersState();
+
+  const baseSource = stripRichHtmlToPlainText(wpn?.baseDmg || wpn?.dmg || "");
+  const versSource = stripRichHtmlToPlainText(wpn?.versatileDmg || "");
+  let raw1h = baseSource;
+  let raw2h = versSource;
+  if (baseSource.includes("/")) {
+    const pts = baseSource.split("/");
+    raw1h = pts[0].trim();
+    if (!raw2h && pts[1]) raw2h = pts[1].trim();
+  }
+  const hasVersatile = Boolean(raw2h);
+  const use2h = hasVersatile && Boolean(wpn?.versatile2h);
+  const activeRawDmg = use2h ? raw2h : raw1h;
+
+  let atkNum = null;
+  let atkDisplay = "";
+  let dmgMod = 0;
+  let baseDmgExpr = "";
+  let versatile1hDisplay = raw1h;
+  let versatile2hDisplay = raw2h;
+
+  const formatWithMod = (exprStr, modVal) => {
+    const clean = extractRollableDiceExpression(exprStr);
+    if (!clean && (exprStr === "—" || exprStr === "-")) return "—";
+    if (!clean) return exprStr || "";
+    const diceTerms = clean.match(/[+-]?\d*d\d+(?:k[hl]\d+)?/gi);
+    if (diceTerms && diceTerms.length > 0) {
+      const dicePart = diceTerms.map((t, i) => (i === 0 ? t.replace(/^\+/, "") : (/^[+-]/.test(t) ? t : `+${t}`))).join("");
+      return `${dicePart}${modVal !== 0 ? (modVal > 0 ? `+${modVal}` : `${modVal}`) : ""}`;
+    }
+    if (/^\d+$/.test(clean)) {
+      const totalFlat = (parseInt(clean, 10) || 0) + modVal;
+      return String(Math.max(0, totalFlat));
+    }
+    return clean;
+  };
+
+  if (ability === "manual") {
+    const rawManualAtk = stripRichHtmlToPlainText(wpn?.manualAtk ?? wpn?.atk ?? "").trim();
+    const mAtk = rawManualAtk.match(/[+-]?\d+/);
+    atkNum = mAtk ? parseInt(mAtk[0], 10) : null;
+    atkDisplay = atkNum !== null ? formatSigned(atkNum) : (rawManualAtk || "+0");
+    baseDmgExpr = stripRichHtmlToPlainText(wpn?.baseDmg || wpn?.dmg || "").trim() || "1d6";
+    if (use2h && raw2h) baseDmgExpr = raw2h;
+  } else {
+    let abilMod = mods.str || 0;
+    if (ability === "dex") abilMod = mods.dex || 0;
+    else if (ability === "finesse") abilMod = Math.max(mods.str || 0, mods.dex || 0);
+    else if (ability === "spell") abilMod = spellMod || 0;
+
+    atkNum = abilMod + (isProf ? prof : 0) + magic;
+    atkDisplay = formatSigned(atkNum);
+    dmgMod = abilMod + magic;
+    baseDmgExpr = formatWithMod(activeRawDmg || "1d6", dmgMod);
+    if (hasVersatile) {
+      versatile1hDisplay = formatWithMod(raw1h, dmgMod);
+      versatile2hDisplay = formatWithMod(raw2h, dmgMod);
+    }
+  }
+
+  const appliesSneak = Boolean(
+    riders.sneakActive && (
+      ability === "dex" ||
+      ability === "finesse" ||
+      /\b(finesse|ammunition|ranged|bow|longbow|shortbow|crossbow|dagger|shortsword|rapier|scimitar|dart|sling|blowgun)\b/i.test(`${namePlain} ${notesPlain}`)
+    )
+  );
+  const isPureRanged = /\b(bow|longbow|shortbow|crossbow|sling|blowgun|pistol|musket)\b/i.test(namePlain) && !wpn?.thrown;
+  const appliesRage = Boolean(
+    riders.rageActive &&
+    ability !== "spell" &&
+    !isPureRanged &&
+    (ability === "str" || ability === "finesse" || ability === "manual")
+  );
+  const appliesPower = Boolean(riders.powerActive && ability !== "spell");
+
+  const adjustedAtkNum = atkNum !== null ? atkNum - (appliesPower ? 5 : 0) : null;
+  const adjustedAtkDisplay = adjustedAtkNum !== null ? formatSigned(adjustedAtkNum) : atkDisplay;
+
+  const riderPreviewParts = [];
+  const rollExtras = [];
+  if (appliesSneak) {
+    riderPreviewParts.push(`+${riders.sneakDice} Sneak`);
+    rollExtras.push(riders.sneakDice);
+  }
+  if (appliesRage) {
+    riderPreviewParts.push(`+${riders.rageBonus} Rage`);
+    rollExtras.push(String(riders.rageBonus));
+  }
+  if (appliesPower) {
+    riderPreviewParts.push("+10 Power");
+    rollExtras.push("10");
+  }
+
+  const cleanBaseRoll = extractRollableDiceExpression(baseDmgExpr);
+  const dmgRollFormula = cleanBaseRoll
+    ? [cleanBaseRoll, ...rollExtras].join("+").replace(/\+\-/g, "-")
+    : "";
+
+  const abilityLabelMap = { str: "STR", dex: "DEX", finesse: "FIN", spell: "SPELL", manual: "Custom" };
+  const dmgType = canonicalizeDamageType(wpn?.type || "");
+
+  return {
+    atkNum,
+    atkDisplay,
+    adjustedAtkNum,
+    adjustedAtkDisplay,
+    baseDmgExpr,
+    dmgRollFormula,
+    riderPreviewParts,
+    dmgType,
+    dmgTypeSlug: getDamageTypeSlug(dmgType),
+    abilityLabel: abilityLabelMap[ability] || "STR",
+    isProf,
+    magic,
+    critRange,
+    hasVersatile,
+    use2h,
+    versatile1hDisplay,
+    versatile2hDisplay,
+    appliesSneak,
+    appliesRage,
+    appliesPower,
+    sneakDice: riders.sneakDice,
+    rageBonus: riders.rageBonus
+  };
+}
+
+function updateWeaponCardAmmoUI() {
+  document.querySelectorAll("#weaponsContainer .weapon-card").forEach((card) => {
+    const idx = parseInt(card.dataset.index, 10);
+    const wpn = myCharacterWeapons[idx];
+    if (!wpn) return;
+    const pill = card.querySelector(".wpn-ammo-pill");
+    if (!pill || !wpn.ammoResName) return;
+    const res = (Array.isArray(myCustomResources) ? myCustomResources : []).find(
+      (r) => stripRichHtmlToPlainText(r?.name || "").toLowerCase() === wpn.ammoResName.toLowerCase()
+    );
+    const textEl = pill.querySelector(".wpn-ammo-text");
+    if (!res) {
+      if (textEl) textEl.textContent = `${wpn.ammoResName}: —`;
+      pill.classList.remove("is-low", "is-empty");
+      return;
+    }
+    const cur = parseInt(res.cur, 10) || 0;
+    const max = parseInt(res.max, 10) || 0;
+    if (textEl) textEl.textContent = `${stripRichHtmlToPlainText(res.name)}: ${cur}/${max}`;
+    pill.classList.toggle("is-empty", cur <= 0);
+    pill.classList.toggle("is-low", cur > 0 && (cur <= 5 || (max > 0 && cur / max <= 0.25)));
+  });
 }
 
 function syncSmartWeaponsInPlace(mods, prof, spellMod) {
   if (!Array.isArray(myCharacterWeapons)) return;
-  const entries = document.querySelectorAll("#weaponsContainer .attack-entry");
+  const riders = getActiveCombatRidersState();
+  const cards = document.querySelectorAll("#weaponsContainer .weapon-card");
   myCharacterWeapons.forEach((wpn, idx) => {
-    const computed = computeSmartWeaponStats(wpn, mods, prof, spellMod);
+    const computed = computeSmartWeaponStats(wpn, mods, prof, spellMod, riders);
     if (!computed) return;
-    wpn.atk = computed.atk;
-    if (computed.dmg) wpn.dmg = computed.dmg;
-    const row = entries[idx];
-    if (row) {
-      const atkEl = row.querySelector(".wpn-atk-input");
-      if (atkEl && document.activeElement !== atkEl) atkEl.value = wpn.atk;
-      const dmgEl = row.querySelector(".wpn-dmg-input");
-      if (dmgEl && computed.dmg && document.activeElement !== dmgEl) {
-        setFieldInputValue(dmgEl, wpn.dmg);
-      }
+    wpn.atk = computed.atkDisplay;
+    wpn.dmg = computed.baseDmgExpr;
+    const card = cards[idx];
+    if (!card) return;
+    const atkBtn = card.querySelector(".wpn-roll-atk-btn");
+    if (atkBtn) {
+      const atkVal = atkBtn.querySelector(".wpn-atk-val");
+      const hitSub = atkBtn.querySelector(".wpn-hit-sub");
+      if (atkVal) atkVal.textContent = computed.adjustedAtkDisplay;
+      if (hitSub) hitSub.textContent = computed.appliesPower ? "HIT (-5)" : "HIT";
+      atkBtn.classList.toggle("has-power-penalty", computed.appliesPower);
     }
+    const dmgBtn = card.querySelector(".wpn-roll-dmg-btn");
+    if (dmgBtn) {
+      const dmgVal = dmgBtn.querySelector(".wpn-dmg-val");
+      const riderEl = dmgBtn.querySelector(".wpn-dmg-riders");
+      if (dmgVal) dmgVal.textContent = computed.baseDmgExpr || "—";
+      if (riderEl) {
+        riderEl.textContent = computed.riderPreviewParts.join(" ");
+        riderEl.hidden = computed.riderPreviewParts.length === 0;
+      }
+      dmgBtn.disabled = !computed.dmgRollFormula;
+    }
+    card.querySelectorAll(".wpn-versatile-btn").forEach((b) => {
+      const is2 = b.dataset.mode === "2h";
+      b.classList.toggle("active", is2 === computed.use2h);
+    });
   });
+  updateWeaponCardAmmoUI();
 }
 
 function recalculateAll() {
@@ -2518,9 +2894,18 @@ function getWeaponAmmoOptionsHtml(selectedAmmo = "") {
   }
   const opts = unique.map((n) => {
     const sel = n.toLowerCase() === (selectedAmmo || "").toLowerCase() ? "selected" : "";
-    return `<option value="${escapeHtml(n)}" ${sel}>Ammo: ${escapeHtml(n)}</option>`;
+    return `<option value="${escapeHtml(n)}" ${sel}>${escapeHtml(n)}</option>`;
   });
   return `<option value="">No Ammo Link</option>${opts.join("")}`;
+}
+
+function getWeaponMasteryOptionsHtml(selectedMastery = "") {
+  const masteries = (typeof window !== "undefined" && window.DND_WEAPON_MASTERIES_2024)
+    ? Object.keys(window.DND_WEAPON_MASTERIES_2024)
+    : ["Cleave", "Graze", "Nick", "Push", "Sap", "Slow", "Topple", "Vex"];
+  return `<option value="">None</option>` + masteries.map((m) =>
+    `<option value="${escapeHtml(m)}" ${selectedMastery === m ? "selected" : ""}>${escapeHtml(m)}</option>`
+  ).join("");
 }
 
 function renderWeapons() {
@@ -2531,82 +2916,274 @@ function renderWeapons() {
     myCharacterWeapons = [];
   }
 
-  while (myCharacterWeapons.length < 2) {
-    myCharacterWeapons.push({ name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" });
-  }
+  myCharacterWeapons = myCharacterWeapons.map((w) => normalizeWeaponEntry(w));
 
-  container.innerHTML = myCharacterWeapons.map((wpn, idx) => {
-    const abil = wpn.ability || (wpn.atk ? "manual" : "str");
-    const isProf = wpn.prof !== false;
-    const magic = parseInt(wpn.magic, 10) || 0;
-    const critRange = parseInt(wpn.critRange, 10) || 20;
-    const isVersatile2h = Boolean(wpn.versatile2h);
-    const isThrown = Boolean(wpn.thrown);
-    const hasVersatileSplit = stripRichHtmlToPlainText(wpn.dmg || "").includes("/");
-    const ammoName = wpn.ammoResName || "";
-    return `
-      <div class="attack-entry weapon-row-card" data-index="${idx}">
-        <span class="save-field wpn-field wpn-name-input wpn-main-name rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="name" data-placeholder="Weapon...">${formatRichTextForDisplay(wpn.name || "")}</span>
-        <div class="wpn-cell-with-roll wpn-atk-cell">
-          <input type="text" class="save-field wpn-field wpn-atk-input center" data-prop="atk" value="${escapeHtml(wpn.atk || "")}" placeholder="Atk" title="Attack bonus (for example +5)" />
-          <button type="button" class="wpn-roll-btn wpn-roll-atk-btn" data-index="${idx}" title="Roll Weapon Attack">d20</button>
+  if (myCharacterWeapons.length === 0) {
+    container.innerHTML = `
+      <div class="weapons-empty-state">
+        <div class="weapons-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 3.5l6 6L9 21H3v-6L14.5 3.5z"></path>
+            <path d="M3.5 3.5l6 6M15 21h6v-6l-4.5-4.5"></path>
+          </svg>
         </div>
-        <div class="wpn-cell-with-roll wpn-dmg-cell">
-          <span class="save-field wpn-field wpn-dmg-input center rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="dmg" data-placeholder="1d8+3">${formatRichTextForDisplay(wpn.dmg || "")}</span>
-          <button type="button" class="wpn-roll-btn wpn-roll-dmg-btn" data-index="${idx}" title="Roll Weapon Damage (doubles dice after Nat 20)">dmg</button>
+        <div class="weapons-empty-copy">
+          <strong>No weapons in your arsenal yet</strong>
+          <span>Equip official 5e weapons from the catalog or forge a custom attack card.</span>
         </div>
-        <span class="save-field wpn-field wpn-type-input center rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="type" data-placeholder="Type...">${formatRichTextForDisplay(wpn.type || "")}</span>
-        <button type="button" class="weapon-delete-btn" data-index="${idx}" title="Delete weapon">&times;</button>
-        <div class="weapon-smart-bar">
-          <select class="wpn-mini-select wpn-smart-select" data-prop="ability" title="Attack / Damage Ability">
-            <option value="manual" ${abil === "manual" ? "selected" : ""}>Custom</option>
-            <option value="str" ${abil === "str" ? "selected" : ""}>STR</option>
-            <option value="dex" ${abil === "dex" ? "selected" : ""}>DEX</option>
-            <option value="finesse" ${abil === "finesse" ? "selected" : ""}>FIN</option>
-            <option value="spell" ${abil === "spell" ? "selected" : ""}>SPELL</option>
-          </select>
-          <label class="wpn-prof-toggle" title="Add Proficiency Bonus to Attack Roll">
-            <input type="checkbox" class="wpn-smart-cb" data-prop="prof" ${isProf ? "checked" : ""} />
-            <span>Prof</span>
-          </label>
-          <select class="wpn-mini-select wpn-smart-select" data-prop="magic" title="Magic Weapon Enhancement (+0 to +3)">
-            <option value="0" ${magic === 0 ? "selected" : ""}>+0</option>
-            <option value="1" ${magic === 1 ? "selected" : ""}>+1</option>
-            <option value="2" ${magic === 2 ? "selected" : ""}>+2</option>
-            <option value="3" ${magic === 3 ? "selected" : ""}>+3</option>
-          </select>
-          <select class="wpn-mini-select wpn-smart-select" data-prop="critRange" title="Critical Hit Threshold">
-            <option value="20" ${critRange === 20 ? "selected" : ""}>Crit 20</option>
-            <option value="19" ${critRange === 19 ? "selected" : ""}>Crit 19+</option>
-            <option value="18" ${critRange === 18 ? "selected" : ""}>Crit 18+</option>
-          </select>
-          ${hasVersatileSplit ? `
-            <label class="wpn-prof-toggle" title="Use 2-Handed Versatile die (second half of 1d8/1d10)">
-              <input type="checkbox" class="wpn-smart-cb" data-prop="versatile2h" ${isVersatile2h ? "checked" : ""} />
-              <span>2H</span>
-            </label>
-          ` : ""}
-          <label class="wpn-prof-toggle" title="Thrown weapon property">
-            <input type="checkbox" class="wpn-smart-cb" data-prop="thrown" ${isThrown ? "checked" : ""} />
-            <span>Thrown</span>
-          </label>
-          <select class="wpn-ammo-select wpn-smart-select" data-prop="ammoResName" title="Link Ammo Counter from Custom Trackers">
-            ${getWeaponAmmoOptionsHtml(ammoName)}
-          </select>
-          <span class="save-field wpn-field wpn-notes-input rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="notes" data-placeholder="Properties / Notes...">${formatRichTextForDisplay(wpn.notes || "")}</span>
+        <div class="weapons-empty-actions">
+          <button type="button" class="btn btn-outline btn-xs weapons-empty-catalog-btn">Browse 5e Weapon Catalog</button>
+          <button type="button" class="btn btn-gold-subtle btn-xs weapons-empty-add-btn">+ Add Custom Weapon</button>
         </div>
       </div>
     `;
-  }).join("");
+    return;
+  }
 
   const lvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
   const prof = getProfBonus(lvl);
-  const mods = {};
-  ["str", "dex", "con", "int", "wis", "cha"].forEach((s) => {
-    mods[s] = getModifier(parseInt(document.getElementById(`attr_${s}`)?.value, 10) || 10);
-  });
+  const mods = getCurrentAbilityMods();
   const { mod: spellMod } = getSpellcastingAbilityInfo();
-  syncSmartWeaponsInPlace(mods, prof, spellMod);
+  const riders = getActiveCombatRidersState();
+  const masteryDescMap = (typeof window !== "undefined" && window.DND_WEAPON_MASTERIES_2024) || {};
+
+  container.innerHTML = myCharacterWeapons.map((wpn, idx) => {
+    const computed = computeSmartWeaponStats(wpn, mods, prof, spellMod, riders);
+    wpn.atk = computed.atkDisplay;
+    wpn.dmg = computed.baseDmgExpr;
+
+    const namePlain = stripRichHtmlToPlainText(wpn.name || "");
+    const notesPlain = stripRichHtmlToPlainText(wpn.notes || "");
+    const isExpanded = expandedWeaponIndices.has(idx);
+    const propPills = parseWeaponPropertyPills(notesPlain, wpn.thrown);
+    const mastery = wpn.mastery || "";
+    const masteryTooltip = mastery && masteryDescMap[mastery]?.desc ? masteryDescMap[mastery].desc : "";
+
+    // Linked ammo counter resolution
+    const ammoCounter = wpn.ammoResName
+      ? (Array.isArray(myCustomResources) ? myCustomResources : []).find(
+          (r) => stripRichHtmlToPlainText(r?.name || "").toLowerCase() === wpn.ammoResName.toLowerCase()
+        )
+      : null;
+    const ammoCur = ammoCounter ? (parseInt(ammoCounter.cur, 10) || 0) : 0;
+    const ammoMax = ammoCounter ? (parseInt(ammoCounter.max, 10) || 0) : 0;
+    const ammoEmptyClass = ammoCounter && ammoCur <= 0 ? "is-empty" : "";
+    const ammoLowClass = ammoCounter && ammoCur > 0 && (ammoCur <= 5 || (ammoMax > 0 && ammoCur / ammoMax <= 0.25)) ? "is-low" : "";
+
+    const abil = wpn.ability || "str";
+    const dmgQuickChips = ["Slashing", "Piercing", "Bludgeoning", "Fire", "Radiant", "Necrotic"];
+
+    return `
+      <article class="attack-entry weapon-card ${wpn.equipped !== false ? "is-equipped" : "is-stowed"} ${isExpanded ? "is-expanded" : ""}" data-index="${idx}" draggable="false">
+        <div class="wpn-card-main">
+          <div class="wpn-card-left">
+            <button type="button" class="wpn-drag-handle" aria-label="Drag to reorder weapon" title="Drag to reorder">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true">
+                <circle cx="5.5" cy="3.5" r="1.1"></circle><circle cx="10.5" cy="3.5" r="1.1"></circle>
+                <circle cx="5.5" cy="8" r="1.1"></circle><circle cx="10.5" cy="8" r="1.1"></circle>
+                <circle cx="5.5" cy="12.5" r="1.1"></circle><circle cx="10.5" cy="12.5" r="1.1"></circle>
+              </svg>
+            </button>
+            <div class="wpn-cat-icon" aria-hidden="true">${getWeaponCategorySvg(namePlain, notesPlain, abil)}</div>
+            <div class="wpn-ident-block">
+              <div class="wpn-title-row">
+                <strong class="wpn-card-title ${namePlain ? "" : "is-unnamed"}">${escapeHtml(namePlain || `Unnamed Weapon #${idx + 1}`)}</strong>
+                ${computed.magic > 0 ? `<span class="wpn-magic-pill">+${computed.magic}</span>` : ""}
+                <button type="button" class="wpn-equip-star-btn ${wpn.equipped !== false ? "active" : ""}" data-index="${idx}" title="${wpn.equipped !== false ? "Equipped (click to stow)" : "Stowed (click to equip)"}" aria-pressed="${wpn.equipped !== false}">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="${wpn.equipped !== false ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+              <div class="wpn-meta-strip">
+                <span class="wpn-meta-pill wpn-scaling-pill">${escapeHtml(computed.abilityLabel)}</span>
+                <span class="wpn-meta-pill ${computed.isProf ? "wpn-prof-pill" : "wpn-nonprof-pill"}">${computed.isProf ? "Prof" : "Non-Prof"}</span>
+                ${propPills.map((p) => `<span class="wpn-meta-pill">${escapeHtml(p)}</span>`).join("")}
+                ${computed.critRange < 20 ? `<span class="wpn-meta-pill wpn-crit-pill">Crit ${computed.critRange}+</span>` : ""}
+                ${mastery ? `<span class="wpn-meta-pill wpn-mastery-pill" title="${escapeHtml(masteryTooltip || `2024 Weapon Mastery: ${mastery}`)}">Mastery: ${escapeHtml(mastery)}</span>` : ""}
+                ${computed.hasVersatile ? `
+                  <div class="wpn-versatile-seg" role="group" aria-label="Versatile grip">
+                    <button type="button" class="wpn-versatile-btn ${!computed.use2h ? "active" : ""}" data-index="${idx}" data-mode="1h" title="1-Handed (${escapeHtml(computed.versatile1hDisplay)})">1H</button>
+                    <button type="button" class="wpn-versatile-btn ${computed.use2h ? "active" : ""}" data-index="${idx}" data-mode="2h" title="2-Handed (${escapeHtml(computed.versatile2hDisplay)})">2H</button>
+                  </div>
+                ` : ""}
+                ${wpn.ammoResName ? `
+                  <div class="wpn-ammo-pill ${ammoEmptyClass} ${ammoLowClass}" title="Linked Ammunition Counter">
+                    <button type="button" class="wpn-ammo-step" data-index="${idx}" data-delta="-1" aria-label="Decrease ammo">-</button>
+                    <span class="wpn-ammo-text">${ammoCounter ? `${escapeHtml(stripRichHtmlToPlainText(ammoCounter.name))}: ${ammoCur}/${ammoMax}` : `${escapeHtml(wpn.ammoResName)}: —`}</span>
+                    <button type="button" class="wpn-ammo-step" data-index="${idx}" data-delta="1" aria-label="Increase ammo">+</button>
+                  </div>
+                ` : ""}
+              </div>
+            </div>
+          </div>
+
+          <div class="wpn-card-right">
+            <button type="button" class="wpn-action-plate wpn-roll-atk-btn ${computed.appliesPower ? "has-power-penalty" : ""}" data-index="${idx}" title="Roll Weapon Attack">
+              <span class="wpn-atk-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+                  <polygon points="12 2 21 7 21 17 12 22 3 17 3 7"></polygon>
+                  <polyline points="3 7 12 12 21 7"></polyline>
+                  <line x1="12" y1="22" x2="12" y2="12"></line>
+                </svg>
+              </span>
+              <span class="wpn-plate-body">
+                <span class="wpn-hit-sub">${computed.appliesPower ? "HIT (-5)" : "HIT"}</span>
+                <strong class="wpn-atk-val">${escapeHtml(computed.adjustedAtkDisplay)}</strong>
+              </span>
+            </button>
+
+            <button type="button" class="wpn-action-plate wpn-roll-dmg-btn" data-index="${idx}" title="Roll Weapon Damage (doubles dice after Nat 20)" ${!computed.dmgRollFormula ? "disabled" : ""}>
+              <span class="wpn-plate-body">
+                <span class="wpn-dmg-top-line">
+                  <strong class="wpn-dmg-val">${escapeHtml(computed.baseDmgExpr || "—")}</strong>
+                  <span class="wpn-dmg-riders" ${computed.riderPreviewParts.length === 0 ? "hidden" : ""}>${escapeHtml(computed.riderPreviewParts.join(" "))}</span>
+                </span>
+                ${computed.dmgType ? `
+                  <span class="wpn-dmg-type-tag dmg-type-${computed.dmgTypeSlug}">
+                    ${getDamageTypeIconSvg(computed.dmgType)}
+                    <span>${escapeHtml(computed.dmgType)}</span>
+                  </span>
+                ` : `<span class="wpn-dmg-type-tag dmg-type-neutral">Untyped</span>`}
+              </span>
+            </button>
+
+            <button type="button" class="wpn-edit-toggle-btn ${isExpanded ? "active" : ""}" data-index="${idx}" aria-expanded="${isExpanded}" title="${isExpanded ? "Close weapon editor" : "Configure weapon"}">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+                <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+                <circle cx="4" cy="12" r="2"></circle><circle cx="12" cy="10" r="2"></circle><circle cx="20" cy="14" r="2"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        ${isExpanded ? `
+          <div class="wpn-config-drawer">
+            <div class="wpn-cfg-section">
+              <span class="wpn-cfg-sec-label">Identity &amp; Damage</span>
+              <div class="wpn-cfg-grid">
+                <label class="wpn-cfg-field wpn-cfg-span-2">
+                  <span>Weapon Name</span>
+                  <input type="text" class="wpn-cfg-input wpn-field wpn-cfg-name" data-prop="name" value="${escapeHtml(namePlain)}" placeholder="e.g. Longsword, Longbow +1" />
+                </label>
+                <label class="wpn-cfg-field">
+                  <span>Base Damage</span>
+                  <input type="text" class="wpn-cfg-input wpn-field" data-prop="baseDmg" value="${escapeHtml(wpn.baseDmg || "")}" placeholder="e.g. 1d8" />
+                </label>
+                <label class="wpn-cfg-field">
+                  <span>Versatile 2H (Optional)</span>
+                  <input type="text" class="wpn-cfg-input wpn-field" data-prop="versatileDmg" value="${escapeHtml(wpn.versatileDmg || "")}" placeholder="e.g. 1d10" />
+                </label>
+                <div class="wpn-cfg-field wpn-cfg-span-2">
+                  <label for="wpnTypeInput_${idx}">Damage Type</label>
+                  <input type="text" id="wpnTypeInput_${idx}" list="dndDamageTypesList" class="wpn-cfg-input wpn-field" data-prop="type" value="${escapeHtml(wpn.type || "")}" placeholder="Slashing, Piercing, Fire..." />
+                  <div class="wpn-dmg-chips-row">
+                    ${dmgQuickChips.map((dt) => `<button type="button" class="wpn-dmg-type-chip ${(wpn.type || "").toLowerCase() === dt.toLowerCase() ? "active" : ""}" data-index="${idx}" data-dmg-type="${dt}">${dt}</button>`).join("")}
+                  </div>
+                </div>
+                <label class="wpn-cfg-field wpn-cfg-span-2">
+                  <span>Properties / Range / Notes</span>
+                  <input type="text" class="wpn-cfg-input wpn-field" data-prop="notes" value="${escapeHtml(notesPlain)}" placeholder="e.g. Finesse, Light, Thrown (20/60)" />
+                </label>
+              </div>
+            </div>
+
+            <div class="wpn-cfg-section">
+              <span class="wpn-cfg-sec-label">Attack &amp; Scaling Rules</span>
+              <div class="wpn-cfg-grid">
+                <label class="wpn-cfg-field">
+                  <span>Scaling Ability</span>
+                  <select class="wpn-cfg-select wpn-smart-select" data-prop="ability">
+                    <option value="str" ${abil === "str" ? "selected" : ""}>STR</option>
+                    <option value="dex" ${abil === "dex" ? "selected" : ""}>DEX</option>
+                    <option value="finesse" ${abil === "finesse" ? "selected" : ""}>Finesse (STR/DEX)</option>
+                    <option value="spell" ${abil === "spell" ? "selected" : ""}>Spellcasting</option>
+                    <option value="manual" ${abil === "manual" ? "selected" : ""}>Custom / Manual</option>
+                  </select>
+                </label>
+                <label class="wpn-cfg-field">
+                  <span>Magic Bonus</span>
+                  <select class="wpn-cfg-select wpn-smart-select" data-prop="magic">
+                    <option value="0" ${computed.magic === 0 ? "selected" : ""}>+0 (Nonmagical)</option>
+                    <option value="1" ${computed.magic === 1 ? "selected" : ""}>+1 Weapon</option>
+                    <option value="2" ${computed.magic === 2 ? "selected" : ""}>+2 Weapon</option>
+                    <option value="3" ${computed.magic === 3 ? "selected" : ""}>+3 Weapon</option>
+                  </select>
+                </label>
+                <label class="wpn-cfg-field">
+                  <span>Crit Threshold</span>
+                  <select class="wpn-cfg-select wpn-smart-select" data-prop="critRange">
+                    <option value="20" ${computed.critRange === 20 ? "selected" : ""}>Natural 20</option>
+                    <option value="19" ${computed.critRange === 19 ? "selected" : ""}>19–20</option>
+                    <option value="18" ${computed.critRange === 18 ? "selected" : ""}>18–20</option>
+                  </select>
+                </label>
+                <label class="wpn-cfg-field">
+                  <span>Weapon Mastery (2024)</span>
+                  <select class="wpn-cfg-select wpn-smart-select" data-prop="mastery">
+                    ${getWeaponMasteryOptionsHtml(mastery)}
+                  </select>
+                </label>
+                <div class="wpn-cfg-toggles wpn-cfg-span-2">
+                  <label class="wpn-cfg-check-pill">
+                    <input type="checkbox" class="wpn-smart-cb" data-prop="prof" ${computed.isProf ? "checked" : ""} />
+                    <span>Proficient (+PB)</span>
+                  </label>
+                  <label class="wpn-cfg-check-pill">
+                    <input type="checkbox" class="wpn-smart-cb" data-prop="thrown" ${wpn.thrown ? "checked" : ""} />
+                    <span>Thrown</span>
+                  </label>
+                </div>
+                ${abil === "manual" ? `
+                  <label class="wpn-cfg-field">
+                    <span>Manual Attack Override</span>
+                    <input type="text" class="wpn-cfg-input wpn-field" data-prop="manualAtk" value="${escapeHtml(wpn.manualAtk ?? wpn.atk ?? "+0")}" placeholder="e.g. +7" />
+                  </label>
+                  <label class="wpn-cfg-field">
+                    <span>Manual Damage Override</span>
+                    <input type="text" class="wpn-cfg-input wpn-field" data-prop="baseDmg" value="${escapeHtml(wpn.baseDmg || wpn.dmg || "1d6")}" placeholder="e.g. 2d6+4" />
+                  </label>
+                ` : ""}
+              </div>
+            </div>
+
+            <div class="wpn-cfg-section">
+              <span class="wpn-cfg-sec-label">Ammunition &amp; Card Actions</span>
+              <div class="wpn-cfg-grid">
+                <label class="wpn-cfg-field">
+                  <span>Linked Ammo Counter</span>
+                  <select class="wpn-cfg-select wpn-ammo-select wpn-smart-select" data-prop="ammoResName">
+                    ${getWeaponAmmoOptionsHtml(wpn.ammoResName || "")}
+                  </select>
+                </label>
+                <div class="wpn-cfg-toggles">
+                  <label class="wpn-cfg-check-pill">
+                    <input type="checkbox" class="wpn-smart-cb" data-prop="autoSpendAmmo" ${wpn.autoSpendAmmo !== false ? "checked" : ""} />
+                    <span>Auto-spend 1 ammo on attack</span>
+                  </label>
+                </div>
+              </div>
+              <div class="wpn-cfg-footer">
+                <div class="wpn-cfg-footer-left">
+                  <button type="button" class="btn btn-ghost btn-xs wpn-duplicate-btn" data-index="${idx}">Duplicate</button>
+                  <button type="button" class="btn btn-ghost btn-xs wpn-move-btn" data-index="${idx}" data-dir="-1" ${idx === 0 ? "disabled" : ""}>Move Up</button>
+                  <button type="button" class="btn btn-ghost btn-xs wpn-move-btn" data-index="${idx}" data-dir="1" ${idx === myCharacterWeapons.length - 1 ? "disabled" : ""}>Move Down</button>
+                </div>
+                <div class="wpn-cfg-footer-right">
+                  <button type="button" class="btn btn-danger-ghost btn-xs weapon-delete-btn" data-index="${idx}">Delete Weapon</button>
+                  <button type="button" class="btn btn-primary btn-xs wpn-edit-done-btn" data-index="${idx}">Done</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : ""}
+      </article>
+    `;
+  }).join("");
+
+  attachWeaponDragEvents();
   refreshConditionEffects();
 }
 
@@ -2643,6 +3220,7 @@ function renderCustomResources() {
     const curVal = myCharacterWeapons[idx]?.ammoResName || sel.value || "";
     sel.innerHTML = getWeaponAmmoOptionsHtml(curVal);
   });
+  updateWeaponCardAmmoUI();
 }
 
 function renderStructuredInventory() {
@@ -3328,6 +3906,19 @@ function attachCardDragReorder({ containerId, cardSelector, handleSelector, getL
     draggedIndex = null;
     saveSheet(false);
     render();
+  });
+}
+
+function attachWeaponDragEvents() {
+  attachCardDragReorder({
+    containerId: "weaponsContainer",
+    cardSelector: ".weapon-card",
+    handleSelector: ".wpn-drag-handle",
+    getList: () => myCharacterWeapons,
+    render: () => {
+      expandedWeaponIndices.clear();
+      renderWeapons();
+    }
   });
 }
 
@@ -4534,10 +5125,19 @@ function applyCharacterData(charData) {
   myClaimedHandoutIds = charData.claimedHandouts || [];
   myCharacterAppearance = (charData.appearance && typeof charData.appearance === "object") ? charData.appearance : null;
   myQuickActions = Array.isArray(charData.quickActions) ? charData.quickActions : [];
-  myCharacterWeapons = charData.weapons && charData.weapons.length >= 2 ? charData.weapons : [
-    { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" },
-    { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" }
-  ];
+  expandedWeaponIndices.clear();
+  myCharacterWeapons = Array.isArray(charData.weapons)
+    ? charData.weapons
+        .filter((w) => w && (
+          stripRichHtmlToPlainText(w.name || "").trim() ||
+          stripRichHtmlToPlainText(w.atk || "").trim() ||
+          stripRichHtmlToPlainText(w.dmg || "").trim() ||
+          stripRichHtmlToPlainText(w.baseDmg || "").trim() ||
+          stripRichHtmlToPlainText(w.type || "").trim() ||
+          stripRichHtmlToPlainText(w.notes || "").trim()
+        ))
+        .map((w) => normalizeWeaponEntry(w))
+    : [];
 
   loadDiceHistoryForChar();
   renderAvatar();
@@ -4614,10 +5214,8 @@ function resetSheet(options = {}) {
   myClaimedHandoutIds = [];
   myCharacterAppearance = null;
   myQuickActions = [];
-  myCharacterWeapons = [
-    { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" },
-    { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" }
-  ];
+  expandedWeaponIndices.clear();
+  myCharacterWeapons = [];
   diceRollHistory = [];
   saveDiceHistoryForChar();
   lastWeaponCritIndex = null;
@@ -9622,13 +10220,13 @@ document.addEventListener("click", async (e) => {
     return;
   }
 
-  // 1-Click Weapon Attack Roll & Damage Roll Buttons
+  // 1-Click Weapon Attack Roll, Damage Roll & Tactical Card Actions
   const wpnAtkBtn = e.target.closest(".wpn-roll-atk-btn");
   if (wpnAtkBtn) {
     const idx = parseInt(wpnAtkBtn.dataset.index, 10);
     const wpn = myCharacterWeapons[idx] || {};
     const name = stripRichHtmlToPlainText(wpn.name) || "Weapon";
-    if (wpn.ammoResName) {
+    if (wpn.ammoResName && wpn.autoSpendAmmo !== false) {
       const ammoCounter = myCustomResources.find(
         (r) => stripRichHtmlToPlainText(r?.name || "").toLowerCase() === wpn.ammoResName.toLowerCase()
       );
@@ -9643,28 +10241,33 @@ document.addEventListener("click", async (e) => {
         saveSheet(true);
       }
     }
+    const lvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+    const prof = getProfBonus(lvl);
+    const mods = getCurrentAbilityMods();
+    const { mod: spellMod } = getSpellcastingAbilityInfo();
     const riders = getActiveCombatRidersState();
-    const numMatch = String(wpn.atk || "").match(/[+-]?\d+/);
-    let bonus = numMatch ? parseInt(numMatch[0], 10) : 0;
-    if (riders.powerActive) bonus -= 5;
+    const computed = computeSmartWeaponStats(wpn, mods, prof, spellMod, riders);
+    const bonus = computed.adjustedAtkNum !== null
+      ? computed.adjustedAtkNum
+      : ((String(wpn.atk || "").match(/[+-]?\d+/) ? parseInt(String(wpn.atk || "").match(/[+-]?\d+/)[0], 10) : 0) - (computed.appliesPower ? 5 : 0));
+
     applyConditionRollMode("attack");
-    const atkRes = performD20Roll(bonus, `${name} Atk${riders.powerActive ? " (Power)" : ""}`);
-    const critThreshold = parseInt(wpn.critRange, 10) || 20;
+    const atkRes = performD20Roll(bonus, `${name} Atk${computed.appliesPower ? " (Power)" : ""}`);
+    const critThreshold = computed.critRange || 20;
     if (atkRes.chosen >= critThreshold) {
       lastWeaponCritIndex = idx;
-      let rawDmg = stripRichHtmlToPlainText(wpn.dmg) || "1d6";
-      if (rawDmg.includes("/")) rawDmg = (wpn.versatile2h ? rawDmg.split("/")[1] : rawDmg.split("/")[0]) || rawDmg;
-      let rollable = extractRollableDiceExpression(rawDmg) || "1d6";
-      if (riders.sneakActive) rollable += `+${riders.sneakDice}`;
-      const critDmgBase = doubleDamageDiceFormula(rollable);
-      const flatBonus = (riders.rageActive ? riders.rageBonus : 0) + (riders.powerActive ? 10 : 0);
-      const critDmg = flatBonus > 0 ? `${critDmgBase}+${flatBonus}` : critDmgBase;
+      let critBase = extractRollableDiceExpression(computed.baseDmgExpr) || "1d6";
+      if (computed.appliesSneak) critBase += `+${computed.sneakDice}`;
+      const critDoubled = doubleDamageDiceFormula(critBase);
+      const flatBonus = (computed.appliesRage ? computed.rageBonus : 0) + (computed.appliesPower ? 10 : 0);
+      const critDmg = flatBonus > 0 ? `${critDoubled}+${flatBonus}` : critDoubled;
+      const typeTag = computed.dmgType ? ` [${computed.dmgType}]` : "";
       showStatus(`CRITICAL HIT (${name})! Damage dice doubled!`, {
         actionLabel: `Roll Crit (${critDmg})`,
         duration: 6000,
         onAction: () => {
           lastWeaponCritIndex = null;
-          rollCustomFormula(critDmg, `${name} CRIT Dmg`);
+          rollCustomFormula(critDmg, `${name} CRIT Dmg${typeTag}`);
         }
       });
     } else {
@@ -9678,28 +10281,155 @@ document.addEventListener("click", async (e) => {
     const idx = parseInt(wpnDmgBtn.dataset.index, 10);
     const wpn = myCharacterWeapons[idx] || {};
     const name = stripRichHtmlToPlainText(wpn.name) || "Weapon";
-    let rawDmg = stripRichHtmlToPlainText(wpn.dmg) || "1d6";
-    if (rawDmg.includes("/")) rawDmg = (wpn.versatile2h ? rawDmg.split("/")[1] : rawDmg.split("/")[0]) || rawDmg;
-    let rollable = extractRollableDiceExpression(rawDmg) || "1d6";
+    const lvl = Math.min(20, Math.max(1, parseInt(document.getElementById("charLevel")?.value, 10) || 1));
+    const prof = getProfBonus(lvl);
+    const mods = getCurrentAbilityMods();
+    const { mod: spellMod } = getSpellcastingAbilityInfo();
     const riders = getActiveCombatRidersState();
+    const computed = computeSmartWeaponStats(wpn, mods, prof, spellMod, riders);
+
+    let rollable = extractRollableDiceExpression(computed.baseDmgExpr) || "1d6";
     const riderTags = [];
-    if (riders.sneakActive) {
-      rollable += `+${riders.sneakDice}`;
+    if (computed.appliesSneak) {
+      rollable += `+${computed.sneakDice}`;
       riderTags.push("Sneak");
     }
     const isCrit = lastWeaponCritIndex === idx;
     lastWeaponCritIndex = null;
     if (isCrit) rollable = doubleDamageDiceFormula(rollable);
-    if (riders.rageActive && (wpn.ability === "str" || wpn.ability === "finesse" || !wpn.ability || wpn.ability === "manual")) {
-      rollable += `+${riders.rageBonus}`;
+    if (computed.appliesRage) {
+      rollable += `+${computed.rageBonus}`;
       riderTags.push("Rage");
     }
-    if (riders.powerActive) {
+    if (computed.appliesPower) {
       rollable += `+10`;
       riderTags.push("+10");
     }
+    const typeSuffix = computed.dmgType ? ` [${computed.dmgType}]` : "";
     const tagSuffix = riderTags.length ? ` (${riderTags.join("+")})` : "";
-    rollCustomFormula(rollable, `${name}${isCrit ? " CRIT" : ""} Dmg${tagSuffix}`);
+    rollCustomFormula(rollable, `${name}${isCrit ? " CRIT" : ""} Dmg${typeSuffix}${tagSuffix}`);
+    return;
+  }
+
+  const wpnEditBtn = e.target.closest(".wpn-edit-toggle-btn");
+  if (wpnEditBtn) {
+    const idx = parseInt(wpnEditBtn.dataset.index, 10);
+    if (!Number.isNaN(idx)) {
+      if (expandedWeaponIndices.has(idx)) expandedWeaponIndices.delete(idx);
+      else expandedWeaponIndices.add(idx);
+      renderWeapons();
+      if (expandedWeaponIndices.has(idx)) {
+        document.querySelector(`.weapon-card[data-index="${idx}"] .wpn-cfg-name`)?.focus();
+      }
+    }
+    return;
+  }
+
+  const wpnDoneBtn = e.target.closest(".wpn-edit-done-btn");
+  if (wpnDoneBtn) {
+    const idx = parseInt(wpnDoneBtn.dataset.index, 10);
+    expandedWeaponIndices.delete(idx);
+    renderWeapons();
+    saveSheet(true);
+    return;
+  }
+
+  const wpnVersBtn = e.target.closest(".wpn-versatile-btn");
+  if (wpnVersBtn) {
+    const idx = parseInt(wpnVersBtn.dataset.index, 10);
+    const wpn = myCharacterWeapons[idx];
+    if (wpn) {
+      wpn.versatile2h = wpnVersBtn.dataset.mode === "2h";
+      recalculateAll();
+      saveSheet(true);
+    }
+    return;
+  }
+
+  const wpnAmmoStepBtn = e.target.closest(".wpn-ammo-step");
+  if (wpnAmmoStepBtn) {
+    const idx = parseInt(wpnAmmoStepBtn.dataset.index, 10);
+    const delta = parseInt(wpnAmmoStepBtn.dataset.delta, 10) || 0;
+    const wpn = myCharacterWeapons[idx];
+    if (wpn && wpn.ammoResName) {
+      const res = (Array.isArray(myCustomResources) ? myCustomResources : []).find(
+        (r) => stripRichHtmlToPlainText(r?.name || "").toLowerCase() === wpn.ammoResName.toLowerCase()
+      );
+      if (res) {
+        const cur = parseInt(res.cur, 10) || 0;
+        const max = parseInt(res.max, 10) || 999;
+        res.cur = Math.max(0, Math.min(max > 0 ? max : 999, cur + delta));
+        renderCustomResources();
+        saveSheet(true);
+      } else {
+        showStatus(`Counter "${wpn.ammoResName}" not found in Custom Counters.`);
+      }
+    }
+    return;
+  }
+
+  const wpnStarBtn = e.target.closest(".wpn-equip-star-btn");
+  if (wpnStarBtn) {
+    const idx = parseInt(wpnStarBtn.dataset.index, 10);
+    const wpn = myCharacterWeapons[idx];
+    if (wpn) {
+      wpn.equipped = wpn.equipped === false;
+      renderWeapons();
+      saveSheet(true);
+    }
+    return;
+  }
+
+  const wpnDmgChip = e.target.closest(".wpn-dmg-type-chip");
+  if (wpnDmgChip) {
+    const idx = parseInt(wpnDmgChip.dataset.index, 10);
+    const dt = wpnDmgChip.dataset.dmgType || "";
+    const wpn = myCharacterWeapons[idx];
+    if (wpn) {
+      wpn.type = dt;
+      renderWeapons();
+      saveSheet(true);
+    }
+    return;
+  }
+
+  const wpnDupBtn = e.target.closest(".wpn-duplicate-btn");
+  if (wpnDupBtn) {
+    const idx = parseInt(wpnDupBtn.dataset.index, 10);
+    const wpn = myCharacterWeapons[idx];
+    if (wpn) {
+      const clone = normalizeWeaponEntry({ ...wpn, name: `${stripRichHtmlToPlainText(wpn.name) || "Weapon"} (Copy)` });
+      myCharacterWeapons.splice(idx + 1, 0, clone);
+      expandedWeaponIndices.clear();
+      expandedWeaponIndices.add(idx + 1);
+      renderWeapons();
+      saveSheet(false);
+    }
+    return;
+  }
+
+  const wpnMoveBtn = e.target.closest(".wpn-move-btn");
+  if (wpnMoveBtn) {
+    const idx = parseInt(wpnMoveBtn.dataset.index, 10);
+    const dir = parseInt(wpnMoveBtn.dataset.dir, 10) || 0;
+    const nextIdx = idx + dir;
+    if (nextIdx >= 0 && nextIdx < myCharacterWeapons.length) {
+      const moved = myCharacterWeapons.splice(idx, 1)[0];
+      myCharacterWeapons.splice(nextIdx, 0, moved);
+      expandedWeaponIndices.clear();
+      expandedWeaponIndices.add(nextIdx);
+      renderWeapons();
+      saveSheet(false);
+    }
+    return;
+  }
+
+  if (e.target.closest(".weapons-empty-catalog-btn")) {
+    openGearCompendiumModal("weapons");
+    return;
+  }
+  if (e.target.closest(".weapons-empty-add-btn")) {
+    document.getElementById("addWeaponBtn")?.click();
     return;
   }
 
@@ -11651,8 +12381,7 @@ document.addEventListener("click", async (e) => {
     const w = SIMPLE_WEAPONS[wIdx];
     if (w) {
       if (!Array.isArray(myCharacterWeapons)) myCharacterWeapons = [];
-      const emptyIdx = myCharacterWeapons.findIndex((row) => !stripRichHtmlToPlainText(row?.name || "").trim());
-      const newWpn = {
+      const newWpn = normalizeWeaponEntry({
         name: w.name,
         ability: w.ability || "str",
         prof: true,
@@ -11663,9 +12392,8 @@ document.addEventListener("click", async (e) => {
         thrown: Boolean(w.thrown),
         notes: w.notes || "",
         ammoResName: w.ammoName || ""
-      };
-      if (emptyIdx !== -1) myCharacterWeapons[emptyIdx] = newWpn;
-      else myCharacterWeapons.push(newWpn);
+      });
+      myCharacterWeapons.push(newWpn);
       if (w.ammoName && Array.isArray(myCustomResources) && !myCustomResources.some((r) => stripRichHtmlToPlainText(r?.name || "").toLowerCase() === w.ammoName.toLowerCase())) {
         myCustomResources.push({ name: w.ammoName, cur: w.ammoQty || 20, max: w.ammoQty || 20, restType: "manual" });
         renderCustomResources();
@@ -11710,9 +12438,14 @@ document.addEventListener("click", async (e) => {
   // Weapons Add / Delete
   if (e.target.id === "addWeaponBtn" || e.target.closest("#addWeaponBtn") || e.target.closest(".btn-add-weapon")) {
     if (!Array.isArray(myCharacterWeapons)) myCharacterWeapons = [];
-    myCharacterWeapons.push({ name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" });
+    const nextIdx = myCharacterWeapons.length;
+    myCharacterWeapons.push(normalizeWeaponEntry({
+      name: "", ability: "str", prof: true, magic: 0, baseDmg: "1d6", versatileDmg: "", atk: "", dmg: "1d6", type: "Slashing", notes: "", ammoResName: "", equipped: true
+    }));
+    expandedWeaponIndices.add(nextIdx);
     saveSheet(false);
     renderWeapons();
+    document.querySelector(`.weapon-card[data-index="${nextIdx}"] .wpn-cfg-name`)?.focus();
     showStatus("Weapon Added!");
     return;
   }
@@ -11720,13 +12453,17 @@ document.addEventListener("click", async (e) => {
   if (e.target.classList.contains("weapon-delete-btn") && !e.target.classList.contains("inv-item-delete")) {
     const idx = parseInt(e.target.dataset.index, 10);
     const removed = myCharacterWeapons.splice(idx, 1)[0];
-    while (myCharacterWeapons.length < 2) {
-      myCharacterWeapons.push({ name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" });
-    }
+    const nextExpanded = new Set();
+    expandedWeaponIndices.forEach((ei) => {
+      if (ei < idx) nextExpanded.add(ei);
+      else if (ei > idx) nextExpanded.add(ei - 1);
+    });
+    expandedWeaponIndices = nextExpanded;
     saveSheet(false);
     renderWeapons();
-    if (removed && stripRichHtmlToPlainText(removed.name)) {
-      showStatus(`Removed "${stripRichHtmlToPlainText(removed.name)}"`, {
+    if (removed) {
+      const dispName = stripRichHtmlToPlainText(removed.name) || `Weapon #${idx + 1}`;
+      showStatus(`Removed "${dispName}"`, {
         actionLabel: "Undo",
         duration: 5000,
         onAction: () => {
@@ -12416,7 +13153,18 @@ document.addEventListener("change", (e) => {
     if (myCharacterWeapons[idx] && prop) {
       myCharacterWeapons[idx][prop] = e.target.type === "checkbox"
         ? e.target.checked
-        : (prop === "magic" ? (parseInt(e.target.value, 10) || 0) : e.target.value);
+        : ((prop === "magic" || prop === "critRange") ? (parseInt(e.target.value, 10) || 0) : e.target.value);
+      renderWeapons();
+      recalculateAll();
+      saveSheet(true);
+    }
+  }
+  if (e.target.classList.contains("wpn-field")) {
+    const entry = e.target.closest(".attack-entry");
+    const idx = entry ? parseInt(entry.dataset.index, 10) : -1;
+    const prop = e.target.dataset.prop;
+    if (myCharacterWeapons[idx] && prop && ["versatileDmg", "notes", "type", "baseDmg"].includes(prop)) {
+      renderWeapons();
       recalculateAll();
       saveSheet(true);
     }
@@ -12511,13 +13259,32 @@ document.addEventListener("input", (e) => {
     const entry = e.target.closest(".attack-entry");
     if (entry) {
       const idx = parseInt(entry.dataset.index, 10);
-      if (myCharacterWeapons[idx]) {
-        myCharacterWeapons[idx][e.target.dataset.prop] = getFieldInputValue(e.target);
-        if (e.target.dataset.prop === "atk") {
+      const prop = e.target.dataset.prop;
+      if (myCharacterWeapons[idx] && prop) {
+        const val = e.target.value !== undefined ? e.target.value : getFieldInputValue(e.target);
+        myCharacterWeapons[idx][prop] = val;
+        if (prop === "atk" || prop === "manualAtk") {
           myCharacterWeapons[idx].ability = "manual";
-          const sel = entry.querySelector('.wpn-smart-select[data-prop="ability"]');
-          if (sel) sel.value = "manual";
+          if (prop === "manualAtk") myCharacterWeapons[idx].atk = val;
         }
+        if (prop === "name") {
+          const titleEl = entry.querySelector(".wpn-card-title");
+          const plain = stripRichHtmlToPlainText(val).trim();
+          if (titleEl) {
+            titleEl.textContent = plain || `Unnamed Weapon #${idx + 1}`;
+            titleEl.classList.toggle("is-unnamed", !plain);
+          }
+          const iconEl = entry.querySelector(".wpn-cat-icon");
+          if (iconEl) iconEl.innerHTML = getWeaponCategorySvg(plain, myCharacterWeapons[idx].notes, myCharacterWeapons[idx].ability);
+        } else if (prop === "type") {
+          const tagEl = entry.querySelector(".wpn-dmg-type-tag");
+          const canon = canonicalizeDamageType(val);
+          if (tagEl) {
+            tagEl.className = `wpn-dmg-type-tag dmg-type-${getDamageTypeSlug(canon)}`;
+            tagEl.innerHTML = canon ? `${getDamageTypeIconSvg(canon)}<span>${escapeHtml(canon)}</span>` : "Untyped";
+          }
+        }
+        recalculateAll();
         saveSheet(true);
       }
     }
@@ -15302,7 +16069,8 @@ function saveHandoutFromForm(isDraft = false) {
 
   if (pendingGiftedSheetItem && !existingHandout) {
     if (pendingGiftedSheetItem.category === "weapon" && myCharacterWeapons[pendingGiftedSheetItem.index]) {
-      myCharacterWeapons[pendingGiftedSheetItem.index] = { name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" };
+      myCharacterWeapons.splice(pendingGiftedSheetItem.index, 1);
+      expandedWeaponIndices.clear();
       renderWeapons();
     } else if (pendingGiftedSheetItem.category === "item" && myStructuredInventory[pendingGiftedSheetItem.index]) {
       const giftedQty = type === "item" ? Math.max(1, parseInt(itemData?.qty, 10) || 1) : 1;
@@ -15397,12 +16165,18 @@ async function claimHandoutWeapon(handoutId) {
 
   // Add directly to Weapons Arsenal (myCharacterWeapons on Combat tab)
   if (!Array.isArray(myCharacterWeapons)) myCharacterWeapons = [];
-  const emptyIndex = myCharacterWeapons.findIndex(
-    (wpn) => !wpn.name && !wpn.dmg && !wpn.type && !wpn.atk && !wpn.notes
-  );
-  const newWeapon = { name: weaponName, ability: "str", prof: true, magic: 0, atk: "", dmg: weaponDmg, type: weaponType, notes: weaponNotes, ammoResName: "" };
-  if (emptyIndex !== -1) myCharacterWeapons[emptyIndex] = newWeapon;
-  else myCharacterWeapons.push(newWeapon);
+  const newWeapon = normalizeWeaponEntry({
+    name: weaponName,
+    ability: w.ability || "",
+    prof: true,
+    magic: 0,
+    atk: "",
+    dmg: weaponDmg,
+    type: weaponType,
+    notes: weaponNotes,
+    ammoResName: w.ammoName || ""
+  });
+  myCharacterWeapons.push(newWeapon);
 
   myClaimedHandoutIds.push(handoutId);
 
@@ -26301,10 +27075,7 @@ function commitCharacterFromWizard() {
   });
 
   if (weapons.length > 0) {
-    while (weapons.length < 2) {
-      weapons.push({ name: "", ability: "str", prof: true, magic: 0, atk: "", dmg: "", type: "", notes: "", ammoResName: "" });
-    }
-    myCharacterWeapons = weapons;
+    myCharacterWeapons = weapons.map((w) => normalizeWeaponEntry(w));
   }
   myStructuredInventory = invItems;
   myCustomResources = customRes;
