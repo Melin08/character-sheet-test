@@ -18686,15 +18686,17 @@ function renderSavedMapsGrid() {
     card.className = "map-saved-room-card";
     card.dataset.roomId = mapItem.id;
 
+    const isCustomScene = mapItem.scene === "custom_image";
     const sceneMeta = MAP_SCENE_CATALOG[mapItem.scene] || MAP_SCENE_CATALOG.forest_ambush;
+    const sceneLabel = isCustomScene ? "Custom Map" : sceneMeta.title;
     const thumbHtml = mapItem.thumbnail
       ? `<img src="${mapItem.thumbnail}" alt="${escapeHtml(mapItem.name)}" class="map-card-thumb-img" />`
-      : `<div class="map-card-fallback-thumb"><span>${sceneMeta.title}</span></div>`;
+      : `<div class="map-card-fallback-thumb"><span>${escapeHtml(sceneLabel)}</span></div>`;
 
     card.innerHTML = `
       <div class="map-saved-thumb-wrap map-saved-card-thumb">
         ${thumbHtml}
-        <span class="map-card-scene-pill">${sceneMeta.title}</span>
+        <span class="map-card-scene-pill">${escapeHtml(sceneLabel)}</span>
         <button type="button" class="map-card-del-btn" title="Delete Map" data-del-id="${mapItem.id}">&times;</button>
       </div>
       <div class="map-saved-card-body">
@@ -18734,11 +18736,160 @@ function renderSavedMapsGrid() {
   });
 }
 
+function processUploadedBattlemapFile(file, onSuccess, onError) {
+  if (!file) {
+    onError?.("Please choose an image file.");
+    return;
+  }
+  const looksLikeImage = /^image\//i.test(file.type || "") || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || "");
+  if (!looksLikeImage) {
+    onError?.("Please select a valid image file (PNG, JPG, or WebP).");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => onError?.("Could not read image file.");
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onerror = () => onError?.("Unsupported or corrupted image file.");
+    img.onload = () => {
+      const origW = Math.max(1, img.width || 1600);
+      const origH = Math.max(1, img.height || 1000);
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(origW, origH));
+      const w = Math.max(1, Math.round(origW * scale));
+      const h = Math.max(1, Math.round(origH * scale));
+      const off = document.createElement("canvas");
+      off.width = w;
+      off.height = h;
+      const offCtx = off.getContext("2d");
+      if (!offCtx) {
+        onError?.("Canvas context unavailable.");
+        return;
+      }
+      offCtx.drawImage(img, 0, 0, w, h);
+      const dataUrl = off.toDataURL("image/jpeg", 0.8);
+
+      const thumbScale = Math.min(1, 320 / Math.max(w, h));
+      const tw = Math.max(1, Math.round(w * thumbScale));
+      const th = Math.max(1, Math.round(h * thumbScale));
+      const thumbCanvas = document.createElement("canvas");
+      thumbCanvas.width = tw;
+      thumbCanvas.height = th;
+      const thumbCtx = thumbCanvas.getContext("2d");
+      if (thumbCtx) thumbCtx.drawImage(img, 0, 0, tw, th);
+      const thumbnail = thumbCtx ? thumbCanvas.toDataURL("image/jpeg", 0.72) : dataUrl;
+
+      let cols = 26;
+      let rows = 18;
+      if (origW >= origH) {
+        cols = 26;
+        rows = Math.max(8, Math.min(60, Math.round((26 * origH) / origW)));
+      } else {
+        rows = 26;
+        cols = Math.max(8, Math.min(60, Math.round((26 * origW) / origH)));
+      }
+
+      onSuccess?.({
+        dataUrl,
+        thumbnail,
+        width: origW,
+        height: origH,
+        cols,
+        rows,
+        fileName: file.name || "Battlemap"
+      });
+    };
+    img.src = ev.target?.result || "";
+  };
+  reader.readAsDataURL(file);
+}
+
 function initMapLobbyListeners() {
   const openCreateBtn = document.getElementById("mapOpenCreateModalBtn");
   const createDrawer = document.getElementById("mapCreateActionDrawer");
   const openJoinBtn = document.getElementById("mapOpenJoinModalBtn");
   const joinDrawer = document.getElementById("mapJoinActionDrawer");
+  const fileInput = document.getElementById("mapCreateImageInput");
+  const uploadZone = document.getElementById("mapCreateUploadZone");
+  const previewWrap = document.getElementById("mapCreateImagePreviewWrap");
+  const previewImg = document.getElementById("mapCreateImagePreview");
+  const previewMeta = document.getElementById("mapCreateImageMeta");
+  const clearImageBtn = document.getElementById("mapCreateImageClearBtn");
+  const errorEl = document.getElementById("mapCreateImageError");
+  const confirmCreateBtn = document.getElementById("mapConfirmCreateBtn");
+
+  let pendingCreateMapImage = null;
+
+  function showCreateImageError(msg) {
+    if (!errorEl) return;
+    errorEl.textContent = msg || "";
+    setElVisible(errorEl, Boolean(msg), "block");
+  }
+
+  function resetCreateMapImageUI() {
+    pendingCreateMapImage = null;
+    if (fileInput) fileInput.value = "";
+    if (previewImg) previewImg.removeAttribute("src");
+    if (previewMeta) previewMeta.textContent = "";
+    setElVisible(previewWrap, false);
+    setElVisible(uploadZone, true, "flex");
+    showCreateImageError("");
+    if (confirmCreateBtn) confirmCreateBtn.disabled = true;
+  }
+
+  function handleSelectedCreateFile(file) {
+    if (!file) return;
+    showCreateImageError("");
+    processUploadedBattlemapFile(
+      file,
+      (payload) => {
+        pendingCreateMapImage = payload;
+        if (previewImg) previewImg.src = payload.thumbnail || payload.dataUrl;
+        if (previewMeta) {
+          previewMeta.textContent = `${payload.fileName} (${payload.width}×${payload.height} • ${payload.cols}×${payload.rows} grid)`;
+        }
+        setElVisible(uploadZone, false);
+        setElVisible(previewWrap, true, "flex");
+        showCreateImageError("");
+        if (confirmCreateBtn) confirmCreateBtn.disabled = false;
+      },
+      (errMsg) => {
+        resetCreateMapImageUI();
+        showCreateImageError(errMsg);
+      }
+    );
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target?.files?.[0];
+      if (file) handleSelectedCreateFile(file);
+    });
+  }
+
+  if (uploadZone) {
+    uploadZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput?.click();
+      }
+    });
+    uploadZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      uploadZone.classList.add("drag-over");
+    });
+    uploadZone.addEventListener("dragleave", () => {
+      uploadZone.classList.remove("drag-over");
+    });
+    uploadZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove("drag-over");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleSelectedCreateFile(file);
+    });
+  }
+
+  clearImageBtn?.addEventListener("click", resetCreateMapImageUI);
 
   if (openCreateBtn && createDrawer) {
     openCreateBtn.addEventListener("click", () => {
@@ -18747,6 +18898,8 @@ function initMapLobbyListeners() {
       setElVisible(joinDrawer, false);
       if (isClosed) {
         document.getElementById("mapCreateNameInput")?.focus();
+      } else {
+        resetCreateMapImageUI();
       }
     });
   }
@@ -18764,36 +18917,46 @@ function initMapLobbyListeners() {
 
   document.getElementById("mapCloseCreateDrawerBtn")?.addEventListener("click", () => {
     setElVisible(createDrawer, false);
+    resetCreateMapImageUI();
   });
 
   document.getElementById("mapCloseJoinDrawerBtn")?.addEventListener("click", () => {
     setElVisible(joinDrawer, false);
   });
 
-  // Launch New Map confirmation
-  document.getElementById("mapConfirmCreateBtn")?.addEventListener("click", () => {
+  // Launch New Map confirmation (requires uploaded battlemap image)
+  confirmCreateBtn?.addEventListener("click", () => {
+    if (!pendingCreateMapImage || !pendingCreateMapImage.dataUrl) {
+      showCreateImageError("Please upload a map image before launching.");
+      return;
+    }
+
     const nameInput = document.getElementById("mapCreateNameInput");
-    const sceneSelect = document.getElementById("mapCreateSceneSelect");
-    const scene = sceneSelect ? sceneSelect.value : "forest_ambush";
     const randCode = "MAP-" + Math.random().toString(36).substr(2, 4).toUpperCase();
     const mapName = (nameInput && nameInput.value.trim()) || `Encounter ${randCode.slice(4)}`;
 
-    const newState = createDefaultMapState(randCode, mapName, scene);
+    const newState = createDefaultMapState(randCode, mapName, "custom_image");
+    newState.customMapUrl = pendingCreateMapImage.dataUrl;
+    newState.gridCols = pendingCreateMapImage.cols;
+    newState.gridRows = pendingCreateMapImage.rows;
     saveMapRoomState(randCode, newState);
 
     const registry = getSavedMapsRegistry();
     registry.unshift({
       id: randCode,
       name: mapName,
-      scene: scene,
-      thumbnail: "",
+      scene: "custom_image",
+      thumbnail: pendingCreateMapImage.thumbnail || "",
       createdAt: Date.now(),
       updatedAt: Date.now(),
       tokenCount: 0
     });
     saveSavedMapsRegistry(registry);
 
+    if (nameInput) nameInput.value = "";
+    resetCreateMapImageUI();
     openMapRoom(randCode);
+    triggerMapAutosave();
   });
 
   // Connect & Join Map confirmation
@@ -18916,11 +19079,15 @@ function syncMapUiControlsFromState() {
   const fogCheck = document.getElementById("vttFogEnabledCheckbox");
   if (fogCheck) fogCheck.checked = !!activeMapState.fogEnabled;
   const urlInput = document.getElementById("vttCustomMapUrlInput");
-  if (urlInput) urlInput.value = activeMapState.customMapUrl || "";
+  if (urlInput) {
+    urlInput.value = activeMapState.customMapUrl && !activeMapState.customMapUrl.startsWith("data:")
+      ? activeMapState.customMapUrl
+      : "";
+  }
 
   // Highlight active scene
   document.querySelectorAll("#vttSceneList .vtt-scene-card").forEach(card => {
-    card.classList.toggle("active", card.dataset.scene === activeMapState.scene);
+    card.classList.toggle("active", !activeMapState.customMapUrl && card.dataset.scene === activeMapState.scene);
   });
 
   const dimTag = document.getElementById("vttGridDimTag");

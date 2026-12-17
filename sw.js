@@ -2,7 +2,7 @@
    ADVENTURER CODEX — 5E SHEET SERVICE WORKER (OFFLINE PWA ENGINE)
    ========================================================================== */
 
-const CACHE_NAME = "adventurer-codex-5e-v114";
+const CACHE_NAME = "adventurer-codex-5e-v115";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
