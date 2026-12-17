@@ -23312,10 +23312,10 @@ const CODEX_RPG_ICONS = {
 };
 
 const CODEX_QUICK_ACTION_ICON_KEYS = [
-  "sword", "axe", "dagger", "bow", "shield", "wand", "sparkles", "fire",
-  "cold", "lightning", "acid", "poison", "necrotic", "radiant", "psychic", "force",
-  "thunder", "heart", "skull", "eye", "potion", "dice", "scroll", "crown",
-  "boot", "music", "paw", "moon", "chat"
+  "sword", "axe", "dagger", "bow", "shield", "wand", "sparkles",
+  "fire", "cold", "lightning", "acid", "poison", "radiant", "psychic",
+  "force", "thunder", "heart", "skull", "eye", "potion", "dice",
+  "scroll", "crown", "boot", "music", "paw", "moon", "chat"
 ];
 
 function getCodexIconSvg(iconKey, size = 14, extraClass = "") {
@@ -24004,7 +24004,7 @@ function renderQuickActions() {
   if (!bar) return;
 
   if (!Array.isArray(myQuickActions) || myQuickActions.length === 0) {
-    bar.innerHTML = `<span class="quick-actions-empty">No quick buttons yet. Click "+ Action" to build custom dice macros (like <code>2d6+@str</code>), resource toggles, or chat emotes.</span>`;
+    bar.innerHTML = `<span class="quick-actions-empty">No quick actions yet. Click "+ Action" to add dice macros, resource toggles, conditions, or chat emotes.</span>`;
     return;
   }
 
@@ -24147,8 +24147,23 @@ function executeQuickAction(idx) {
   }
 }
 
+function updateQuickActionLivePreview() {
+  const preview = document.getElementById("qaLivePreviewBtn");
+  if (!preview) return;
+  const label = (document.getElementById("qaLabelInput")?.value || "").trim() || "Action Label";
+  const tone = document.getElementById("qaColorSelect")?.value || "gold";
+  const icon = document.querySelector("#qaIconPicker .qa-icon-opt.active")?.dataset.qaIcon || "sword";
+  preview.className = `qa-btn qa-tone-${tone} qa-preview-chip`;
+  preview.innerHTML = `${getCodexIconSvg(icon, 14, "qa-btn-icon")}<span>${escapeHtml(label)}</span>`;
+}
+
 function updateQuickActionModalTypeVisibility() {
   const typeVal = document.getElementById("qaTypeSelect")?.value || "roll";
+  document.querySelectorAll("#qaTypePicker .qa-type-opt").forEach((btn) => {
+    const active = btn.dataset.qaType === typeVal;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
   setElVisible(document.getElementById("qaConfigRoll"), typeVal === "roll");
   setElVisible(document.getElementById("qaConfigResource"), typeVal === "resource");
   setElVisible(document.getElementById("qaConfigCondition"), typeVal === "condition");
@@ -24170,7 +24185,7 @@ function openQuickActionModal(editIdx = -1) {
   };
 
   const titleEl = document.getElementById("quickActionModalTitle");
-  if (titleEl) titleEl.textContent = editIdx >= 0 ? "Edit Quick Action Button" : "Create Quick Action Button";
+  if (titleEl) titleEl.textContent = editIdx >= 0 ? "Edit Quick Action" : "New Quick Action";
 
   const lbl = document.getElementById("qaLabelInput");
   const tone = document.getElementById("qaColorSelect");
@@ -24188,14 +24203,24 @@ function openQuickActionModal(editIdx = -1) {
   if (chat) chat.value = qa.chatMessage || "";
   setElVisible(delBtn, editIdx >= 0);
 
+  document.querySelectorAll("#qaTonePicker .qa-tone-opt").forEach((btn) => {
+    const active = btn.dataset.qaTone === (qa.tone || "gold");
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+
   const iconBox = document.getElementById("qaIconPicker");
   if (iconBox) {
-    const activeIcon = qa.icon || "sword";
-    iconBox.innerHTML = CODEX_QUICK_ACTION_ICON_KEYS.map((key) => `
-      <button type="button" class="qa-icon-opt ${key === activeIcon ? "active" : ""}" data-qa-icon="${key}" title="${escapeHtml(key)}" aria-label="Icon: ${escapeHtml(key)}">
-        ${getCodexIconSvg(key, 16)}
-      </button>
-    `).join("");
+    const rawIcon = qa.icon || "sword";
+    const activeIcon = rawIcon === "necrotic" ? "skull" : rawIcon;
+    iconBox.innerHTML = CODEX_QUICK_ACTION_ICON_KEYS.map((key) => {
+      const niceLabel = key.charAt(0).toUpperCase() + key.slice(1);
+      return `
+        <button type="button" class="qa-icon-opt ${key === activeIcon ? "active" : ""}" data-qa-icon="${key}" title="${escapeHtml(niceLabel)}" aria-label="${escapeHtml(niceLabel)} icon" aria-selected="${key === activeIcon ? "true" : "false"}">
+          ${getCodexIconSvg(key, 16)}
+        </button>
+      `;
+    }).join("");
   }
 
   const resSelect = document.getElementById("qaResourceTarget");
@@ -24219,6 +24244,7 @@ function openQuickActionModal(editIdx = -1) {
   }
 
   updateQuickActionModalTypeVisibility();
+  updateQuickActionLivePreview();
   document.getElementById("quickActionModal")?.classList.add("open");
   setTimeout(() => lbl?.focus(), 50);
 }
@@ -24427,10 +24453,53 @@ function bindAppearanceStudioAndQuickActionEvents() {
       }
       return;
     }
+    const toneOpt = e.target.closest("#qaTonePicker .qa-tone-opt");
+    if (toneOpt) {
+      const toneVal = toneOpt.dataset.qaTone || "gold";
+      const sel = document.getElementById("qaColorSelect");
+      if (sel) sel.value = toneVal;
+      document.querySelectorAll("#qaTonePicker .qa-tone-opt").forEach((b) => {
+        const active = b === toneOpt;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      updateQuickActionLivePreview();
+      return;
+    }
+    const typeOpt = e.target.closest("#qaTypePicker .qa-type-opt");
+    if (typeOpt) {
+      const typeVal = typeOpt.dataset.qaType || "roll";
+      const sel = document.getElementById("qaTypeSelect");
+      if (sel) sel.value = typeVal;
+      updateQuickActionModalTypeVisibility();
+      return;
+    }
+    const tokenChip = e.target.closest(".qa-token-chip[data-qa-token]");
+    if (tokenChip) {
+      const inp = document.getElementById("qaFormulaInput");
+      const tok = tokenChip.dataset.qaToken || "";
+      if (inp && tok) {
+        const cur = inp.value;
+        const trimmed = cur.trim();
+        let insertStr = tok;
+        if (trimmed && !/[+\-*/,(]\s*$/.test(trimmed)) {
+          insertStr = ` + ${tok}`;
+        } else if (cur && !/\s$/.test(cur)) {
+          insertStr = ` ${tok}`;
+        }
+        inp.value = cur + insertStr;
+        inp.focus();
+      }
+      return;
+    }
     const iconOpt = e.target.closest("#qaIconPicker .qa-icon-opt");
     if (iconOpt) {
-      document.querySelectorAll("#qaIconPicker .qa-icon-opt").forEach((b) => b.classList.remove("active"));
-      iconOpt.classList.add("active");
+      document.querySelectorAll("#qaIconPicker .qa-icon-opt").forEach((b) => {
+        const active = b === iconOpt;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      updateQuickActionLivePreview();
       return;
     }
     const moveLeft = e.target.closest(".qa-move-left");
@@ -24528,6 +24597,7 @@ function bindAppearanceStudioAndQuickActionEvents() {
     persistStudioChanges();
     activateStudioLivePreview("banner", { skipScrollIfVisible: true });
   });
+  document.getElementById("qaLabelInput")?.addEventListener("input", updateQuickActionLivePreview);
   document.getElementById("qaTypeSelect")?.addEventListener("change", updateQuickActionModalTypeVisibility);
 }
 

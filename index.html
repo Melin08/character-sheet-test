@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=121" />
+  <link rel="stylesheet" href="style.css?v=122" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -1041,7 +1041,7 @@
             <div class="quick-actions-panel" id="quickActionsSection">
               <div class="conditions-header-bar">
                 <div class="conditions-title-wrap">
-                  <span class="tactical-title">Quick Actions &amp; Macros</span>
+                  <span class="tactical-title">Quick Actions</span>
                 </div>
                 <div class="qa-header-controls">
                   <button type="button" class="btn btn-ghost btn-xs" id="manageQuickActionsBtn" title="Reorder, edit or remove custom quick buttons">Edit</button>
@@ -3379,87 +3379,117 @@
     </div>
   </div>
 
-  <!-- Custom Quick Action / Macro Modal -->
+  <!-- Custom Quick Action Modal -->
   <div id="quickActionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickActionModalTitle">
-    <div class="modal-box">
+    <div class="modal-box qa-modal-box">
       <div class="modal-header">
-        <h3 id="quickActionModalTitle">Create Quick Action Button</h3>
+        <h3 id="quickActionModalTitle">New Quick Action</h3>
         <button id="closeQuickActionModal" class="modal-close-btn" type="button" aria-label="Close modal">&times;</button>
       </div>
       <div class="qa-modal-body">
-        <div class="qa-form-row">
-          <label class="studio-input-group" style="flex:1;">
-            <span>Button Label</span>
-            <input type="text" id="qaLabelInput" class="handout-form-input" maxlength="40" placeholder="e.g. Sneak Attack, Second Wind, Smite..." />
-          </label>
-          <label class="studio-input-group" style="width:150px;">
-            <span>Button Tone</span>
-            <select id="qaColorSelect" class="handout-form-input">
-              <option value="gold">Gilded Gold</option>
-              <option value="crimson">Crimson Strike</option>
-              <option value="arcane">Arcane Violet</option>
-              <option value="emerald">Verdant Emerald</option>
-              <option value="steel">Cobalt Steel</option>
-              <option value="ghost">Subtle Outline</option>
-            </select>
-          </label>
+        <div class="qa-preview-strip">
+          <span class="qa-preview-caption">Preview</span>
+          <span id="qaLivePreviewBtn" class="qa-btn qa-tone-gold qa-preview-chip" aria-live="polite"></span>
         </div>
 
-        <div class="qa-form-group">
-          <span class="studio-section-label">Select RPG Icon</span>
-          <div id="qaIconPicker" class="qa-icon-picker"></div>
-        </div>
-
-        <label class="studio-input-group">
-          <span>Action Behavior</span>
-          <select id="qaTypeSelect" class="handout-form-input">
-            <option value="roll">Roll Dice / Formula Macro (e.g. 2d6 + @str + @prof)</option>
-            <option value="resource">Adjust Resource / Counter (Spend or Recover)</option>
-            <option value="condition">Toggle Condition (Blinded, Invisible, Prone, etc.)</option>
-            <option value="chat">Post Quick Party Chat Message / Emote</option>
-          </select>
+        <label class="qa-field">
+          <span class="qa-field-label">Label</span>
+          <input type="text" id="qaLabelInput" class="handout-form-input qa-input" maxlength="40" placeholder="Sneak Attack, Second Wind, Smite..." />
         </label>
 
+        <div class="qa-field">
+          <span class="qa-field-label">Color</span>
+          <div id="qaTonePicker" class="qa-tone-picker" role="group" aria-label="Button color">
+            <button type="button" class="qa-tone-opt active" data-qa-tone="gold" aria-pressed="true"><span class="qa-tone-dot tone-gold" aria-hidden="true"></span><span>Gold</span></button>
+            <button type="button" class="qa-tone-opt" data-qa-tone="crimson" aria-pressed="false"><span class="qa-tone-dot tone-crimson" aria-hidden="true"></span><span>Crimson</span></button>
+            <button type="button" class="qa-tone-opt" data-qa-tone="arcane" aria-pressed="false"><span class="qa-tone-dot tone-arcane" aria-hidden="true"></span><span>Violet</span></button>
+            <button type="button" class="qa-tone-opt" data-qa-tone="emerald" aria-pressed="false"><span class="qa-tone-dot tone-emerald" aria-hidden="true"></span><span>Emerald</span></button>
+            <button type="button" class="qa-tone-opt" data-qa-tone="steel" aria-pressed="false"><span class="qa-tone-dot tone-steel" aria-hidden="true"></span><span>Blue</span></button>
+            <button type="button" class="qa-tone-opt" data-qa-tone="ghost" aria-pressed="false"><span class="qa-tone-dot tone-ghost" aria-hidden="true"></span><span>Neutral</span></button>
+          </div>
+          <select id="qaColorSelect" class="is-hidden" aria-hidden="true" tabindex="-1">
+            <option value="gold">Gold</option>
+            <option value="crimson">Crimson</option>
+            <option value="arcane">Violet</option>
+            <option value="emerald">Emerald</option>
+            <option value="steel">Blue</option>
+            <option value="ghost">Neutral</option>
+          </select>
+        </div>
+
+        <div class="qa-field">
+          <span class="qa-field-label">Select Icon</span>
+          <div id="qaIconPicker" class="qa-icon-picker" role="listbox" aria-label="Select icon"></div>
+        </div>
+
+        <div class="qa-field">
+          <span class="qa-field-label">Action</span>
+          <div id="qaTypePicker" class="qa-type-picker" role="group" aria-label="Action type">
+            <button type="button" class="qa-type-opt active" data-qa-type="roll" aria-pressed="true">Dice Roll</button>
+            <button type="button" class="qa-type-opt" data-qa-type="resource" aria-pressed="false">Resource</button>
+            <button type="button" class="qa-type-opt" data-qa-type="condition" aria-pressed="false">Condition</button>
+            <button type="button" class="qa-type-opt" data-qa-type="chat" aria-pressed="false">Chat</button>
+          </div>
+          <select id="qaTypeSelect" class="is-hidden" aria-hidden="true" tabindex="-1">
+            <option value="roll">Dice Roll</option>
+            <option value="resource">Resource</option>
+            <option value="condition">Condition</option>
+            <option value="chat">Chat</option>
+          </select>
+        </div>
+
         <div id="qaConfigRoll" class="qa-config-pane">
-          <label class="studio-input-group">
-            <span>Dice Expression</span>
-            <input type="text" id="qaFormulaInput" class="handout-form-input" placeholder="e.g. 1d20 + @str + @prof or 3d6 + @spell" />
+          <label class="qa-field">
+            <span class="qa-field-label">Dice Formula</span>
+            <input type="text" id="qaFormulaInput" class="handout-form-input qa-input qa-formula-input" placeholder="1d20 + @str + @prof" />
           </label>
-          <p class="qa-macro-hint">Dynamic tokens: <code>@prof</code> <code>@lvl</code> <code>@str</code> <code>@dex</code> <code>@con</code> <code>@int</code> <code>@wis</code> <code>@cha</code> <code>@spell</code> <code>@dc</code></p>
+          <div class="qa-token-bar" role="group" aria-label="Insert formula token">
+            <span class="qa-token-caption">Insert:</span>
+            <button type="button" class="qa-token-chip" data-qa-token="@prof">@prof</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@lvl">@lvl</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@str">@str</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@dex">@dex</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@con">@con</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@int">@int</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@wis">@wis</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@cha">@cha</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@spell">@spell</button>
+            <button type="button" class="qa-token-chip" data-qa-token="@dc">@dc</button>
+          </div>
         </div>
 
         <div id="qaConfigResource" class="qa-config-pane is-hidden">
-          <div class="qa-form-row">
-            <label class="studio-input-group" style="flex:1;">
-              <span>Target Resource</span>
-              <select id="qaResourceTarget" class="handout-form-input"></select>
+          <div class="qa-resource-row">
+            <label class="qa-field qa-resource-select-field">
+              <span class="qa-field-label">Target Resource</span>
+              <select id="qaResourceTarget" class="handout-form-input qa-input"></select>
             </label>
-            <label class="studio-input-group" style="width:120px;">
-              <span>Change (+/-)</span>
-              <input type="number" id="qaResourceDelta" class="handout-form-input center" value="-1" min="-50" max="50" />
+            <label class="qa-field qa-resource-delta-field">
+              <span class="qa-field-label">Change</span>
+              <input type="number" id="qaResourceDelta" class="handout-form-input qa-input center" value="-1" min="-50" max="50" />
             </label>
           </div>
         </div>
 
         <div id="qaConfigCondition" class="qa-config-pane is-hidden">
-          <label class="studio-input-group">
-            <span>Condition to Toggle</span>
-            <select id="qaConditionTarget" class="handout-form-input"></select>
+          <label class="qa-field">
+            <span class="qa-field-label">Condition</span>
+            <select id="qaConditionTarget" class="handout-form-input qa-input"></select>
           </label>
         </div>
 
         <div id="qaConfigChat" class="qa-config-pane is-hidden">
-          <label class="studio-input-group">
-            <span>Party Chat Message / Emote</span>
-            <textarea id="qaChatMessage" class="handout-form-input" rows="3" placeholder="e.g. raises a glowing shield and calls out the target!"></textarea>
+          <label class="qa-field">
+            <span class="qa-field-label">Message</span>
+            <textarea id="qaChatMessage" class="handout-form-input qa-input" rows="2" placeholder="raises a glowing shield and calls out the target!"></textarea>
           </label>
         </div>
       </div>
       <div class="rest-modal-footer">
-        <button type="button" class="btn btn-danger is-hidden" id="deleteQuickActionBtn">Delete</button>
-        <div style="display:flex; gap:0.5rem; margin-left:auto;">
-          <button type="button" class="btn btn-ghost" id="cancelQuickActionBtn">Cancel</button>
-          <button type="button" class="btn btn-primary" id="saveQuickActionBtn">Save Action</button>
+        <button type="button" class="btn btn-danger-ghost btn-xs is-hidden" id="deleteQuickActionBtn">Delete</button>
+        <div class="qa-footer-actions">
+          <button type="button" class="btn btn-ghost btn-xs" id="cancelQuickActionBtn">Cancel</button>
+          <button type="button" class="btn btn-primary btn-xs" id="saveQuickActionBtn">Save Action</button>
         </div>
       </div>
     </div>
@@ -4376,6 +4406,6 @@
   <script src="subclasses-data.js?v=3"></script>
   <script src="rules5e-data.js?v=4"></script>
   <script src="rules2024-data.js?v=3"></script>
-  <script src="app.js?v=118"></script>
+  <script src="app.js?v=119"></script>
 </body>
 </html>
