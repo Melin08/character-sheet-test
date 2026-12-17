@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ADVENTURER CODEX — D&D 5E 2024 RULESET DATA (PHB '24)
+   ADVENTURER CODEX - D&D 5E 2024 RULESET DATA (PHB '24)
    Complete 2024 Classes (Lv 1-20), Weapon Masteries, Species, Backgrounds,
    Origin/General/Fighting Style/Epic Boon Feats, Class Options & 2024 Spells.
    ========================================================================== */
@@ -499,7 +499,7 @@
       "Warrior of Shadow": {
         spells: { 3: ["Darkness", "Minor Illusion"] },
         features: [
-          { lvl: 3, name: "Shadow Arts", source: "PHB '24", desc: "Learn Minor Illusion; spend 1 Focus Point (Magic Action) to cast Darkness (no V/M components) for 1 min — you can see through it with Darkvision up to 60 ft." },
+          { lvl: 3, name: "Shadow Arts", source: "PHB '24", desc: "Learn Minor Illusion; spend 1 Focus Point (Magic Action) to cast Darkness (no V/M components) for 1 min - you can see through it with Darkvision up to 60 ft." },
           { lvl: 6, name: "Shadow Step", source: "PHB '24", desc: "Bonus Action in Dim Light or Darkness: teleport 60 ft to another Dim Light/Darkness space and gain Advantage on your next melee attack before end of turn." },
           { lvl: 11, name: "Improved Shadow Step", source: "PHB '24", desc: "Spend 1 FP when using Shadow Step to ignore the Dim Light/Darkness requirement at origin and destination, and make 1 Unarmed Strike immediately after teleporting." },
           { lvl: 17, name: "Cloak of Shadows", source: "PHB '24", desc: "Magic Action + 3 FP in Dim Light/Darkness: become Invisible for 1 min, pass through creatures/objects as difficult terrain, and use Flurry of Blows without spending Focus." }
@@ -950,7 +950,7 @@
   }
 
   // =========================================================================
-  // 2024 PHB SPECIES (10 Official Species — zero ASI from Species, unbundled traits)
+  // 2024 PHB SPECIES (10 Official Species - zero ASI from Species, unbundled traits)
   // =========================================================================
   const DND_SPECIES_2024 = {
     Aasimar: {
@@ -1121,7 +1121,7 @@
   };
 
   // =========================================================================
-  // 2024 PHB BACKGROUNDS (All 16 Backgrounds — 3 ASI Options, 2 Skills, 1 Tool, 1 Origin Feat)
+  // 2024 PHB BACKGROUNDS (All 16 Backgrounds - 3 ASI Options, 2 Skills, 1 Tool, 1 Origin Feat)
   // =========================================================================
   const DND_BACKGROUNDS_2024 = {
     Acolyte: { asiOptions: ["int", "wis", "cha"], skills: ["Insight", "Religion"], tool: "Calligrapher's Supplies", originFeat: "Magic Initiate (Cleric)", gear: "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10), Robe, 8 GP", gp: 8, desc: "Devoted temple attendant: Cleric Magic Initiate spells, Insight, Religion, and Calligrapher's Supplies." },

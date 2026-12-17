@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ADVENTURER CODEX — COMPLETE D&D 5E RULESET COMPENDIUM DATA
+   ADVENTURER CODEX - COMPLETE D&D 5E RULESET COMPENDIUM DATA
    Spells (C-9), Weapons, Armor, Gear, Races/Subraces, Backgrounds,
    Class Lv1-20 Progressions, Subclass/Class Options & Official 5e Feats.
    ========================================================================== */
@@ -622,7 +622,7 @@
     sp("Water Breathing", 3, "Transmutation", "Artificer, Druid, Ranger, Sorcerer, Wizard", "1 Action", "30 ft", "V, S, M (a short reed or piece of straw)", "24 hours",
       "Grant up to ten willing creatures within range the ability to breathe underwater until the spell ends.", { r: true }),
     sp("Water Walk", 3, "Transmutation", "Artificer, Cleric, Druid, Ranger, Sorcerer", "1 Action", "30 ft", "V, S, M (a piece of cork)", "1 hour",
-      "Grant up to ten willing creatures within range the ability to move across any liquid surface—such as water, acid, mud, snow, or lava—as harmless solid ground.", { r: true }),
+      "Grant up to ten willing creatures within range the ability to move across any liquid surface, such as water, acid, mud, snow, or lava, as harmless solid ground.", { r: true }),
     sp("Wind Wall", 3, "Evocation", "Druid, Ranger", "1 Action", "120 ft", "V, S, M (a tiny fan and a feather)", "Concentration, up to 1 minute",
       "Raise a 50-ft-long curtain of roaring wind: STR save or take 3d8 bludgeoning damage (half on save); deflects small missiles and gas."),
 
@@ -982,11 +982,11 @@
     sp("True Polymorph", 9, "Transmutation", "Bard, Warlock, Wizard", "1 Action", "30 ft", "V, S, M (a drop of mercury, a dollop of gum arabic, and a wisp of smoke)", "Concentration, up to 1 hour",
       "Transform creature-to-creature, object-to-creature (CR <= 9), or creature-to-object (WIS save if unwilling); becomes permanent if concentration lasts 1 full hour."),
     sp("True Resurrection", 9, "Necromancy", "Cleric, Druid", "1 Hour", "Touch", "V, S, M (a sprinkle of holy water and diamonds worth 25,000 gp, consumed)", "Instantaneous",
-      "Restore a creature dead no longer than 200 years to full life—even creating a brand new body if none remains—curing all wounds, curses, and diseases."),
+      "Restore a creature dead no longer than 200 years to full life (even creating a brand new body if none remains), curing all wounds, curses, and diseases."),
     sp("Weird", 9, "Illusion", "Warlock, Wizard", "1 Action", "120 ft", "V, S", "Concentration, up to 1 minute",
       "Conjure nightmarish visions in a 30-ft-radius sphere: WIS save or become frightened and take 4d10 psychic damage at the end of each of its turns until it passes a WIS save."),
     sp("Wish", 9, "Conjuration", "Sorcerer, Wizard", "1 Action", "Self", "V", "Instantaneous",
-      "Duplicate any 8th-level or lower spell with zero components or cast time, or reshape reality—risking a 33% chance of never casting Wish again for non-standard wishes.")
+      "Duplicate any 8th-level or lower spell with zero components or cast time, or reshape reality, risking a 33% chance of never casting Wish again for non-standard wishes.")
   ];
 
   // =========================================================================
@@ -1030,7 +1030,7 @@
     "Lance": { category: "Martial Melee", ability: "str", cost: "10 gp", weight: 6 },
     "Blowgun": { category: "Martial Ranged", ability: "dex", cost: "10 gp", weight: 1, ammoName: "Blowgun Needles", ammoQty: 50 },
     "Net": { category: "Martial Ranged", ability: "dex", cost: "1 gp", weight: 3, thrown: true },
-    "Unarmed Strike": { category: "Simple Melee", ability: "str", cost: "—", weight: 0 }
+    "Unarmed Strike": { category: "Simple Melee", ability: "str", cost: "-", weight: 0 }
   };
 
   const DND_EXTRA_WEAPONS = [
@@ -1077,19 +1077,19 @@
 
   const DND_GEAR_CATALOG = [
     // Armor & Shields
-    eq("Padded Armor", "Armor & Shields", "5 gp", 8, "Light Armor — AC 11 + DEX modifier. Disadvantage on Stealth checks.", { acInfo: "11 + DEX" }),
-    eq("Leather Armor", "Armor & Shields", "10 gp", 10, "Light Armor — AC 11 + DEX modifier.", { acInfo: "11 + DEX" }),
-    eq("Studded Leather Armor", "Armor & Shields", "45 gp", 13, "Light Armor — AC 12 + DEX modifier.", { acInfo: "12 + DEX" }),
-    eq("Hide Armor", "Armor & Shields", "10 gp", 12, "Medium Armor — AC 12 + DEX modifier (max 2).", { acInfo: "12 + DEX (max 2)" }),
-    eq("Chain Shirt", "Armor & Shields", "50 gp", 20, "Medium Armor — AC 13 + DEX modifier (max 2).", { acInfo: "13 + DEX (max 2)" }),
-    eq("Scale Mail", "Armor & Shields", "50 gp", 45, "Medium Armor — AC 14 + DEX modifier (max 2). Disadvantage on Stealth checks.", { acInfo: "14 + DEX (max 2)" }),
-    eq("Spiked Armor", "Armor & Shields", "75 gp", 45, "Medium Armor — AC 14 + DEX modifier (max 2). Disadvantage on Stealth checks.", { acInfo: "14 + DEX (max 2)" }),
-    eq("Breastplate", "Armor & Shields", "400 gp", 20, "Medium Armor — AC 14 + DEX modifier (max 2).", { acInfo: "14 + DEX (max 2)" }),
-    eq("Half Plate", "Armor & Shields", "750 gp", 40, "Medium Armor — AC 15 + DEX modifier (max 2). Disadvantage on Stealth checks.", { acInfo: "15 + DEX (max 2)" }),
-    eq("Ring Mail", "Armor & Shields", "30 gp", 40, "Heavy Armor — AC 14. Disadvantage on Stealth checks.", { acInfo: "14" }),
-    eq("Chain Mail", "Armor & Shields", "75 gp", 55, "Heavy Armor — AC 16. Requires STR 13. Disadvantage on Stealth checks.", { acInfo: "16" }),
-    eq("Splint Armor", "Armor & Shields", "200 gp", 60, "Heavy Armor — AC 17. Requires STR 15. Disadvantage on Stealth checks.", { acInfo: "17" }),
-    eq("Plate Armor", "Armor & Shields", "1,500 gp", 65, "Heavy Armor — AC 18. Requires STR 15. Disadvantage on Stealth checks.", { acInfo: "18" }),
+    eq("Padded Armor", "Armor & Shields", "5 gp", 8, "Light Armor - AC 11 + DEX modifier. Disadvantage on Stealth checks.", { acInfo: "11 + DEX" }),
+    eq("Leather Armor", "Armor & Shields", "10 gp", 10, "Light Armor - AC 11 + DEX modifier.", { acInfo: "11 + DEX" }),
+    eq("Studded Leather Armor", "Armor & Shields", "45 gp", 13, "Light Armor - AC 12 + DEX modifier.", { acInfo: "12 + DEX" }),
+    eq("Hide Armor", "Armor & Shields", "10 gp", 12, "Medium Armor - AC 12 + DEX modifier (max 2).", { acInfo: "12 + DEX (max 2)" }),
+    eq("Chain Shirt", "Armor & Shields", "50 gp", 20, "Medium Armor - AC 13 + DEX modifier (max 2).", { acInfo: "13 + DEX (max 2)" }),
+    eq("Scale Mail", "Armor & Shields", "50 gp", 45, "Medium Armor - AC 14 + DEX modifier (max 2). Disadvantage on Stealth checks.", { acInfo: "14 + DEX (max 2)" }),
+    eq("Spiked Armor", "Armor & Shields", "75 gp", 45, "Medium Armor - AC 14 + DEX modifier (max 2). Disadvantage on Stealth checks.", { acInfo: "14 + DEX (max 2)" }),
+    eq("Breastplate", "Armor & Shields", "400 gp", 20, "Medium Armor - AC 14 + DEX modifier (max 2).", { acInfo: "14 + DEX (max 2)" }),
+    eq("Half Plate", "Armor & Shields", "750 gp", 40, "Medium Armor - AC 15 + DEX modifier (max 2). Disadvantage on Stealth checks.", { acInfo: "15 + DEX (max 2)" }),
+    eq("Ring Mail", "Armor & Shields", "30 gp", 40, "Heavy Armor - AC 14. Disadvantage on Stealth checks.", { acInfo: "14" }),
+    eq("Chain Mail", "Armor & Shields", "75 gp", 55, "Heavy Armor - AC 16. Requires STR 13. Disadvantage on Stealth checks.", { acInfo: "16" }),
+    eq("Splint Armor", "Armor & Shields", "200 gp", 60, "Heavy Armor - AC 17. Requires STR 15. Disadvantage on Stealth checks.", { acInfo: "17" }),
+    eq("Plate Armor", "Armor & Shields", "1,500 gp", 65, "Heavy Armor - AC 18. Requires STR 15. Disadvantage on Stealth checks.", { acInfo: "18" }),
     eq("Shield", "Armor & Shields", "10 gp", 6, "Wielded in one hand to increase Armor Class by +2.", { acInfo: "+2 AC" }),
 
     // Artisan's Tools (All 17)
@@ -1192,16 +1192,16 @@
   // Subrace enrichment for all existing 18 base races in WIZARD_RACE_PROFILES
   const DND_SUBRACE_EXTRAS = {
     Dragonborn: {
-      "Black Dragonborn": { resistances: "Acid", traits: [{ name: "Draconic Ancestry (Black — Acid)", desc: "Your breath weapon is a 5x30 ft line of acid (DEX save), and you have resistance to acid damage." }] },
-      "Blue Dragonborn": { resistances: "Lightning", traits: [{ name: "Draconic Ancestry (Blue — Lightning)", desc: "Your breath weapon is a 5x30 ft line of lightning (DEX save), and you have resistance to lightning damage." }] },
-      "Brass Dragonborn": { resistances: "Fire", traits: [{ name: "Draconic Ancestry (Brass — Fire)", desc: "Your breath weapon is a 5x30 ft line of fire (DEX save), and you have resistance to fire damage." }] },
-      "Bronze Dragonborn": { resistances: "Lightning", traits: [{ name: "Draconic Ancestry (Bronze — Lightning)", desc: "Your breath weapon is a 5x30 ft line of lightning (DEX save), and you have resistance to lightning damage." }] },
-      "Copper Dragonborn": { resistances: "Acid", traits: [{ name: "Draconic Ancestry (Copper — Acid)", desc: "Your breath weapon is a 5x30 ft line of acid (DEX save), and you have resistance to acid damage." }] },
-      "Gold Dragonborn": { resistances: "Fire", traits: [{ name: "Draconic Ancestry (Gold — Fire)", desc: "Your breath weapon is a 15-ft cone of fire (DEX save), and you have resistance to fire damage." }] },
-      "Green Dragonborn": { resistances: "Poison", traits: [{ name: "Draconic Ancestry (Green — Poison)", desc: "Your breath weapon is a 15-ft cone of poison (CON save), and you have resistance to poison damage." }] },
-      "Red Dragonborn": { resistances: "Fire", traits: [{ name: "Draconic Ancestry (Red — Fire)", desc: "Your breath weapon is a 15-ft cone of fire (DEX save), and you have resistance to fire damage." }] },
-      "Silver Dragonborn": { resistances: "Cold", traits: [{ name: "Draconic Ancestry (Silver — Cold)", desc: "Your breath weapon is a 15-ft cone of cold (CON save), and you have resistance to cold damage." }] },
-      "White Dragonborn": { resistances: "Cold", traits: [{ name: "Draconic Ancestry (White — Cold)", desc: "Your breath weapon is a 15-ft cone of cold (CON save), and you have resistance to cold damage." }] }
+      "Black Dragonborn": { resistances: "Acid", traits: [{ name: "Draconic Ancestry (Black - Acid)", desc: "Your breath weapon is a 5x30 ft line of acid (DEX save), and you have resistance to acid damage." }] },
+      "Blue Dragonborn": { resistances: "Lightning", traits: [{ name: "Draconic Ancestry (Blue - Lightning)", desc: "Your breath weapon is a 5x30 ft line of lightning (DEX save), and you have resistance to lightning damage." }] },
+      "Brass Dragonborn": { resistances: "Fire", traits: [{ name: "Draconic Ancestry (Brass - Fire)", desc: "Your breath weapon is a 5x30 ft line of fire (DEX save), and you have resistance to fire damage." }] },
+      "Bronze Dragonborn": { resistances: "Lightning", traits: [{ name: "Draconic Ancestry (Bronze - Lightning)", desc: "Your breath weapon is a 5x30 ft line of lightning (DEX save), and you have resistance to lightning damage." }] },
+      "Copper Dragonborn": { resistances: "Acid", traits: [{ name: "Draconic Ancestry (Copper - Acid)", desc: "Your breath weapon is a 5x30 ft line of acid (DEX save), and you have resistance to acid damage." }] },
+      "Gold Dragonborn": { resistances: "Fire", traits: [{ name: "Draconic Ancestry (Gold - Fire)", desc: "Your breath weapon is a 15-ft cone of fire (DEX save), and you have resistance to fire damage." }] },
+      "Green Dragonborn": { resistances: "Poison", traits: [{ name: "Draconic Ancestry (Green - Poison)", desc: "Your breath weapon is a 15-ft cone of poison (CON save), and you have resistance to poison damage." }] },
+      "Red Dragonborn": { resistances: "Fire", traits: [{ name: "Draconic Ancestry (Red - Fire)", desc: "Your breath weapon is a 15-ft cone of fire (DEX save), and you have resistance to fire damage." }] },
+      "Silver Dragonborn": { resistances: "Cold", traits: [{ name: "Draconic Ancestry (Silver - Cold)", desc: "Your breath weapon is a 15-ft cone of cold (CON save), and you have resistance to cold damage." }] },
+      "White Dragonborn": { resistances: "Cold", traits: [{ name: "Draconic Ancestry (White - Cold)", desc: "Your breath weapon is a 15-ft cone of cold (CON save), and you have resistance to cold damage." }] }
     },
     Dwarf: {
       "Hill Dwarf": { classicAsi: { con: 2, wis: 1 }, hpPerLevel: 1, traits: [{ name: "Dwarven Toughness", desc: "Your hit point maximum increases by 1, and increases by 1 every time you gain a level." }] },
@@ -1893,7 +1893,7 @@
   };
   const DND_FULL_CLASS_FEATURES = DND_CLASS_FEATURES_2014;
 
-  // 2014 Optional Class Features (Tasha's Cauldron of Everything) — strictly separated from PHB '14 base
+  // 2014 Optional Class Features (Tasha's Cauldron of Everything) - strictly separated from PHB '14 base
   const DND_OPTIONAL_CLASS_FEATURES_2014 = {
     Barbarian: [
       { lvl: 3, name: "Primal Knowledge (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature (Lv 3 & Lv 10): Gain proficiency in one skill from the Barbarian skill list (and one additional at 10th level)." },
@@ -1904,12 +1904,12 @@
       { lvl: 4, name: "Bardic Versatility (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Expertise skill with another or swap one Bard cantrip." }
     ],
     Cleric: [
-      { lvl: 2, name: "Harness Divine Power (Cleric, TCoE)", optional: true, maxUses: 1, usesFormula: "half-pb", restType: "long", source: "TCoE", desc: "Optional Class Feature: Bonus Action — expend a use of Channel Divinity to regain one expended spell slot of level <= half your Proficiency Bonus rounded up (1/LR @2, 2/LR @6, 3/LR @18)." },
+      { lvl: 2, name: "Harness Divine Power (Cleric, TCoE)", optional: true, maxUses: 1, usesFormula: "half-pb", restType: "long", source: "TCoE", desc: "Optional Class Feature: Bonus Action - expend a use of Channel Divinity to regain one expended spell slot of level <= half your Proficiency Bonus rounded up (1/LR @2, 2/LR @6, 3/LR @18)." },
       { lvl: 4, name: "Cantrip Versatility (Cleric, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Cleric cantrip with another." },
       { lvl: 8, name: "Blessed Strikes (TCoE)", optional: true, replaces: "Divine Strike / Potent Spellcasting", source: "TCoE", desc: "Optional Replacement (replaces 8th-level Divine Strike or Potent Spellcasting): Once on each of your turns when a creature takes damage from your cantrip or weapon attack, deal +1d8 radiant damage." }
     ],
     Druid: [
-      { lvl: 2, name: "Wild Companion (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Action — expend a use of Wild Shape to cast Find Familiar without material components; the familiar is Fey and vanishes after hours equal to half your Druid level." },
+      { lvl: 2, name: "Wild Companion (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Action - expend a use of Wild Shape to cast Find Familiar without material components; the familiar is Fey and vanishes after hours equal to half your Druid level." },
       { lvl: 4, name: "Cantrip Versatility (Druid, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace one Druid cantrip with another." }
     ],
     Fighter: [
@@ -1918,25 +1918,25 @@
     Monk: [
       { lvl: 2, name: "Dedicated Weapon (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: At the end of a Short or Long Rest, touch one weapon lacking Heavy/Special properties you are proficient with; it counts as a Monk weapon until you use this feature again." },
       { lvl: 3, name: "Ki-Fueled Attack (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: If you spend 1 or more Ki points as part of your Action, you can make one attack with an unarmed strike or monk weapon as a Bonus Action before the end of that turn." },
-      { lvl: 4, name: "Quickened Healing (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Action + 2 Ki — regain HP equal to 1 roll of your Martial Arts die + your Proficiency Bonus." },
+      { lvl: 4, name: "Quickened Healing (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Action + 2 Ki - regain HP equal to 1 roll of your Martial Arts die + your Proficiency Bonus." },
       { lvl: 5, name: "Focused Aim (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: When you miss with an attack roll, spend 1 to 3 Ki points to add +2 per Ki spent to that attack roll (no action)." }
     ],
     Paladin: [
-      { lvl: 3, name: "Harness Divine Power (Paladin, TCoE)", optional: true, maxUses: 1, usesFormula: "half-pb", restType: "long", source: "TCoE", desc: "Optional Class Feature: Bonus Action — expend Channel Divinity to regain one expended spell slot of level <= half PB rounded up (1/LR @3, 2/LR @7, 3/LR @15)." },
+      { lvl: 3, name: "Harness Divine Power (Paladin, TCoE)", optional: true, maxUses: 1, usesFormula: "half-pb", restType: "long", source: "TCoE", desc: "Optional Class Feature: Bonus Action - expend Channel Divinity to regain one expended spell slot of level <= half PB rounded up (1/LR @3, 2/LR @7, 3/LR @15)." },
       { lvl: 4, name: "Martial Versatility (Paladin, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace a Fighting Style you know with another Fighting Style." }
     ],
     Ranger: [
       { lvl: 1, name: "Favored Foe (TCoE)", optional: true, replaces: "Favored Enemy", maxUses: 2, usesFormula: "pb", restType: "long", source: "TCoE", desc: "Optional Replacement (replaces Favored Enemy): When you hit a creature with an attack roll, mark it as your favored enemy for 1 minute (Concentration, no action). First hit each turn deals +1d4 damage (1d6 @6, 1d8 @14). PB uses per Long Rest." },
       { lvl: 1, name: "Deft Explorer: Canny (TCoE)", optional: true, replaces: "Natural Explorer", source: "TCoE", desc: "Optional Replacement (1st-level Deft Explorer): Gain proficiency + Expertise (double PB) in one skill you are proficient in, plus learn two extra languages." },
       { lvl: 6, name: "Deft Explorer: Roving (TCoE)", optional: true, replaces: "Natural Explorer", source: "TCoE", desc: "Optional Replacement (6th-level Deft Explorer): Walking speed increases by +5 ft, and you gain a climbing speed and swimming speed equal to your walking speed." },
-      { lvl: 10, name: "Deft Explorer: Tireless (TCoE)", optional: true, replaces: "Natural Explorer", maxUses: 1, usesFormula: "wis", restType: "long", source: "TCoE", desc: "Optional Replacement (10th-level Deft Explorer): Action — grant yourself 1d8 + WIS mod Temp HP (min 1) PB times/LR. Whenever you finish a Short Rest, reduce your exhaustion level by 1." },
+      { lvl: 10, name: "Deft Explorer: Tireless (TCoE)", optional: true, replaces: "Natural Explorer", maxUses: 1, usesFormula: "wis", restType: "long", source: "TCoE", desc: "Optional Replacement (10th-level Deft Explorer): Action - grant yourself 1d8 + WIS mod Temp HP (min 1) PB times/LR. Whenever you finish a Short Rest, reduce your exhaustion level by 1." },
       { lvl: 2, name: "Spellcasting Focus (Ranger, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Use a Druidic Focus as a spellcasting focus for your Ranger spells." },
       { lvl: 3, name: "Primal Awareness (TCoE)", optional: true, replaces: "Primeval Awareness", source: "TCoE", desc: "Optional Replacement (replaces Primeval Awareness): Learn bonus spells (Speak with Animals @3, Beast Sense @5, Speak with Plants @9, Locate Creature @13, Commune with Nature @17) and cast each 1/LR without a spell slot." },
       { lvl: 4, name: "Martial Versatility (Ranger, TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, replace a Fighting Style you know with another Fighting Style." },
-      { lvl: 10, name: "Nature's Veil (TCoE)", optional: true, replaces: "Hide in Plain Sight", maxUses: 2, usesFormula: "pb", restType: "long", source: "TCoE", desc: "Optional Replacement (replaces Hide in Plain Sight): Bonus Action — magically become Invisible along with gear until the start of your next turn. PB uses per Long Rest." }
+      { lvl: 10, name: "Nature's Veil (TCoE)", optional: true, replaces: "Hide in Plain Sight", maxUses: 2, usesFormula: "pb", restType: "long", source: "TCoE", desc: "Optional Replacement (replaces Hide in Plain Sight): Bonus Action - magically become Invisible along with gear until the start of your next turn. PB uses per Long Rest." }
     ],
     Rogue: [
-      { lvl: 3, name: "Steady Aim (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Bonus Action — give yourself advantage on your next attack roll on the current turn, usable only if you haven't moved during this turn; after using it, your speed is 0 until the end of the turn." }
+      { lvl: 3, name: "Steady Aim (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Bonus Action - give yourself advantage on your next attack roll on the current turn, usable only if you haven't moved during this turn; after using it, your speed is 0 until the end of the turn." }
     ],
     Sorcerer: [
       { lvl: 4, name: "Sorcerous Versatility (TCoE)", optional: true, source: "TCoE", desc: "Optional Class Feature: Whenever you gain Ability Score Improvement, swap one Metamagic option or replace one Sorcerer cantrip." },

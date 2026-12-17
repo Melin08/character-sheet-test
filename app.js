@@ -1434,7 +1434,7 @@ function updateConcentrationBanner() {
   });
 }
 
-/* CONDITION & EXHAUSTION EFFECTS ENGINE — Centralized rules maps drive the sheet UI, derived stats, and dice defaults. */
+/* CONDITION & EXHAUSTION EFFECTS ENGINE - Centralized rules maps drive the sheet UI, derived stats, and dice defaults. */
 
 const CONDITION_EFFECTS = {
   blinded: {
@@ -1730,9 +1730,9 @@ function applyConditionIndicators(effects) {
     const baseTitle = initiativeOrb.dataset.baseConditionTitle || initiativeOrb.getAttribute("title") || "Click to Roll Initiative!";
     initiativeOrb.dataset.baseConditionTitle = baseTitle;
     initiativeOrb.title = checkMode === "dis"
-      ? `${baseTitle} — Disadvantage (condition)`
+      ? `${baseTitle} - Disadvantage (condition)`
       : checkMode === "adv"
-        ? `${baseTitle} — Advantage (condition)`
+        ? `${baseTitle} - Advantage (condition)`
         : baseTitle;
   }
 
@@ -1801,9 +1801,9 @@ function applyConditionIndicators(effects) {
     const baseTitle = btn.dataset.baseConditionTitle || btn.getAttribute("title") || "Roll Weapon Attack";
     btn.dataset.baseConditionTitle = baseTitle;
     btn.title = attackMode === "dis"
-      ? `${baseTitle} — Disadvantage (condition)`
+      ? `${baseTitle} - Disadvantage (condition)`
       : attackMode === "adv"
-        ? `${baseTitle} — Advantage (condition)`
+        ? `${baseTitle} - Advantage (condition)`
         : baseTitle;
   });
 
@@ -1863,7 +1863,7 @@ function applyDerivedConditionDisplays(effects) {
     const encPenalty = encumbranceSpeedPenalty || (isCharacterOverencumbered ? 10 : 0);
     if (encPenalty > 0) reasons.push(`encumbrance (-${encPenalty} ft)`);
     speedOrb.title = speedAffected
-      ? `Base speed ${baseSpeed} ft — reduced to ${effectiveSpeed} ft (${reasons.join(", ") || "modified"})`
+      ? `Base speed ${baseSpeed} ft - reduced to ${effectiveSpeed} ft (${reasons.join(", ") || "modified"})`
       : `Base speed ${baseSpeed} ft`;
   }
 
@@ -1886,7 +1886,7 @@ function applyDerivedConditionDisplays(effects) {
     const baseTitle = maxHpInput.dataset.baseConditionTitle || "Max HP";
     maxHpInput.dataset.baseConditionTitle = baseTitle;
     maxHpInput.title = maxHpAffected
-      ? `${baseTitle} — effective maximum is ${effectiveMaxHp} (condition)`
+      ? `${baseTitle} - effective maximum is ${effectiveMaxHp} (condition)`
       : baseTitle;
   }
 }
@@ -2469,7 +2469,7 @@ function lookupWeaponCatalogMeta(rawName) {
 function stripFlatBonusFromDmgExpr(rawDmg) {
   const clean = stripRichHtmlToPlainText(rawDmg || "").trim();
   if (!clean) return "";
-  if (clean === "—" || clean === "-") return "—";
+  if (clean === "-" || (clean.length === 1 && clean.charCodeAt(0) === 8212)) return "-";
   const diceTokens = clean.match(/[+-]?\d*d\d+(?:k[hl]\d+)?/gi);
   if (diceTokens && diceTokens.length > 0) {
     return diceTokens.map((t, i) => (i === 0 ? t.replace(/^\+/, "") : (/^[+-]/.test(t) ? t : `+${t}`))).join("");
@@ -2608,7 +2608,7 @@ function computeSmartWeaponStats(wpn, mods, prof, spellMod, ridersOverride = nul
 
   const formatWithMod = (exprStr, modVal) => {
     const clean = extractRollableDiceExpression(exprStr);
-    if (!clean && (exprStr === "—" || exprStr === "-")) return "—";
+    if (!clean && (exprStr === "-" || (String(exprStr).length === 1 && String(exprStr).charCodeAt(0) === 8212))) return "-";
     if (!clean) return exprStr || "";
     const diceTerms = clean.match(/[+-]?\d*d\d+(?:k[hl]\d+)?/gi);
     if (diceTerms && diceTerms.length > 0) {
@@ -2725,7 +2725,7 @@ function updateWeaponCardAmmoUI() {
     );
     const textEl = pill.querySelector(".wpn-ammo-text");
     if (!res) {
-      if (textEl) textEl.textContent = `${wpn.ammoResName}: —`;
+      if (textEl) textEl.textContent = `${wpn.ammoResName}: -`;
       pill.classList.remove("is-low", "is-empty");
       return;
     }
@@ -2760,7 +2760,7 @@ function syncSmartWeaponsInPlace(mods, prof, spellMod) {
     if (dmgBtn) {
       const dmgVal = dmgBtn.querySelector(".wpn-dmg-val");
       const riderEl = dmgBtn.querySelector(".wpn-dmg-riders");
-      if (dmgVal) dmgVal.textContent = computed.baseDmgExpr || "—";
+      if (dmgVal) dmgVal.textContent = computed.baseDmgExpr || "-";
       if (riderEl) {
         riderEl.textContent = computed.riderPreviewParts.join(" ");
         riderEl.hidden = computed.riderPreviewParts.length === 0;
@@ -3010,7 +3010,7 @@ function renderWeapons() {
                 ${wpn.ammoResName ? `
                   <div class="wpn-ammo-pill ${ammoEmptyClass} ${ammoLowClass}" title="Linked Ammunition Counter">
                     <button type="button" class="wpn-ammo-step" data-index="${idx}" data-delta="-1" aria-label="Decrease ammo">-</button>
-                    <span class="wpn-ammo-text">${ammoCounter ? `${escapeHtml(stripRichHtmlToPlainText(ammoCounter.name))}: ${ammoCur}/${ammoMax}` : `${escapeHtml(wpn.ammoResName)}: —`}</span>
+                    <span class="wpn-ammo-text">${ammoCounter ? `${escapeHtml(stripRichHtmlToPlainText(ammoCounter.name))}: ${ammoCur}/${ammoMax}` : `${escapeHtml(wpn.ammoResName)}: -`}</span>
                     <button type="button" class="wpn-ammo-step" data-index="${idx}" data-delta="1" aria-label="Increase ammo">+</button>
                   </div>
                 ` : ""}
@@ -3036,7 +3036,7 @@ function renderWeapons() {
             <button type="button" class="wpn-action-plate wpn-roll-dmg-btn" data-index="${idx}" title="Roll Weapon Damage (doubles dice after Nat 20)" ${!computed.dmgRollFormula ? "disabled" : ""}>
               <span class="wpn-plate-body">
                 <span class="wpn-dmg-top-line">
-                  <strong class="wpn-dmg-val">${escapeHtml(computed.baseDmgExpr || "—")}</strong>
+                  <strong class="wpn-dmg-val">${escapeHtml(computed.baseDmgExpr || "-")}</strong>
                   <span class="wpn-dmg-riders" ${computed.riderPreviewParts.length === 0 ? "hidden" : ""}>${escapeHtml(computed.riderPreviewParts.join(" "))}</span>
                 </span>
                 ${computed.dmgType ? `
@@ -3808,14 +3808,14 @@ function executeSpellCast(spellIdx, mode, castLvl, confirmedOverwrite = false) {
     }
   }
 
-  const summary = `Cast ${sName} [${slotTag}]${rollParts.length ? " — " + rollParts.join(" | ") : ""}`;
+  const summary = `Cast ${sName} [${slotTag}]${rollParts.length ? " - " + rollParts.join(" | ") : ""}`;
   if (unifiedTotal !== null) {
     updateDiceBadgeDisplay(String(unifiedTotal), `${sName} [${slotTag}]`, critAtk, fumbleAtk);
   }
   if (!rollParts.length) addDiceHistory(sName, slotTag, { skipAutoShare: true });
   const activeRoom = typeof getActiveChatRoomCode === "function" ? getActiveChatRoomCode() : "";
   if (activeRoom && typeof sendPartyChatMessage === "function") {
-    sendPartyChatMessage(`Cast ${sName} [${slotTag}]${rollParts.length ? " — " + rollParts.join(" | ") : ""}`, "roll").catch(() => {});
+    sendPartyChatMessage(`Cast ${sName} [${slotTag}]${rollParts.length ? " - " + rollParts.join(" | ") : ""}`, "roll").catch(() => {});
   }
 
   closeCastSpellPopover();
@@ -5881,7 +5881,7 @@ function filterAndRenderSpells(query = "") {
   }
 
   const notice = filtered.length > 250
-    ? `<p style="font-size:0.74rem; color:var(--text-dim); padding:0.15rem 0 0.45rem;">Showing 250 of ${filtered.length} matching spells — type more to narrow results.</p>`
+    ? `<p style="font-size:0.74rem; color:var(--text-dim); padding:0.15rem 0 0.45rem;">Showing 250 of ${filtered.length} matching spells - type more to narrow results.</p>`
     : "";
 
   container.innerHTML = notice + filtered.slice(0, 250).map((spell) => {
@@ -6097,7 +6097,7 @@ function filterAndRenderTraits(query = "") {
   }
 
   const notice = filtered.length > 250
-    ? `<p style="font-size:0.74rem; color:var(--text-dim); padding:0.15rem 0 0.45rem;">Showing 250 of ${filtered.length} matching traits — type more to narrow results.</p>`
+    ? `<p style="font-size:0.74rem; color:var(--text-dim); padding:0.15rem 0 0.45rem;">Showing 250 of ${filtered.length} matching traits - type more to narrow results.</p>`
     : "";
 
   container.innerHTML = notice + filtered.slice(0, 250).map((trait) => {
@@ -7505,7 +7505,7 @@ function executeDmRequestedRoll(req) {
     const mode = applyConditionRollMode("save", attr);
     if (mode === "autoFail") {
       updateDiceBadgeDisplay("FAIL", `${req.label} Auto-Fail`);
-      addDiceHistory(`${req.label} — AUTO-FAIL`, "FAIL");
+      addDiceHistory(`${req.label} - AUTO-FAIL`, "FAIL");
       res = { total: 0, autoFail: true };
     } else {
       res = performD20Roll(bonus, req.label);
@@ -7701,7 +7701,7 @@ async function createNewCampaignRoom() {
         return;
       }
 
-      // Check if room code already exists in Firestore — multiple parties CANNOT use the same code!
+      // Check if room code already exists in Firestore - multiple parties CANNOT use the same code!
       const existingDoc = await db.collection("campaigns").doc(code).get();
       if (existingDoc.exists) {
         showStatus(`Party code "${code}" is already in use by an active party. Multiple parties cannot use the same code.`, 4200);
@@ -8377,7 +8377,7 @@ function showZeroHpDamagePrompt(damage) {
     <div class="conc-check-body">
       <div class="conc-check-info">
         <span class="conc-check-spell">Unconscious / Dying</span>
-        <span class="conc-check-sub">Took ${damage} damage at 0 HP — record Death Save failure(s)</span>
+        <span class="conc-check-sub">Took ${damage} damage at 0 HP - record Death Save failure(s)</span>
       </div>
     </div>
     <div class="conc-dual-actions">
@@ -8423,7 +8423,7 @@ function handleHpTransitionEffects(prevHp, nextHp, damageTaken = 0) {
     if (nextHp <= 0) {
       closeConcentrationCheckPrompt();
       if (concSpell) {
-        dropConcentration(`Dropped to 0 HP — concentration on ${concSpell} broken!`);
+        dropConcentration(`Dropped to 0 HP - concentration on ${concSpell} broken!`);
       } else {
         showStatus("Dropped to 0 HP!");
       }
@@ -12354,7 +12354,7 @@ document.addEventListener("click", async (e) => {
       const conditionMode = applyConditionRollMode("save", attr);
       if (conditionMode === "autoFail") {
         updateDiceBadgeDisplay("FAIL", `${attr.toUpperCase()} Save Auto-Fail`);
-        addDiceHistory(`${attr.toUpperCase()} Save — AUTO-FAIL (condition)`, "FAIL");
+        addDiceHistory(`${attr.toUpperCase()} Save - AUTO-FAIL (condition)`, "FAIL");
         showStatus(`${attr.toUpperCase()} save automatically fails due to an active condition.`);
         return;
       }
@@ -12694,7 +12694,7 @@ function applyClassDefaultsFromSelection(className) {
   if (!hasExistingCustom) {
     commitDefaults();
   } else {
-    showStatus(`Selected ${className} — update Hit Die, saves & spell stat?`, {
+    showStatus(`Selected ${className} - update Hit Die, saves & spell stat?`, {
       actionLabel: "Apply Defaults",
       onAction: commitDefaults
     });
@@ -12900,7 +12900,7 @@ function buildHeroPillDetailHtml(pillKey) {
 
   const displayText = fullText
     ? `<div class="pill-detail-full">${escapeHtml(fullText)}</div>`
-    : `<div class="pill-detail-empty">No ${escapeHtml(pillKey)} set — click the field above to edit.</div>`;
+    : `<div class="pill-detail-empty">No ${escapeHtml(pillKey)} set - click the field above to edit.</div>`;
   const metaHtml = chips.length ? `<div class="pill-meta-row">${chips.join("")}</div>` : "";
   return `${displayText}${metaHtml}`;
 }
@@ -13909,7 +13909,7 @@ function generateDiscordMarkdown(c) {
   const spellsList = preparedOnly.slice(0, 14).map((s) => stripRichHtmlToPlainText(s.name)).filter(Boolean).join(", ") || "None prepared";
   const traitsList = (c.traits || []).slice(0, 5).map((t) => stripRichHtmlToPlainText(t.name)).filter(Boolean).join(" • ") || "None";
 
-  return `>>> **${name}** — Level ${lvl} ${race ? `${race} ` : ""}${charClass}
+  return `>>> **${name}** - Level ${lvl} ${race ? `${race} ` : ""}${charClass}
 **HP:** ${hp.cur}/${hp.max}${hp.temp > 0 ? ` (+${hp.temp} temp)` : ""} | **AC:** ${c.ac || 10} | **Speed:** ${effectiveSpeed}ft | **Proficiency:** +${pb} | **Init:** ${initVal >= 0 ? `+${initVal}` : initVal}
 
 **ABILITY SCORES**
@@ -13970,7 +13970,7 @@ function generateCompactDiscordCard(c) {
   const conc = getPlainTextFieldValue(document.getElementById("spellConcentration")) || getPlainTextFieldValue(document.getElementById("concentrationSpellInput")) || "None";
   const name = stripRichHtmlToPlainText(c.name) || "Adventurer";
   const charClass = stripRichHtmlToPlainText(c.charClass || c.class) || "Hero";
-  return `> **${name}** (Lvl ${c.level || 1} ${charClass}) — HP: **${hp.cur}/${hp.max}**${hp.temp > 0 ? ` (+${hp.temp})` : ""} | AC: **${c.ac || 10}** | Conc: *${conc}* | Status: [${conds}]`;
+  return `> **${name}** (Lvl ${c.level || 1} ${charClass}) - HP: **${hp.cur}/${hp.max}**${hp.temp > 0 ? ` (+${hp.temp})` : ""} | AC: **${c.ac || 10}** | Conc: *${conc}* | Status: [${conds}]`;
 }
 
 /* PARTY CHAT ENGINE (FIREBASE FIRESTORE REAL-TIME CHAT) */
@@ -14417,7 +14417,7 @@ function renderPartyChatMessages() {
     if (msg.type === "roll" && msg.payload) {
       contentHtml += `
         <div class="chat-roll-card">
-          <span class="chat-roll-desc">Roll: ${escapeHtml(msg.payload.desc || "Roll")} — ${escapeHtml(msg.payload.formula || "")}</span>
+          <span class="chat-roll-desc">Roll: ${escapeHtml(msg.payload.desc || "Roll")} - ${escapeHtml(msg.payload.formula || "")}</span>
           <span class="chat-roll-total">${escapeHtml(String(msg.payload.total || 0))}</span>
         </div>
       `;
@@ -15114,10 +15114,10 @@ function renderHandoutsGrid() {
       if (parts.length > 0) {
         weaponStatHtml = `<div class="handout-weapon-stat-pill">${escapeHtml(parts.join(" • "))}</div>`;
       }
-      snippet = [w.notes, h.content].filter(Boolean).join(" — ");
+      snippet = [w.notes, h.content].filter(Boolean).join(" - ");
       if (!snippet) snippet = "Arsenal Weapon";
     } else if (h.type === "item" && h.item) {
-      snippet = `Item: ${h.item.name} (x${h.item.qty || 1}${h.item.weight ? `, ${h.item.weight} lbs` : ""}) ${h.content ? `— ${h.content}` : ""}`;
+      snippet = `Item: ${h.item.name} (x${h.item.qty || 1}${h.item.weight ? `, ${h.item.weight} lbs` : ""}) ${h.content ? `- ${h.content}` : ""}`;
     } else if (h.type === "coin" && h.coins) {
       const parts = [];
       if (h.coins.pp) parts.push(`${h.coins.pp} PP`);
@@ -15125,7 +15125,7 @@ function renderHandoutsGrid() {
       if (h.coins.ep) parts.push(`${h.coins.ep} EP`);
       if (h.coins.sp) parts.push(`${h.coins.sp} SP`);
       if (h.coins.cp) parts.push(`${h.coins.cp} CP`);
-      snippet = `Treasure: ${parts.join(", ")} ${h.content ? `— ${h.content}` : ""}`;
+      snippet = `Treasure: ${parts.join(", ")} ${h.content ? `- ${h.content}` : ""}`;
     }
 
     let claimActionHtml = "";
@@ -15410,7 +15410,7 @@ const SIMPLE_WEAPONS = [
   { label: "War Pick", name: "War Pick", dmg: "1d8", type: "Piercing", notes: "" },
   { label: "Lance", name: "Lance", dmg: "1d12", type: "Piercing", notes: "Reach, Special" },
   { label: "Blowgun", name: "Blowgun", dmg: "1", type: "Piercing", notes: "Ammunition (25/100), Loading" },
-  { label: "Net", name: "Net", dmg: "—", type: "Special", notes: "Thrown (5/15), Special" },
+  { label: "Net", name: "Net", dmg: "-", type: "Special", notes: "Thrown (5/15), Special" },
   { label: "Unarmed Strike", name: "Unarmed Strike", dmg: "1", type: "Bludgeoning", notes: "" }
 ];
 
@@ -15459,9 +15459,9 @@ function renderGearCompendiumList(query = "") {
         wpnIndex: idx,
         name: w.name,
         category: w.category || "Weapon",
-        cost: w.cost || "—",
+        cost: w.cost || "-",
         weight: w.weight ?? 1,
-        desc: `${w.dmg} ${w.type || ""}${w.notes ? ` — ${w.notes}` : ""}`.trim(),
+        desc: `${w.dmg} ${w.type || ""}${w.notes ? ` - ${w.notes}` : ""}`.trim(),
         catKey: "weapons"
       });
     });
@@ -15482,7 +15482,7 @@ function renderGearCompendiumList(query = "") {
         gearIndex: idx,
         name: g.name,
         category: g.category,
-        cost: g.cost || "—",
+        cost: g.cost || "-",
         weight: g.weight ?? 0,
         qty: g.qty || 1,
         acInfo: g.acInfo || null,
@@ -15508,7 +15508,7 @@ function renderGearCompendiumList(query = "") {
     const isWeapon = item.kind === "weapon";
     const metaTags = `
       <span class="tag-pill tag-cantrip">${escapeHtml(item.category)}</span>
-      ${item.cost && item.cost !== "—" ? `<span class="tag-pill">${escapeHtml(item.cost)}</span>` : ""}
+      ${item.cost && item.cost !== "-" ? `<span class="tag-pill">${escapeHtml(item.cost)}</span>` : ""}
       <span class="tag-pill">${escapeHtml(String(item.weight))} lb${item.weight === 1 ? "" : "s"}</span>
       ${item.acInfo ? `<span class="tag-pill tag-pill-info">AC ${escapeHtml(item.acInfo)}</span>` : ""}
     `;
@@ -15542,7 +15542,7 @@ function openRulesReferenceModal() {
     { name: "Bludgeoning", ex: "Warhammer, mace, falling impact, boulders" },
     { name: "Cold", ex: "Cone of Cold, Ray of Frost, winter breath" },
     { name: "Fire", ex: "Fireball, Burning Hands, red dragon flame" },
-    { name: "Force", ex: "Pure magical energy — Magic Missile, Eldritch Blast, Disintegrate" },
+    { name: "Force", ex: "Pure magical energy - Magic Missile, Eldritch Blast, Disintegrate" },
     { name: "Lightning", ex: "Lightning Bolt, Call Lightning, blue dragon breath" },
     { name: "Necrotic", ex: "Blight, Inflict Wounds, life-draining undead touch" },
     { name: "Piercing", ex: "Rapier, longbow arrows, spears, monstrous bites" },
@@ -15550,7 +15550,7 @@ function openRulesReferenceModal() {
     { name: "Psychic", ex: "Vicious Mockery, Synaptic Static, mind flayer blasts" },
     { name: "Radiant", ex: "Divine Smite, Guiding Bolt, Sacred Flame, sunlight" },
     { name: "Slashing", ex: "Longsword, greataxe, scimitar, razor claws" },
-    { name: "Thunder", ex: "Concussive shockwave — Shatter, Thunderwave, Booming Blade" }
+    { name: "Thunder", ex: "Concussive shockwave - Shatter, Thunderwave, Booming Blade" }
   ];
 
   container.innerHTML = `
@@ -16520,12 +16520,12 @@ function initPWAAndNetworkStatus() {
   window.addEventListener("online", () => {
     updateStatus();
     flushOfflineSyncQueue();
-    showStatus("Back Online — Cloud sync active");
+    showStatus("Back Online - Cloud sync active");
   });
 
   window.addEventListener("offline", () => {
     updateStatus();
-    showStatus("Offline Mode — Changes queue safely for sync");
+    showStatus("Offline Mode - Changes queue safely for sync");
   });
 
   updateStatus();
@@ -18855,7 +18855,7 @@ function exportAdminUserDirectory(format = "csv") {
   showStatus(`Exported ${rows.length} user(s) to CSV.`);
 }
 
-/* MODERN VIRTUAL TABLETOP (MAP) ENGINE — Native Owlbear-style Battlemap with Fog of War, Tokens, Status Rings, — Mount Attachments, Drawings, Measurement, Notes, Dice Tray & Initiative */
+/* MODERN VIRTUAL TABLETOP (MAP) ENGINE - Native Owlbear-style Battlemap with Fog of War, Tokens, Status Rings, Mount Attachments, Drawings, Measurement, Notes, Dice Tray & Initiative */
 
 const MAP_REGISTRY_KEY = "codex_saved_maps_registry_v2";
 const MAP_STATE_PREFIX = "codex_map_state_";
@@ -23889,7 +23889,7 @@ function clearStudioLivePreview() {
 
   const barText = document.getElementById("studioLiveTargetText");
   if (barText) {
-    barText.textContent = "Live Preview active — pick any color to jump to it on your sheet";
+    barText.textContent = "Live Preview active - pick any color to jump to it on your sheet";
   }
   document.getElementById("studioClearSpotlightBtn")?.classList.add("is-hidden");
 }
@@ -23953,7 +23953,7 @@ function activateStudioLivePreview(targetKey, options = {}) {
 
   const barText = document.getElementById("studioLiveTargetText");
   if (barText) {
-    barText.innerHTML = `Previewing <strong>${escapeHtml(spec.label)}</strong> — ${escapeHtml(spec.desc)}`;
+    barText.innerHTML = `Previewing <strong>${escapeHtml(spec.label)}</strong> - ${escapeHtml(spec.desc)}`;
   }
   document.getElementById("studioClearSpotlightBtn")?.classList.remove("is-hidden");
 
