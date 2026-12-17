@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=119" />
+  <link rel="stylesheet" href="style.css?v=120" />
 </head>
 <body id="top" class="theme-nexus">
 
@@ -3226,21 +3226,21 @@
   <div id="appearanceStudioModal" class="modal-backdrop studio-live-dock" role="dialog" aria-modal="true" aria-labelledby="appearanceStudioTitle">
     <div class="modal-box appearance-studio-box">
       <div class="modal-header">
-        <h3 id="appearanceStudioTitle">Appearance &amp; Customization Studio</h3>
+        <h3 id="appearanceStudioTitle">Appearance Studio</h3>
         <button id="closeAppearanceStudioModal" class="modal-close-btn" type="button" aria-label="Close studio">&times;</button>
       </div>
       <div class="studio-scope-bar">
         <div class="studio-scope-tabs" role="group" aria-label="Customization scope">
           <button type="button" class="studio-scope-btn active" id="studioScopeAccountBtn" data-scope="account">Account Default</button>
-          <button type="button" class="studio-scope-btn" id="studioScopeCharBtn" data-scope="character">This Character Only</button>
+          <button type="button" class="studio-scope-btn" id="studioScopeCharBtn" data-scope="character">This Character</button>
         </div>
         <span class="studio-scope-hint" id="studioScopeStatusText">Applies to all characters unless overridden</span>
       </div>
       <div class="studio-nav-tabs" id="studioNavTabs" role="tablist">
-        <button type="button" class="studio-tab active" data-studio-tab="palette" role="tab" aria-selected="true">Themes &amp; Palette</button>
-        <button type="button" class="studio-tab" data-studio-tab="surfaces" role="tab" aria-selected="false">Surfaces &amp; Buttons</button>
-        <button type="button" class="studio-tab" data-studio-tab="typography" role="tab" aria-selected="false">Typography &amp; Layout</button>
-        <button type="button" class="studio-tab" data-studio-tab="identity" role="tab" aria-selected="false">Portrait &amp; Banner</button>
+        <button type="button" class="studio-tab active" data-studio-tab="palette" role="tab" aria-selected="true" title="Themes &amp; Custom Color Palette">Palette</button>
+        <button type="button" class="studio-tab" data-studio-tab="surfaces" role="tab" aria-selected="false" title="Card Surfaces, Buttons &amp; Ambient FX">Surfaces</button>
+        <button type="button" class="studio-tab" data-studio-tab="typography" role="tab" aria-selected="false" title="Typography, Density &amp; Text Scale">Layout</button>
+        <button type="button" class="studio-tab" data-studio-tab="identity" role="tab" aria-selected="false" title="Portrait Frame &amp; Hero Header Banner">Identity</button>
       </div>
       <div class="studio-live-target-bar" id="studioLiveTargetBar" aria-live="polite">
         <span class="studio-live-dot" aria-hidden="true"></span>
@@ -3254,16 +3254,16 @@
           <div class="studio-theme-grid" id="studioThemeGrid"></div>
 
           <div class="studio-section-head">
-            <span class="studio-section-label">Custom Color Overrides</span>
-            <span class="studio-contrast-pill" id="studioContrastBadge" title="Automatic foreground contrast ratio against primary color">FG Contrast: Auto</span>
+            <span class="studio-section-label">Custom Colors</span>
+            <span class="studio-contrast-pill" id="studioContrastBadge" title="Automatic foreground contrast ratio against primary color">Contrast: Auto</span>
           </div>
           <div class="studio-color-grid">
-            <label class="studio-color-cell" data-live-preview="bgDeep"><span class="studio-color-cell-head"><span>Page Canvas</span><span class="studio-color-peek-tag">Preview</span></span><div class="studio-color-ctrl"><input type="color" id="custColBgDeep" value="#0b090f" /><code id="custHexBgDeep">Preset</code></div></label>
-            <label class="studio-color-cell" data-live-preview="bgCard"><span class="studio-color-cell-head"><span>Card Surface</span><span class="studio-color-peek-tag">Preview</span></span><div class="studio-color-ctrl"><input type="color" id="custColBgCard" value="#181320" /><code id="custHexBgCard">Preset</code></div></label>
-            <label class="studio-color-cell" data-live-preview="primary"><span class="studio-color-cell-head"><span>Primary Accent</span><span class="studio-color-peek-tag">Preview</span></span><div class="studio-color-ctrl"><input type="color" id="custColPrimary" value="#c59b27" /><code id="custHexPrimary">Preset</code></div></label>
-            <label class="studio-color-cell" data-live-preview="accentGold"><span class="studio-color-cell-head"><span>Gold / Highlight</span><span class="studio-color-peek-tag">Preview</span></span><div class="studio-color-ctrl"><input type="color" id="custColAccentGold" value="#f59e0b" /><code id="custHexAccentGold">Preset</code></div></label>
-            <label class="studio-color-cell" data-live-preview="textMain"><span class="studio-color-cell-head"><span>Primary Text</span><span class="studio-color-peek-tag">Preview</span></span><div class="studio-color-ctrl"><input type="color" id="custColTextMain" value="#fcf8f0" /><code id="custHexTextMain">Preset</code></div></label>
-            <label class="studio-color-cell" data-live-preview="borderActive"><span class="studio-color-cell-head"><span>Active Border</span><span class="studio-color-peek-tag">Preview</span></span><div class="studio-color-ctrl"><input type="color" id="custColBorderActive" value="#d4af37" /><code id="custHexBorderActive">Preset</code></div></label>
+            <label class="studio-color-cell" data-live-preview="bgDeep"><span class="studio-color-cell-head"><span>Page Canvas</span><span class="studio-color-peek-dot" aria-hidden="true"></span></span><div class="studio-color-ctrl"><input type="color" id="custColBgDeep" value="#0b090f" /><code id="custHexBgDeep">Preset</code></div></label>
+            <label class="studio-color-cell" data-live-preview="bgCard"><span class="studio-color-cell-head"><span>Card Surface</span><span class="studio-color-peek-dot" aria-hidden="true"></span></span><div class="studio-color-ctrl"><input type="color" id="custColBgCard" value="#181320" /><code id="custHexBgCard">Preset</code></div></label>
+            <label class="studio-color-cell" data-live-preview="primary"><span class="studio-color-cell-head"><span>Primary Accent</span><span class="studio-color-peek-dot" aria-hidden="true"></span></span><div class="studio-color-ctrl"><input type="color" id="custColPrimary" value="#c59b27" /><code id="custHexPrimary">Preset</code></div></label>
+            <label class="studio-color-cell" data-live-preview="accentGold"><span class="studio-color-cell-head"><span>Gold / Highlight</span><span class="studio-color-peek-dot" aria-hidden="true"></span></span><div class="studio-color-ctrl"><input type="color" id="custColAccentGold" value="#f59e0b" /><code id="custHexAccentGold">Preset</code></div></label>
+            <label class="studio-color-cell" data-live-preview="textMain"><span class="studio-color-cell-head"><span>Primary Text</span><span class="studio-color-peek-dot" aria-hidden="true"></span></span><div class="studio-color-ctrl"><input type="color" id="custColTextMain" value="#fcf8f0" /><code id="custHexTextMain">Preset</code></div></label>
+            <label class="studio-color-cell" data-live-preview="borderActive"><span class="studio-color-cell-head"><span>Active Border</span><span class="studio-color-peek-dot" aria-hidden="true"></span></span><div class="studio-color-ctrl"><input type="color" id="custColBorderActive" value="#d4af37" /><code id="custHexBorderActive">Preset</code></div></label>
           </div>
           <div class="studio-action-row">
             <button type="button" class="btn btn-gold-subtle btn-xs" id="studioResetColorsBtn">Clear Color Overrides</button>
@@ -3378,8 +3378,8 @@
         </div>
       </div>
       <div class="rest-modal-footer">
-        <button type="button" class="btn btn-ghost" id="studioResetAllBtn">Reset Scope to Default</button>
-        <button type="button" class="btn btn-primary" id="closeAppearanceStudioDoneBtn">Done</button>
+        <button type="button" class="btn btn-ghost btn-xs" id="studioResetAllBtn" title="Reset current scope to default theme and layout">Reset Default</button>
+        <button type="button" class="btn btn-primary btn-xs" id="closeAppearanceStudioDoneBtn">Done</button>
       </div>
     </div>
   </div>
@@ -4381,6 +4381,6 @@
   <script src="subclasses-data.js?v=3"></script>
   <script src="rules5e-data.js?v=4"></script>
   <script src="rules2024-data.js?v=3"></script>
-  <script src="app.js?v=116"></script>
+  <script src="app.js?v=117"></script>
 </body>
 </html>

@@ -23679,7 +23679,7 @@ function applyStudioLiveColorInput(key, hexValue) {
     const contrastBadge = document.getElementById("studioContrastBadge");
     if (contrastBadge) {
       const info = computeContrastSafeFg(hexValue || "#c59b27");
-      contrastBadge.textContent = `FG Contrast: ${info.ratio.toFixed(1)}:1 (${info.fg === "#0b090f" ? "Dark Ink" : "Light Ink"})`;
+      contrastBadge.textContent = `${info.ratio.toFixed(1)}:1 · ${info.fg === "#0b090f" ? "Dark Ink" : "Light Ink"}`;
     }
   }
   persistStudioChangesDebounced();
@@ -23716,15 +23716,12 @@ function renderAppearanceStudioControls() {
   const themeGrid = document.getElementById("studioThemeGrid");
   if (themeGrid) {
     themeGrid.innerHTML = Object.entries(THEME_DEFINITIONS).map(([id, meta]) => `
-      <button type="button" class="studio-theme-card ${prefs.baseTheme === id ? "active" : ""}" data-studio-theme="${id}">
+      <button type="button" class="studio-theme-card ${prefs.baseTheme === id ? "active" : ""}" data-studio-theme="${id}" title="${escapeHtml(meta.name)} - ${escapeHtml(meta.palette)}">
         <span class="theme-swatch" data-theme-swatch="${id}" aria-hidden="true">
           <span class="theme-dot dot-primary"></span>
           <span class="theme-dot dot-accent"></span>
         </span>
-        <div>
-          <strong>${escapeHtml(meta.name)}</strong>
-          <small>${escapeHtml(meta.palette)}</small>
-        </div>
+        <strong>${escapeHtml(meta.name)}</strong>
       </button>
     `).join("");
   }
@@ -23750,7 +23747,7 @@ function renderAppearanceStudioControls() {
   if (contrastBadge) {
     const primarySample = cols.primary || THEME_DEFINITIONS[prefs.baseTheme]?.primary || "#c59b27";
     const info = computeContrastSafeFg(primarySample);
-    contrastBadge.textContent = `FG Contrast: ${info.ratio.toFixed(1)}:1 (${info.fg === "#0b090f" ? "Dark Ink" : "Light Ink"})`;
+    contrastBadge.textContent = `${info.ratio.toFixed(1)}:1 · ${info.fg === "#0b090f" ? "Dark Ink" : "Light Ink"}`;
   }
 
   document.querySelectorAll("[data-surface-val]").forEach((b) => b.classList.toggle("active", b.dataset.surfaceVal === prefs.surfaceStyle));
@@ -23966,10 +23963,30 @@ function activateStudioLivePreview(targetKey, options = {}) {
   }
 }
 
+let studioDockResizeBound = false;
+
+function syncStudioDockTopOffset() {
+  const modal = document.getElementById("appearanceStudioModal");
+  if (!modal) return;
+  if (window.innerWidth <= 860) {
+    modal.style.removeProperty("--studio-dock-top");
+    return;
+  }
+  const topBarRect = document.getElementById("codexTopBar")?.getBoundingClientRect();
+  const topPx = document.body.classList.contains("top-bar-hidden")
+    ? 14
+    : Math.max(76, Math.round((topBarRect?.bottom || 98) + 10));
+  modal.style.setProperty("--studio-dock-top", `${topPx}px`);
+}
+
 function cleanupAppearanceStudioCloseState() {
   flushPendingStudioSave();
   clearStudioLivePreview();
   document.body.classList.remove("studio-live-preview-open");
+  if (studioDockResizeBound) {
+    studioDockResizeBound = false;
+    window.removeEventListener("resize", syncStudioDockTopOffset);
+  }
 }
 
 function closeAppearanceStudio() {
@@ -23985,6 +24002,11 @@ function openAppearanceStudio() {
     modal.classList.add("studio-live-dock", "open");
   }
   document.body.classList.add("studio-live-preview-open");
+  syncStudioDockTopOffset();
+  if (!studioDockResizeBound) {
+    studioDockResizeBound = true;
+    window.addEventListener("resize", syncStudioDockTopOffset, { passive: true });
+  }
 }
 
 function renderQuickActions() {
