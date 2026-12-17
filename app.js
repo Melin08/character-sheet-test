@@ -23871,7 +23871,6 @@ const STUDIO_LIVE_PREVIEW_TARGETS = {
   }
 };
 
-let studioDockMode = true;
 let activeStudioPreviewKey = "";
 
 function prefersReducedMotionActive() {
@@ -23894,33 +23893,10 @@ function clearStudioLivePreview() {
   document.getElementById("studioClearSpotlightBtn")?.classList.add("is-hidden");
 }
 
-function ensureStudioDockedState(docked) {
-  studioDockMode = Boolean(docked);
-  const modal = document.getElementById("appearanceStudioModal");
-  const toggleBtn = document.getElementById("studioDockToggleBtn");
-  const isOpen = Boolean(modal?.classList.contains("open"));
-
-  if (modal) {
-    modal.classList.toggle("studio-live-dock", studioDockMode);
-  }
-  document.body.classList.toggle("studio-live-preview-open", isOpen && studioDockMode);
-  if (toggleBtn) {
-    toggleBtn.textContent = studioDockMode ? "Center Modal" : "Live Side Dock";
-    toggleBtn.title = studioDockMode
-      ? "Switch to centered modal view"
-      : "Dock to side/bottom to watch live sheet changes";
-  }
-}
-
 function activateStudioLivePreview(targetKey, options = {}) {
   const spec = STUDIO_LIVE_PREVIEW_TARGETS[targetKey];
   const modal = document.getElementById("appearanceStudioModal");
   if (!spec || !modal?.classList.contains("open")) return;
-
-  if (!studioDockMode && options.autoDock !== false) {
-    ensureStudioDockedState(true);
-  }
-  if (!studioDockMode) return;
 
   if (spec.tab) {
     const tabPane = document.getElementById(spec.tab);
@@ -24005,8 +23981,10 @@ function openAppearanceStudio() {
   appearanceStudioScope = myCharacterAppearance ? "character" : "account";
   renderAppearanceStudioControls();
   const modal = document.getElementById("appearanceStudioModal");
-  modal?.classList.add("open");
-  ensureStudioDockedState(true);
+  if (modal) {
+    modal.classList.add("studio-live-dock", "open");
+  }
+  document.body.classList.add("studio-live-preview-open");
 }
 
 function renderQuickActions() {
@@ -24278,15 +24256,6 @@ function bindAppearanceStudioAndQuickActionEvents() {
     }
     if (e.target.id === "closeAppearanceStudioDoneBtn" || e.target.id === "closeAppearanceStudioModal") {
       closeAppearanceStudio();
-      return;
-    }
-    if (e.target.id === "studioDockToggleBtn") {
-      if (studioDockMode) {
-        clearStudioLivePreview();
-        ensureStudioDockedState(false);
-      } else {
-        ensureStudioDockedState(true);
-      }
       return;
     }
     if (e.target.id === "studioClearSpotlightBtn") {

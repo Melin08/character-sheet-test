@@ -15576,14 +15576,6 @@ body.theme-amber:not([data-custom-primary="true"])[data-btn-style] .btn.red {
 /* ==========================================================================
    LIVE PREVIEW DOCK & TARGET SPOTLIGHT
    ========================================================================== */
-.studio-header-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.studio-dock-toggle-btn {
-  white-space: nowrap;
-}
 .studio-live-target-bar {
   display: flex;
   align-items: center;
