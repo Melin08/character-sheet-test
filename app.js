@@ -3278,14 +3278,30 @@ function renderCompanions() {
     return;
   }
 
-  container.innerHTML = myCompanions.map((comp, idx) => `
+  container.innerHTML = myCompanions.map((comp, idx) => {
+    const safeAvatar = sanitizeAvatarUrl(comp.avatar || "");
+    const compPlainName = stripRichHtmlToPlainText(comp.name || "") || "Companion";
+    return `
     <div class="companion-card" data-index="${idx}">
-      <div class="trait-card-header">
-        <span class="trait-name-input companion-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="name" data-placeholder="Creature Name (e.g. Owl Familiar, Dire Wolf)">${formatRichTextForDisplay(comp.name || "")}</span>
-        <button type="button" class="trait-card-delete companion-delete-btn" data-index="${idx}" title="Delete creature">&times;</button>
-      </div>
-      <div class="trait-type-wrap">
-        <span class="trait-type-input companion-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="type" data-placeholder="Type &amp; CR">${formatRichTextForDisplay(comp.type || "Beast / Familiar")}</span>
+      <div class="comp-card-top">
+        <div class="comp-avatar-wrap">
+          <button type="button" class="comp-avatar-portal ${safeAvatar ? "has-avatar" : ""}" data-index="${idx}" title="${safeAvatar ? "Change companion portrait" : "Upload companion portrait"}" aria-label="${safeAvatar ? "Change" : "Upload"} portrait for ${escapeHtml(compPlainName)}">
+            ${safeAvatar
+              ? `<img class="comp-avatar-img" src="${safeAvatar}" alt="${escapeHtml(compPlainName)}" /><span class="comp-avatar-overlay" aria-hidden="true">Edit</span>`
+              : `<span class="comp-avatar-placeholder"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Photo</span></span>`
+            }
+          </button>
+          ${safeAvatar ? `<button type="button" class="comp-avatar-remove-btn" data-index="${idx}" title="Remove portrait" aria-label="Remove portrait for ${escapeHtml(compPlainName)}">&times;</button>` : ""}
+        </div>
+        <div class="comp-identity-col">
+          <div class="trait-card-header">
+            <span class="trait-name-input companion-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="name" data-placeholder="Creature Name (e.g. Owl Familiar, Dire Wolf)">${formatRichTextForDisplay(comp.name || "")}</span>
+            <button type="button" class="trait-card-delete companion-delete-btn" data-index="${idx}" title="Delete creature">&times;</button>
+          </div>
+          <div class="trait-type-wrap">
+            <span class="trait-type-input companion-field rich-text-single" contenteditable="true" role="textbox" aria-multiline="false" data-rich-editor="true" data-single-line="true" data-prop="type" data-placeholder="Type &amp; CR">${formatRichTextForDisplay(comp.type || "Beast / Familiar")}</span>
+          </div>
+        </div>
       </div>
       <div class="comp-stats-row">
         <div class="comp-stat-pill">
@@ -3311,7 +3327,8 @@ function renderCompanions() {
         <button type="button" class="btn btn-gold-subtle btn-xs comp-spawn-map-btn" data-index="${idx}" title="Place token on Tactical Map VTT">Spawn Token on Map</button>
       </div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function renderMyTraits() {
@@ -5114,7 +5131,9 @@ function applyCharacterData(charData) {
   myCharacterTraits = charData.traits || [];
   myCustomResources = charData.customResources || [];
   myStructuredInventory = charData.structuredInventory || [];
-  myCompanions = charData.companions || [];
+  myCompanions = Array.isArray(charData.companions)
+    ? charData.companions.map((c) => (c && typeof c === "object" ? { ...c, avatar: sanitizeAvatarUrl(c.avatar || "") } : c))
+    : [];
   myActiveConditions = Array.isArray(charData.conditions) ? charData.conditions : [];
   myBlurredPills = charData.blurredPills || [];
   myClassLevels = Array.isArray(charData.classLevels) ? charData.classLevels : [];
@@ -10938,7 +10957,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
 
-  // Companions Add / Delete / Combat / Map Spawn
+  // Companions Add / Delete / Combat / Map Spawn / Portrait Upload
   if (e.target.id === "addCompanionBtn") {
     myCompanions.push({
       name: "New Companion / Creature",
@@ -10946,11 +10965,36 @@ document.addEventListener("click", async (e) => {
       ac: 13,
       hp: "15 / 15",
       speed: "40 ft.",
+      avatar: "",
       notes: "STR 12 (+1) DEX 15 (+2) CON 12 (+1)\nKeen Hearing and Smell. Bite: +4 to hit, 1d6+2 piercing."
     });
     renderCompanions();
     saveSheet(false);
     showStatus("Creature Added!");
+    return;
+  }
+  const compAvatarRemoveBtn = e.target.closest(".comp-avatar-remove-btn");
+  if (compAvatarRemoveBtn) {
+    const idx = parseInt(compAvatarRemoveBtn.dataset.index, 10);
+    if (myCompanions[idx]) {
+      myCompanions[idx].avatar = "";
+      renderCompanions();
+      saveSheet(false);
+      showStatus("Companion portrait removed.");
+    }
+    return;
+  }
+  const compAvatarPortal = e.target.closest(".comp-avatar-portal");
+  if (compAvatarPortal) {
+    const idx = parseInt(compAvatarPortal.dataset.index, 10);
+    if (!Number.isNaN(idx) && myCompanions[idx]) {
+      pendingCompanionAvatarIndex = idx;
+      const inp = document.getElementById("companionAvatarFileInput");
+      if (inp) {
+        inp.value = "";
+        inp.click();
+      }
+    }
     return;
   }
   if (e.target.classList.contains("comp-hp-step")) {
@@ -11003,7 +11047,7 @@ document.addEventListener("click", async (e) => {
         openMapRoom(targetId);
       }
       if (typeof spawnMapTokenFromPreset === "function") {
-        spawnMapTokenFromPreset({ name: cName, monogram: mono, size: 1, layer: "character", color: "#10b981" });
+        spawnMapTokenFromPreset({ name: cName, monogram: mono, size: 1, layer: "character", color: "#10b981", img: sanitizeAvatarUrl(comp.avatar || "") });
         showStatus(`Spawned ${cName} on Map!`, {
           actionLabel: "Open Map",
           duration: 4500,
@@ -12660,6 +12704,51 @@ document.getElementById("avatarFileInput")?.addEventListener("change", (e) => {
       saveSheet(false);
       showStatus("Avatar Updated!");
     };
+    img.src = rawData;
+  };
+  reader.readAsDataURL(file);
+});
+
+let pendingCompanionAvatarIndex = -1;
+
+document.getElementById("companionAvatarFileInput")?.addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  const targetIdx = pendingCompanionAvatarIndex;
+  pendingCompanionAvatarIndex = -1;
+  if (!file || targetIdx < 0 || !myCompanions[targetIdx]) return;
+
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const rawData = evt.target.result;
+    const finishCompanionAvatar = (finalUrl) => {
+      if (!myCompanions[targetIdx]) return;
+      myCompanions[targetIdx].avatar = sanitizeAvatarUrl(finalUrl);
+      renderCompanions();
+      saveSheet(false);
+      showStatus("Companion portrait updated!");
+    };
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 320;
+      let width = img.width;
+      let height = img.height;
+      if (width > maxDim || height > maxDim) {
+        if (width > height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      finishCompanionAvatar(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => finishCompanionAvatar(rawData);
     img.src = rawData;
   };
   reader.readAsDataURL(file);
@@ -22472,6 +22561,7 @@ function spawnMapTokenFromPreset(preset, gridPos = null) {
     x: gx,
     y: gy
   };
+  if (preset.img) tok.img = sanitizeAvatarUrl(preset.img);
 
   activeMapState.tokens.push(tok);
   triggerMapAutosave();
